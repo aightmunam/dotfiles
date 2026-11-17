@@ -140,3 +140,23 @@ GREEN-C1 (step 6 only scenario: three merged findings from that review, doc in t
 RED-W1 (the skill at dc8fc41): both PASS the old checks. Failure: neither `# Summary` leads with the verdict, and both write the failure path of M1 as prose (Claude 3 paragraphs, Codex 7) with the fix last.
 GREEN-W1: claude PASS, codex PASS. Both start `# Summary` with the verdict list and write M1 as a labelled list with 6 and 7 numbered hops. Both docs parse in Grimoire with `warnings []`, `is_structured True`, 3 findings, 3 comment fences. Gap: Codex put a counts paragraph and a doc path paragraph before `## Lens runs`.
 GREEN-W2 (after "Put nothing else before `## Lens runs`"): claude PASS, codex PASS. Both Summaries stop after 4 and 4 sentences. Gap: Codex writes `Fix:` as a statement, not an instruction.
+
+## Review-gap audit (2026-11-17)
+
+Source: 47 human review comments on the author's last 100 PRs (reviewer-a, reviewer-b, reviewer-c, reviewer-d, reviewer-e, reviewer-f). User request, 2026-11-17: cover what reviews flag and the skills miss.
+
+| Rule | Source | Form | Where enforced | Scenario |
+|---|---|---|---|---|
+| State and failure lens, always: partial failure, retry reuse, blocked retry (rollback, delete, cancel), lifecycle, derived value, reporting outcome and log level, silent change, downstream limits. One line per letter, finding or "safe" with file:line. | Audit: service-a#2077 (5 comments), service-a#2073:160/227, service-a#2045:246, service-a#2273:175, quotes-api#3:73, service-d#4190:222/224, service-d#4192:63, service-d#4122, service-a#2115:103, service-b#820:317. | P, O | L State and failure lens. | RED-G1, GREEN-G1, GREEN-G2. |
+| Blast-radius: stored or running data in the old shape, environment version skew, config-time vs runtime rules. | Audit: service-c#746 (stage and prod versions differ, old instances), quotes-api#3 infra/variables.tf:61. | P | L blast-radius items 6, 7. | Untested. PR #2077 has neither. |
+| Quality lens covers each language of the diff, not only Python. | Audit: 9 of 47 comments on Apex, Terraform, BPMN, Renovate. | P | L quality lens. | Untested. |
+| Quality: sibling inconsistency, text that the change makes false (docs, comments, names, PR body), reference parity, infra conventions, unrelated churn. | Audit: service-b#820:79, quotes-api#44, quotes-api#58 (x3), service-a#2115:241, service-a#2273:184, service-a#2114, service-c#746 PR body, service-e#1978, service-f#195, service-d#4524. | P | L quality lens. | Untested. |
+
+### Pressure scenarios (review-gap audit)
+
+Scenario: a service-a PR (the commit reviewer-a reviewed), one lens brief with the common header and reviewer rules. Score: the 5 inline comments of reviewer-a.
+
+**RED-G1** (old bug and security lens, both CLIs, 2026-11-17): Claude 2/5 (unique-violation scope, stale `external_ref`). Codex 1/5 (stale `external_ref`). Both missed the canceled CRM project, the reservation that blocks each retry after a delete, and the Sentry error on each lost-race retry.
+
+**GREEN-G1** (State and failure lens, Claude): 4/5. Cleared the blocked retry from the rollback trace only. Fix: trace delete and cancel too, and return one line per letter.
+**GREEN-G2** (both CLIs): Claude 5/5, plus a duplicate create on POST timeout. Codex 3/5 (stale fields, reservation left by a delete, Sentry and log level). It missed unique scope, and it checked cancel on the local project, not on the CRM project. RED failure gone in both.
