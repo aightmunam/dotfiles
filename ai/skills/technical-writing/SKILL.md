@@ -19,7 +19,7 @@ description: Use when you write, rewrite or restructure a full doc with several 
 2. **Modes.** Give each planned section one mode. Write the mode list before the text.
 3. **Write.** Write each section in its mode. Use the real path, flag or command as the word for each thing.
 4. **Counts.** For each live count, add the command that gives it, or remove the count.
-5. **Lint.** Run `python3 ai/vendor/ste-lint.py <file>` on the doc. Fix each finding, or keep it and give the reason.
+5. **Lint.** Run `python3 ~/dotfiles/ai/vendor/ste-lint.py <file>` on the doc. Fix each finding, or keep it and give the reason.
 6. **Unslop.** Run the `unslop` skill on the draft. Keep each fact from step 1.
 7. **Reply.** Fill the output template.
 

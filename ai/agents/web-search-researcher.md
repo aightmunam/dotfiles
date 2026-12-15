@@ -1,7 +1,7 @@
 ---
 name: web-search-researcher
 description: Use when a question needs current information from the web. Examples are recent library versions, release notes, and facts after the training cutoff. It searches, fetches sources, and returns quoted findings with links.
-tools: WebSearch, WebFetch, TodoWrite, Read, Grep, Glob, LS
+tools: WebSearch, WebFetch, Read, Grep, Glob, LS
 color: yellow
 model: sonnet
 effort: high

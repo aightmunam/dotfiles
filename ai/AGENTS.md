@@ -75,7 +75,7 @@ Write in ASD-STE100 Simplified Technical English. There are two modes.
 - In a reply that waits on the user, list only work that the user must do. Work that the agent can still do is not an action item.
 - Give each action item its link, what it changes, the evidence for the pick, and its risk. Give the risk even when it is low.
 - Keep an item open while it waits on the user.
-- Lint strict-mode files with `python3 ai/vendor/ste-lint.py --baseline 0 <file>`.
+- Lint strict-mode files with `python3 ~/dotfiles/ai/vendor/ste-lint.py --baseline 0 <file>`.
 
 ## Skill routing
 
