@@ -91,3 +91,17 @@ pair-verifier_new-skill-verifier-maintain	verifier	verifier/new-skill	Update thi
 skill-improve-prompt	improve-prompt		Sharpen this prompt before I hand it to another agent: add a retry to the Salesforce sync job.
 pair-brainstorm_improve-prompt-brainstorm	brainstorm	brainstorm/improve-prompt	I want installers to rate each job. Help me design it before we plan anything.
 pair-brainstorm_improve-prompt-improve-prompt	improve-prompt	brainstorm/improve-prompt	Make this task deeper, not bigger, and give me the rewritten prompt: speed up the invoice export.
+skill-design-interface	design-interface		Build the landing page for a tide-table app for sea kayakers. It must not look AI-made.
+skill-audit-interface	audit-interface		This pricing section in our invoicing app looks AI-generated. Audit it and fix it.
+pair-design-interface_audit-interface-design-interface	design-interface	design-interface/audit-interface	Design a new onboarding screen for our React Native app.
+pair-design-interface_audit-interface-audit-interface	audit-interface	design-interface/audit-interface	Polish the hover and dropdown motion on the existing settings page.
+pair-design-system_design-interface-design-system	design-system	design-system/design-interface	Restyle the sidebar of grimoire with my personal design system tokens.
+pair-design-system_design-interface-design-interface	design-interface	design-system/design-interface	Design the marketing homepage for a client bakery in a new Astro repo.
+pair-brainstorm_design-interface-brainstorm	brainstorm	brainstorm/design-interface	I have a rough idea for a feature that lets installers swap shifts. Help me shape it.
+pair-brainstorm_design-interface-design-interface	design-interface	brainstorm/design-interface	Lay out and style the shift-swap screen; the feature spec is final.
+pair-unslop_audit-interface-unslop	unslop	unslop/audit-interface	De-AI this PR description before I post it: "This PR seamlessly streamlines the retry logic, ensuring robust and reliable delivery."
+pair-unslop_audit-interface-audit-interface	audit-interface	unslop/audit-interface	The empty states and badges on our dashboard read as AI-made. Clean up the UI.
+pair-review-pr_audit-interface-review-pr	review-pr	review-pr/audit-interface	Review PR 412 from my colleague, read-only.
+pair-review-pr_audit-interface-audit-interface	audit-interface	review-pr/audit-interface	Check the look and feel of the checkout page I just restyled.
+pair-design-system_audit-interface-design-system	design-system	design-system/audit-interface	Use my personal design system tokens to restyle the planning-inspector header.
+pair-design-system_audit-interface-audit-interface	audit-interface	design-system/audit-interface	I changed the button styles in the planning-inspector app. Check the UI before I call it done.
