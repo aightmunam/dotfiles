@@ -112,6 +112,8 @@ Pick the skill from this table by the situation. Read the skill before you act. 
 | Clean AI tells out of a finished text (PR body, reply, message, doc, email) | `unslop` |
 | Write, rewrite or restructure a full doc with several sections (README, RFC, guide, reference page) | `technical-writing` |
 | Explain code, a change, or a subsystem in chat: how it works and why it is that way | `explain-code` |
+| Build, design, redesign or restyle a page, screen or component that must not look AI-made, or a project that needs a `DESIGN.md` | `design-interface` |
+| Audit or polish an existing UI or its motion for AI tells. Check each UI, CSS or frontend change before you say done, also after `design-system` work | `audit-interface` |
 
 Tie-break lines, one per set:
 
@@ -139,6 +141,12 @@ Tie-break lines, one per set:
 - technical-writing / unslop: write or restructure a doc, `technical-writing` (it runs `unslop` at the end). Clean a given finished text and keep its structure, `unslop`.
 - technical-writing / pr: a PR body, `pr`. A doc file in the repo (README, guide, RFC), `technical-writing`.
 - technical-writing / the writing standard: a full doc, `technical-writing` (it adds one mode for each section, headings, live counts). A few sentences, the writing standard alone.
+- design-interface / audit-interface: a new page, screen or redesign, `design-interface` (it runs the `audit-interface` loop at the end). A UI that exists and needs checks or polish, `audit-interface`.
+- design-system / design-interface: the tokens and look of a personal app, `design-system`. A new page or screen in any repo, `design-interface` (it reads `design-system` first for a personal app).
+- design-system / audit-interface: restyle a personal app with its tokens, `design-system`. Check that UI change before you say done, `audit-interface`.
+- brainstorm / design-interface: a vague product idea, `brainstorm`. The look and layout of a page or screen, `design-interface`.
+- unslop / audit-interface: AI tells in prose (PR body, doc, message), `unslop`. AI tells in UI copy, layout or decoration, `audit-interface`.
+- review-pr / audit-interface: a colleague's PR, `review-pr`. The look and feel of a UI, `audit-interface`.
 
 Not these. Use the kept skill and not a rework skill:
 
