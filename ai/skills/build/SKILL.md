@@ -19,7 +19,7 @@ You own the run. The implementer writes the code of a phase.
 
 ## The Loop
 
-**First, read `brief-template.md`. Then open each principle file that it names, one file per call.** Steps 4 and 5 apply them. Do this also in a dry run.
+**First, read `brief-template.md` and `worker.md`. Then open each principle file that it names, one file per call.** Steps 4 and 5 apply them. Do this also in a dry run.
 
 1. **Read.** Read the plan once, in full. If its header does not say `status: approved`, stop and report the status. A draft is not the user's yes. Read the test card. If it is missing, take the test commands from the repo config and say so. Work in `~/wt/<repo>/<name>` off the base branch of the plan. Set the plan to `status: in-progress`.
 2. **Check names.** Compare each `Consumes` line with the `Produces` line of an earlier phase. For each mismatch, pick one name. Write a Deviation row for it. Do not change the phase text.
