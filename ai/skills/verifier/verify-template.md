@@ -65,7 +65,7 @@ Run `rig up`.
 <the exact --mode option, when needed>
 <the migrations and seeds configured in rig.toml that make empty scratch data usable>
 Ready when: <a read that shows the app is usable, not only that the process answers>
-Run `EVIDENCE=$(rig info evidence)` and `PORTS=$(rig info ports)` before cleanup.
+Run `EVIDENCE=$(rig info evidence)` and `PORTS=$(rig info ports --json | jq -r '.ports[]')` before cleanup.
 
 ## Doctor
 Run `rig doctor`.
@@ -91,7 +91,7 @@ Save to the directory that `rig info evidence` prints, one file per proof.
 ## Cleanup
 Run `rig cleanup` after success or failure.
 Never kill by process name. Never remove the evidence dir.
-Verify that each port in "$PORTS" is free.
+Verify that each port in "$PORTS" is free (`lsof -nP -iTCP:<port> -sTCP:LISTEN` prints nothing).
 Read each proof file from "$EVIDENCE" after cleanup.
 
 ## Helpers
