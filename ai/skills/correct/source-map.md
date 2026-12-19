@@ -1,6 +1,6 @@
 # Source Map
 
-`ai/sources.lock` pins the sources. pstack paths are under `~/Developer/ref/pstack-claude/plugins/pstack/skills/`.
+`ai/sources.lock` pins the sources. Rows written before 2026-12-19 cite pstack-claude 22b5e13 and mattpocock-skills a496f55. `ai/sources-drift.md` lists the cited paths that changed or are gone since then. pstack paths are under `~/Developer/ref/pstack-claude/plugins/pstack/skills/`.
 
 - **pc:** `correct/SKILL.md` (all of it). Labels: "pc intro" is the agent model. "pc classes", "pc levels", "pc proof" and "pc table" are the four sections in order. "pc Reply" is the last line.
 - **elis:** `ai/principles/encode-lessons-in-structure.md` (key sentence, "use only the structure", "test the new guard").

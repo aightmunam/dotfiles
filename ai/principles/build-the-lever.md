@@ -1,6 +1,6 @@
 # Build the lever
 
-Source: pstack-claude plugins/pstack/skills/principle-build-the-lever/SKILL.md @ 22b5e137e945cb65dd29dac5fc703c13d83a00aa
+Source: pstack-claude plugins/pstack/skills/principle-build-the-lever/SKILL.md @ e7a33843782be4657b28b1207c24a51cb722d96e
 
 Key sentence: When work is not trivial, build the tool that does it or proves it. Do not do it by hand.
 

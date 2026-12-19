@@ -1,6 +1,6 @@
 # Attack the premise
 
-Source: pstack-claude plugins/pstack/skills/principle-attack-the-premise/SKILL.md @ 22b5e137e945cb65dd29dac5fc703c13d83a00aa
+Source: pstack-claude plugins/pstack/skills/principle-attack-the-premise/SKILL.md @ e7a33843782be4657b28b1207c24a51cb722d96e
 
 Key sentence: When two fixes that share one premise fail the same gate, test the premise. Do not write a third fix.
 

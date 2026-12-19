@@ -1,6 +1,6 @@
 # Never block on the human
 
-Source: pstack-claude plugins/pstack/skills/principle-never-block-on-the-human/SKILL.md @ 22b5e137e945cb65dd29dac5fc703c13d83a00aa (reversible half only)
+Source: pstack-claude plugins/pstack/skills/principle-never-block-on-the-human/SKILL.md @ e7a33843782be4657b28b1207c24a51cb722d96e (reversible half only)
 
 Key sentence: Only a merge to main/master and a production write need the user's OK.
 

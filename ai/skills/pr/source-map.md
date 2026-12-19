@@ -197,7 +197,7 @@ Static checks: all 38 skills-lint tests pass; STE reports zero violations across
 The rest of this file records the previous revision. Current rules above supersede removed body requirements.
 
 
-`ai/sources.lock` pins the sources. Paths are under `~/Developer/ref/`.
+`ai/sources.lock` pins the sources. Rows written before 2026-12-19 cite pstack-claude 22b5e13 and mattpocock-skills a496f55. `ai/sources-drift.md` lists the cited paths that changed or are gone since then. Paths are under `~/Developer/ref/`.
 
 - **pocock:** mattpocock-skills `skills/engineering/pr/SKILL.md` (body template: Summary, Evidence, Merge Danger; the Summary visual menu; Evidence before and after; one-way and two-way door; blast radius).
 - **mper:** pstack-claude `plugins/pstack/skills/make-pr-easy-to-review/SKILL.md` (workflow steps 2 and 3, History Cleanup, Reviewer Guidance, Guardrails).

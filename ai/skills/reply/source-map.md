@@ -1,6 +1,6 @@
 # Source Map
 
-`ai/sources.lock` pins the sources. Paths are under `~/Developer/ref/`.
+`ai/sources.lock` pins the sources. Rows written before 2026-12-19 cite pstack-claude 22b5e13 and mattpocock-skills a496f55. `ai/sources-drift.md` lists the cited paths that changed or are gone since then. Paths are under `~/Developer/ref/`.
 
 - **pstack:** pstack-claude `plugins/pstack/skills/unslop/SKILL.md`, rules 20, 22, 23 and 24 (the reply-specific rules). `reply` cites them by number. Their text lives only in `ai/skills/unslop/rules.md`.
 - **sp-rcr:** superpowers `skills/receiving-code-review/SKILL.md`, the forbidden responses, "Acknowledging Correct Feedback" ("Fixed. [what]", no gratitude), "When To Push Back" (technical reasoning).

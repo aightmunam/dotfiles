@@ -1,6 +1,6 @@
 # Source Map
 
-`ai/sources.lock` pins the sources. Paths are under `~/Developer/ref/`.
+`ai/sources.lock` pins the sources. Rows written before 2026-12-19 cite pstack-claude 22b5e13 and mattpocock-skills a496f55. `ai/sources-drift.md` lists the cited paths that changed or are gone since then. Paths are under `~/Developer/ref/`.
 
 - **rp:** `ai/skills/review_pr/SKILL.md` (removed after eec5ad9; read it in git history). The old skill. It gives the 7 steps, the arguments, the paths, the C+ light doc format, and the mermaid rules.
 - **ra:** `ai/skills/review_api/SKILL.md` (removed after eec5ad9; read it in git history). The REST API guidelines, the severity words, and the convention rules.

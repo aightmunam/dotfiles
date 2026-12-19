@@ -1,6 +1,6 @@
 # Source Map
 
-`ai/sources.lock` pins the sources. Paths are under `~/Developer/ref/`.
+`ai/sources.lock` pins the sources. Rows written before 2026-12-19 cite pstack-claude 22b5e13 and mattpocock-skills a496f55. `ai/sources-drift.md` lists the cited paths that changed or are gone since then. Paths are under `~/Developer/ref/`.
 
 - **pstack:** pstack-claude `plugins/pstack/skills/bro/SKILL.md` (one paragraph).
 - **agents:** `ai/AGENTS.md`, the `## Skill routing` row and the rephrase tie-break lines.

@@ -1,6 +1,6 @@
 # Laziness protocol
 
-Source: pstack-claude plugins/pstack/skills/principle-laziness-protocol/SKILL.md and plugins/pstack/skills/principle-subtract-before-you-add/SKILL.md @ 22b5e137e945cb65dd29dac5fc703c13d83a00aa
+Source: pstack-claude plugins/pstack/skills/principle-laziness-protocol/SKILL.md and plugins/pstack/skills/principle-subtract-before-you-add/SKILL.md @ e7a33843782be4657b28b1207c24a51cb722d96e
 
 Key sentence: Make the smallest change that solves the problem. Remove before you add.
 

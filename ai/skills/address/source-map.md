@@ -1,6 +1,6 @@
 # Source Map
 
-`ai/sources.lock` pins the sources. Paths are under `~/Developer/ref/`.
+`ai/sources.lock` pins the sources. Rows written before 2026-12-19 cite pstack-claude 22b5e13 and mattpocock-skills a496f55. `ai/sources-drift.md` lists the cited paths that changed or are gone since then. Paths are under `~/Developer/ref/`.
 
 - **sp-rcr:** superpowers `skills/receiving-code-review/SKILL.md` (response pattern, unclear feedback, external reviewers, YAGNI check, implementation order, forbidden responses, GitHub thread replies).
 - **babysit:** pstack-claude `plugins/pstack/skills/babysit/SKILL.md` (fetch PR state, triage, quote the comment in the commit message, three-round stop, report SHAs, hard rules).
