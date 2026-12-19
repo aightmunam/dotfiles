@@ -43,6 +43,8 @@ The configuration has these keys:
 `{venv}`, `{mode}`, `{base}`, and `{port.<name>}` supply configured values.
 Each worktree is its own lane, with its own slot, ports, run directory, and evidence directory.
 Read them with `rig info run`, `rig info evidence`, and `rig info ports`.
+The lane name is git's worktree id. Read it with `rig info lane`. Do not guess it from the directory name.
+Two clones of one repo both use lane `main`. In the second clone, pass `--lane NAME` to each `rig` command.
 `RIG_VERIFY_DIR` and `RIG_CACHE_DIR` select isolated roots for temporary fixtures.
 
 ## `~/.agents/verify/<repo name>/SKILL.md`
