@@ -1,23 +1,18 @@
 # Agent instructions
 
-Canonical instruction file shared across Claude Code, Gemini CLI, and Codex CLI.
-Everything here applies to every agent. Tool-specific notes live in each tool's
-own config, not here.
+Shared by Claude Code, Codex CLI and Gemini CLI. Put tool-specific notes in each tool's own config.
 
 ## Git worktrees
 
-All worktrees live in one place: `~/wt/<repo>/<name>`, where `<repo>` is the
-main checkout's directory name. Reviews of someone else's branch go under
-`~/wt/<repo>/review/<name>`. This is the declared worktree directory preference
-for any skill that asks.
+All worktrees live in `~/wt/<repo>/<name>`. `<repo>` is the main checkout's directory name.
+Reviews of someone else's branch go in `~/wt/<repo>/review/<name>`. This is the worktree
+directory preference for any skill that asks.
 
-- Never create worktrees in `/tmp`, as siblings of the repo (`../<repo>-x`),
-  or in project-local `.worktrees/` / `worktrees/` dirs, whatever a skill's
-  example or default says.
-- On Claude Code, native worktrees (`--worktree`, `EnterWorktree`, subagent
-  isolation) are already routed to `~/wt` by a WorktreeCreate hook; prefer
-  them. Elsewhere use `git worktree add ~/wt/<repo>/<name> -b <branch>`.
-- Use `/` -> `+` in names derived from branches (`feat/x` -> `feat+x`).
+- Never create worktrees in `/tmp`, as repo siblings (`../<repo>-x`), or in project-local
+  `.worktrees/` / `worktrees/` dirs, whatever a skill's example or default says.
+- On Claude Code, prefer native worktrees (`--worktree`, `EnterWorktree`, subagent isolation).
+  A WorktreeCreate hook routes them to `~/wt`. Elsewhere use `git worktree add ~/wt/<repo>/<name> -b <branch>`.
+- In names from branches, change `/` to `+` (`feat/x` -> `feat+x`).
 
 ## Repo scope
 
@@ -31,41 +26,15 @@ and each repo that the user names in the task.
   scope by default.
 - Reads in any repo are fine.
 
-## Context7 for library docs
-
-Use the Context7 MCP to fetch current documentation whenever the user asks about
-a library, framework, SDK, API, CLI tool, or cloud service, even well-known ones
-like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This
-covers API syntax, configuration, version migration, library-specific debugging,
-setup instructions, and CLI tool usage. Use it even when you think you know the
-answer; training data may not reflect recent changes. Prefer it over web search
-for library docs.
-
-Do not use it for: refactoring, writing scripts from scratch, debugging business
-logic, code review, or general programming concepts.
-
-Steps:
-1. Start with `resolve-library-id` using the library name and the user's
-   question, unless the user gives an exact ID in `/org/project` format.
-2. Pick the best match by exact name, description relevance, code-snippet count,
-   source reputation (High/Medium preferred), and benchmark score. If results
-   look off, try alternate names or rephrase (e.g. "next.js" not "nextjs"). Use
-   version-specific IDs when a version is mentioned.
-3. `query-docs` with the selected ID and the user's full question (not single
-   words).
-4. Answer using the fetched docs.
-
 ## Writing standard
 
 Write in ASD-STE100 Simplified Technical English. There are two modes.
 
-- Strict mode: skills, agent prompts, tool descriptions, and subagent briefs.
-- Flavored mode: chat replies, plans, reviews, and PR text.
+- Strict mode: skills, agent prompts, tool descriptions, and subagent briefs. It follows the STE word list and the 20-word limit for instruction sentences.
+- Flavored mode: chat replies, plans, reviews, and PR text. It keeps the structure but allows project terms and natural phrasing.
 - Use short sentences. Use one instruction for each sentence. Use the active voice.
 - Use one word for one meaning. Use the same word again for the same thing.
 - Use the imperative for steps. Put each step on its own line.
-- Strict mode follows the STE word list and the 20-word limit for instruction sentences.
-- Flavored mode keeps the structure but allows project terms and natural phrasing.
 - Never use an em dash. This rule overrides STE. Use a period, a comma, or parentheses.
 - Write the real symbol, file, flag, or command. The codebase is the word list.
 - When a rule makes a sentence worse, fix the sentence another way.
@@ -129,20 +98,20 @@ Tie-break lines, one per set:
 - rephrase / unslop: say the last message again in plain words, `rephrase`. Clean a given finished text, `unslop`.
 - recall / what-did-i-get-done: catch up so you can keep working, `recall`. A standup summary of finished work, `what-did-i-get-done`.
 - prove / verifier / performance: show that your own change works, `prove`. Build a repo's own verify skill, `verifier`. Assess performance risks or check a measured claim, `performance`.
-- make-plan / performance: ordered implementation tasks, `make-plan` (uses performance assessment). Performance assessment alone, `performance`.
-- review-pr / performance: full colleague PR review, `review-pr` (uses performance assessment). Performance assessment alone, `performance`.
+- make-plan / performance: ordered implementation tasks, `make-plan`. Performance assessment alone, `performance`.
+- review-pr / performance: a full colleague PR review, `review-pr`. Performance assessment alone, `performance`.
 - debug / performance: a failure or regression with an unknown cause, `debug`. Assess expected resource costs or check a measured claim, `performance`.
 - verifier / new-skill: a scripted way to launch, drive and prove one repo's app, `verifier`. Any other skill to write or change, `new-skill`.
 - pr / unslop: write or update a PR body, `pr`. Clean a text that you already wrote, `unslop`.
 - pr / address: reviewer comments that need a code change, `address`. Only the PR body changes, `pr`.
-- staging / prove: Deploy a branch to staging and check it, `staging`. Prove your own change with runs in worktrees before a PR, `prove`.
-- staging / data-op: Deploy a branch to staging and check it, `staging`. A data change on a real database or a live system, `data-op`.
-- unslop / the writing standard: the `## Writing standard` section in this file guides text while it is written. `unslop` is a pass over a text that is already written.
-- technical-writing / unslop: write or restructure a doc, `technical-writing` (it runs `unslop` at the end). Clean a given finished text and keep its structure, `unslop`.
+- staging / prove: deploy a branch to staging and check it, `staging`. Runs in worktrees before a PR, `prove`.
+- staging / data-op: deploy a branch to staging and check it, `staging`. A data change on a real database or a live system, `data-op`.
+- unslop / the writing standard: `## Writing standard` guides text while you write it. `unslop` is a pass over a text that is already written.
+- technical-writing / unslop: write or restructure a doc, `technical-writing`. Clean a given finished text and keep its structure, `unslop`.
 - technical-writing / pr: a PR body, `pr`. A doc file in the repo (README, guide, RFC), `technical-writing`.
-- technical-writing / the writing standard: a full doc, `technical-writing` (it adds one mode for each section, headings, live counts). A few sentences, the writing standard alone.
-- design-interface / audit-interface: a new page, screen or redesign, `design-interface` (it runs the `audit-interface` loop at the end). A UI that exists and needs checks or polish, `audit-interface`.
-- design-system / design-interface: the tokens and look of a personal app, `design-system`. A new page or screen in any repo, `design-interface` (it reads `design-system` first for a personal app).
+- technical-writing / the writing standard: a full doc, `technical-writing`. A few sentences, the writing standard alone.
+- design-interface / audit-interface: a new page, screen or redesign, `design-interface`. A UI that exists and needs checks or polish, `audit-interface`.
+- design-system / design-interface: the tokens and look of a personal app, `design-system`. A new page or screen in any repo, `design-interface`.
 - design-system / audit-interface: restyle a personal app with its tokens, `design-system`. Check that UI change before you say done, `audit-interface`.
 - brainstorm / design-interface: a vague product idea, `brainstorm`. The look and layout of a page or screen, `design-interface`.
 - unslop / audit-interface: AI tells in prose (PR body, doc, message), `unslop`. AI tells in UI copy, layout or decoration, `audit-interface`.
@@ -155,25 +124,7 @@ Not these. Use the kept skill and not a rework skill:
 | Make a git commit with no Claude attribution | `commit` |
 | UI work in personal apps | `design-system` |
 
-## Context and sessions
-
-Sources: Anthropic context engineering, Matt Pocock `PHASE-BOUNDARIES.md`, Addy Osmani `context-engineering`, pstack `guard-the-context-window`.
-
-Decide only at a completed phase boundary, not at a token count. Do not compact in the middle of a phase. At each boundary, go down this list and stop at the first yes. Tell the user the move and the reason.
-
-1. **Continue.** The next phase needs this phase as a primary source, or the next phase fits in the smart zone (about 150k tokens). Research, brainstorm and make-plan for one change are the normal case.
-2. **`/clear`.** The next task does not need this context. An example is a new, unrelated task.
-3. **Handoff file.** The work moves to a new harness, a new repo, a colleague, or a side task. Use `handoff` only for these.
-4. **Subagent.** The task needs no steering, for example a review or a bulk read. Send it to a subagent and keep this session.
-5. **`/compact` with a focus.** The context is relevant, but the next phase does not fit. Give a focus, for example `/compact keep the endpoint design`.
-
-Other rules:
-
-- Start a fresh session for each build slice. Read the plan, the research doc and `git status` first.
-- Trust the `verified` claims of a research doc at its SHA. Read the code again only for files that `git diff --stat <sha>..HEAD` shows.
-- Send bulk reading to subagents. Keep their conclusions in the main session, not the files.
-
-### Compact instructions
+## Compact instructions
 
 When you compact this conversation, keep these items:
 
@@ -203,6 +154,7 @@ Each line gives the file and the moment to read it. A skill step that needs a pr
 - ~/.agents/principles/minimize-reader-load.md: you write or review code that is hard to trace.
 - ~/.agents/principles/model-the-domain.md: you write stateful logic, or you see many branches.
 - ~/.agents/principles/never-block-on-the-human.md: you want to ask permission on a step that you can undo. Rule: only two actions need the user's OK. These are a merge or push to main/master (it deploys to production), and any write to production. Commits, feature-branch pushes, non-prod writes (Alembic included), and all reads (prod included) proceed without a question.
+- ~/.agents/principles/phase-boundaries.md: a phase ends, the context reminder names a token count, or you think of `/clear`, a handoff or `/compact`.
 - ~/.agents/principles/prove-it-works.md: you finish a task, or you write or read a handoff.
 - ~/.agents/principles/separate-before-serializing-shared-state.md: a plan runs parallel workers, or code writes state that other code writes.
 - ~/.agents/principles/test-behavior-not-implementation.md: you write, change, or keep a test.
