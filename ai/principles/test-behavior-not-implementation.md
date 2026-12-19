@@ -1,6 +1,6 @@
 # Test behavior, not implementation
 
-Source: pstack-claude plugins/pstack/skills/principle-test-behavior-not-implementation/SKILL.md @ 22b5e137e945cb65dd29dac5fc703c13d83a00aa
+Source: pstack-claude plugins/pstack/skills/principle-test-behavior-not-implementation/SKILL.md @ e7a33843782be4657b28b1207c24a51cb722d96e
 
 Key sentence: A test claims what the code does for its users. Assert only what those users can see.
 

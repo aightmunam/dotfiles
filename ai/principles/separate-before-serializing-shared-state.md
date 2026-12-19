@@ -1,6 +1,6 @@
 # Separate before serializing shared state
 
-Source: pstack-claude plugins/pstack/skills/principle-separate-before-serializing-shared-state/SKILL.md @ 22b5e137e945cb65dd29dac5fc703c13d83a00aa
+Source: pstack-claude plugins/pstack/skills/principle-separate-before-serializing-shared-state/SKILL.md @ e7a33843782be4657b28b1207c24a51cb722d96e
 
 Key sentence: When actors might write the same state, first remove the sharing. Serialize only when one shared writer is a real invariant.
 

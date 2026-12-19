@@ -1,6 +1,6 @@
 # Source Map
 
-`ai/sources.lock` pins the sources. pstack paths are under `~/Developer/ref/pstack-claude/plugins/pstack/skills/`.
+`ai/sources.lock` pins the sources. Rows written before 2026-12-19 cite pstack-claude 22b5e13 and mattpocock-skills a496f55. `ai/sources-drift.md` lists the cited paths that changed or are gone since then. pstack paths are under `~/Developer/ref/pstack-claude/plugins/pstack/skills/`.
 
 - **int:** `interrogate/SKILL.md` (adversaries, the brief, rerun each finding, Dropped).
 - **br:** `blast-radius/SKILL.md` (the ladder, the one safety fact, look where grep stops, Cleared).

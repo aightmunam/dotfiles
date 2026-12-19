@@ -1,6 +1,6 @@
 # Source Map
 
-`ai/sources.lock` pins the sources. Paths are under `~/Developer/ref/`.
+`ai/sources.lock` pins the sources. Rows written before 2026-12-19 cite pstack-claude 22b5e13 and mattpocock-skills a496f55. `ai/sources-drift.md` lists the cited paths that changed or are gone since then. Paths are under `~/Developer/ref/`.
 
 - **fmc:** pstack-claude `plugins/pstack/skills/fix-merge-conflicts/SKILL.md` (workflow steps 1 to 6 at lines 14 to 19, guardrails at lines 23 to 26, output at lines 30 to 32).
 - **gw:** kambleakash0 `git-workflow` (old file `~/.agents/skills/git-workflow/SKILL.md`, merge conflict section at lines 106 to 115). Task 9.1 removes it.

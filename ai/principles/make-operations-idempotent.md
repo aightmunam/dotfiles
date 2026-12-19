@@ -1,6 +1,6 @@
 # Make operations idempotent
 
-Source: pstack-claude plugins/pstack/skills/principle-make-operations-idempotent/SKILL.md @ 22b5e137e945cb65dd29dac5fc703c13d83a00aa
+Source: pstack-claude plugins/pstack/skills/principle-make-operations-idempotent/SKILL.md @ e7a33843782be4657b28b1207c24a51cb722d96e
 
 Key sentence: Each operation must reach the same end state however many times it runs and wherever the last run stopped.
 

@@ -1,8 +1,8 @@
 # Source Map
 
-`ai/sources.lock` pins the sources. Paths are under `~/Developer/ref/`.
+`ai/sources.lock` pins the sources. Rows written before 2026-12-19 cite pstack-claude 22b5e13 and mattpocock-skills a496f55. `ai/sources-drift.md` lists the cited paths that changed or are gone since then. Paths are under `~/Developer/ref/`.
 
-- **kp:** pstack-claude `plugins/pstack/skills/ketchup/SKILL.md` @ 22b5e13 (all of it). "kp N" is line N of that file.
+- **kp:** pstack-claude `plugins/pstack/skills/ketchup/SKILL.md` @ e7a3384 (all of it). "kp N" is line N of that file.
 - **nb:** `ai/principles/never-block-on-the-human.md` (from pstack `principle-never-block-on-the-human`, reversible half), live at `~/.agents/principles/never-block-on-the-human.md`.
 - **spec:** `thoughts/shared/specs/2026-10-30-skill-rework-design.md`, section 8.1 (catch-up in a chat), section 8.3 (the catch-up item format), section 8.4 (the catch-up entry), section 8.7 and the never-block-on-the-human row ("catch-up also names it").
 - **brief:** Task 6.9 brief and its Global Constraints (interfaces, the four repo lines).

@@ -1,6 +1,6 @@
 # Source Map
 
-`ai/sources.lock` pins the sources. Paths are under `~/Developer/ref/`.
+`ai/sources.lock` pins the sources. Rows written before 2026-12-19 cite pstack-claude 22b5e13 and mattpocock-skills a496f55. `ai/sources-drift.md` lists the cited paths that changed or are gone since then. Paths are under `~/Developer/ref/`.
 
 - **sp:** superpowers `skills/brainstorming` (SKILL.md, builder-check-prompt.md, visual-companion.md). The Approaches row cites 2ce8aa1 and 22f0b46. These SHAs are newer than the pin in `ai/sources.lock` (bb92a77). The pin did not move. The cited text is not in bb92a77.
 - **grill:** mattpocock-skills `skills/productivity/grilling/SKILL.md`.

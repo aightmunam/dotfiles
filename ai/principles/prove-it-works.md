@@ -1,6 +1,6 @@
 # Prove it works
 
-Source: pstack-claude plugins/pstack/skills/principle-prove-it-works/SKILL.md @ 22b5e137e945cb65dd29dac5fc703c13d83a00aa
+Source: pstack-claude plugins/pstack/skills/principle-prove-it-works/SKILL.md @ e7a33843782be4657b28b1207c24a51cb722d96e
 
 Key sentence: Check the real artifact before you say that you finished a task. Do not infer from a proxy, a self-report, or "it compiles".
 
