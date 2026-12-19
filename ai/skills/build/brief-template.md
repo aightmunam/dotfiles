@@ -1,9 +1,11 @@
 # Brief Template
 
-`build` fills one brief for each phase and gives it to one fresh implementer. The brief stands alone. It holds the goal, the scope, how to verify, and what to report. Replace each `<...>` slot. Keep each heading. Put the brief in the ledger as `thoughts/shared/sdd/<plan>/phase-<n>-brief.md`. Give the implementer its path.
+`build` fills one brief for each phase and gives it to one fresh implementer. The brief stands alone. It holds the goal, the scope, how to verify, and what to report. Replace each `<...>` slot. `<build dir>` is the absolute path of the folder that holds this file. Keep each heading. Put the brief in the ledger as `thoughts/shared/sdd/<plan>/phase-<n>-brief.md`. Give the implementer its path.
 
 ````markdown
 # Brief: Phase <n> of `<plan path>`
+
+Read <build dir>/worker.md before anything else.
 
 ## Goal
 

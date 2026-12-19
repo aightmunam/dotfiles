@@ -1,9 +1,11 @@
 # Reviewer Brief
 
-`build` fills this brief for each phase in step 5, and again after each fix round. Give it to one fresh `reviewer`. Start the reviewer with no parent history. Replace each `<...>` slot. Do not add text that tells the reviewer what not to report. The reviewer does not run tests. `build` runs them in step 5.
+`build` fills this brief for each phase in step 5, and again after each fix round. Give it to one fresh `reviewer`. Start the reviewer with no parent history. Replace each `<...>` slot. `<build dir>` is the absolute path of the folder that holds this file. Do not add text that tells the reviewer what not to report. The reviewer does not run tests. `build` runs them in step 5.
 
 ````markdown
 # Review: Phase <n> of `<plan path>`
+
+Read <build dir>/worker.md before anything else.
 
 You review one phase. Give two verdicts: spec compliance and quality. Both are necessary.
 

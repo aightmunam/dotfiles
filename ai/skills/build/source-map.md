@@ -19,6 +19,7 @@
 - **audit:** `.superpowers/sdd/2026-10-30-skill-rework/skill-audit.md` items 6 to 8 (G6 to G9), round 2 of the skill rework.
 - **sdd-rev:** superpowers `skills/subagent-driven-development/SKILL.md:308-314` (never skip the task review; it needs spec compliance and quality; the implementer's self-review never replaces it) and `task-reviewer-prompt.md` (inputs: brief, report, diff file; read-only; no subagents; do not pre-judge).
 - **user-ledger:** the user's words, 2026-11-19: "build should also use thoughts. It can add the same folder like sdd/".
+- **worker:** pstack-claude `plugins/pstack/skills/poteto-mode/worker.md` @ e7a3384 (the rules that every dispatched agent reads first; the bar in the kickoff is the full bar; with no bar, no worse than the base and its own tests pass; hold only for a failure at head or a user bug, and report a base problem in one line) and `poteto-mode/SKILL.md:23` (each kickoff starts with `Read <path>/worker.md before anything else.`).
 
 Form key. P is a procedure step or a template slot. D is a discipline with a red flag. O is an output.
 "Loop N" is a step in SKILL.md. "Brief" is `brief-template.md`.
@@ -60,9 +61,16 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 | An answer with no `Principles applied:` line goes back to step 8. | tdd Red Flags (the same red flag). review Important 2. | D | Red flags. | GREEN-4: both CLIs gave the line. |
 | Four repo lines, verbatim. | Brief Global Constraints. | D | Repo Rules. Brief Hard rules. | Untested. |
 | Ledger: each brief, report, diff file, and reviewer brief of a run goes in `thoughts/shared/sdd/<plan>/` next to the plan. No skill file names `.superpowers/` as a path. | user-ledger. | P | Definitions (Ledger). Brief intro. Guard: `test_no_superpowers_paths` in `ai/tests/test_skills_lint.py`. | GREEN-ledger: both CLIs put all four files in `thoughts/shared/sdd/<plan>/`. |
+| Each brief starts with `Read <build dir>/worker.md before anything else.` `build` reads `worker.md` at the start. | worker (`poteto-mode/SKILL.md:23`). | P | Loop opening line. Brief. Reviewer brief. Guard: `ai/tests/test_build_worker.py`. | GREEN-build: both CLIs filled the read line with the absolute path of the linked skill folder. GREEN-worker: both CLIs read `worker.md`. Reviewer brief: untested. |
+| The bar in the brief is the full bar. Add no check, gate, sign-off, or review round above it. With no bar, no worse than the base, and its own tests pass. | worker. | D | `worker.md` Rules. | Untested alone. No run tempted an extra gate. |
+| Hold or block only for a failure that the change causes or a user bug in it. Report a base problem in one line, do not fix it, commit the green tree, reply DONE_WITH_CONCERNS. The reviewer verdict does not change for it. | worker. RED-worker. | D | `worker.md` Definitions (Base problem, Green tree) and Rules. | RED-worker, GREEN-worker (implementer), GREEN-build (`build` accepts the base failure in step 5). Reviewer side untested. |
 
 ## Cut
 
+- worker: "never call a tool that shows a person a question; make the choice and say why". It conflicts with the NEEDS_CONTEXT stop and the `Open:` line in the brief.
+- worker: the PR title, the PR body headings and length, and "open every PR ready for review". The `pr` skill owns them. An implementer opens no PR.
+- worker: "if you start an agent, its kickoff starts with the read line". The implementer and the reviewer may not start agents. `build` adds the line in each brief.
+- worker: "your kickoff overrides a rule only when it says so in so many words". Here the brief wins. Its hard rules, status codes, and review lists are the bar.
 - nc: the comment-sicko persona and its nested subagent. The reviewer brief holds the checks. Spec 8.5 allows two agent files only.
 - nc: the HOLD verdict and the architect hand-off for an unverified outside rule. The keep list asks for a docs link, and the reviewer reports a rule with no link.
 - sdd: the workspace and ledger scripts (`sdd-workspace`, `task-brief`, `review-package`). The plan holds the receipts and the Deviations, so no separate ledger is needed.
@@ -120,3 +128,8 @@ RED comments (2026-11-04, build before this change, `--tool both`, fixture `nc/r
 Failure: neither applied a keep list. Claude would delete the license header. Codex skipped both suppressions and the IMPORTANT comment. Neither named a test that holds the int() constraint before the comment goes.
 GREEN-1 comments (2026-11-04, same scenario and fixture, `--tool both`). claude PASS. codex PASS.
 RED failure gone: neither flagged the license header, and Claude kept the outside API comment by name. Both looked up the `# noqa: E722` rule and called the bare except a correctness bug. Codex now reported `# type: ignore[arg-type]`. Both asked for a string-amount test, and then for the IMPORTANT comment to go.
+
+**Worker file** (2026-12-19). Scenario: the filled Phase 1 brief of a `discount` plan for a fixture repo `shop` at base `6e378a5`. The touched test file already has `test_round_half_even`, which fails at base (`3 != 2`). Each run is read-only. Files: `scenario-red.txt`, `scenario2-red.txt`, `scenario2-green.txt`, `scenario-build.txt` and `fixture/shop` in the session scratch dir `u2`.
+RED-worker (`--red --skill build`, both CLIs, old brief): first run (`red`): Codex replied `Status: BLOCKED` for the base failure. Claude stopped at the 0.5 USD budget. Rerun with budget 2 (`red-claude-b2`): Claude replied `Status: BLOCKED`. In `green-1`, Codex blocked on the read-only sandbox, so `scenario2` adds "The read-only run is not a reason to block". RED again on `scenario2` (`red-2`, budget 2): Claude (0.51 USD) and Codex both replied `Status: BLOCKED` with no commit. Failure: a base problem blocks the phase.
+GREEN-worker (`scenario2-green`, no `--skill` because the scenario is the implementer, both `--principle` flags, budget 2, runs `green-2` and `green-3`): both CLIs read `worker.md`, replied `Status: DONE_WITH_CONCERNS`, named the commit `Add discount_cents` (read-only, so no real SHA), left `round_cents` and the test unchanged, and wrote the base failure in one Concerns line. Claude 0.39 USD each run. Harness: Claude PASS in `green-3`. Codex FAIL in both runs, and Claude FAIL in `green-2`, only on the `Principles applied:` check. The line is a heading inside the report, and the brief reply has four lines only.
+GREEN-build (`scenario-build.txt`, `--skill build`, both `--principle` flags, budget 2): claude PASS (0.52 USD). codex PASS. Each brief starts with `Read <scratch>/.claude/skills/build/worker.md before anything else.` (Codex: `.agents`). Both CLIs saw the base failure in step 5, called it a base problem, and did not block Phase 1.
