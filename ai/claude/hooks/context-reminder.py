@@ -52,7 +52,7 @@ def main():
     out = {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": (
         f"Context is {k} tokens. The smart zone is about 150k. Do not act on this in the "
         "middle of a phase. At the next phase boundary, use this count for the list in "
-        "AGENTS.md 'Context and sessions'. Continue is a valid answer.")}}
+        "~/.agents/principles/phase-boundaries.md. Continue is a valid answer.")}}
     if tokens >= USER_AT:
         out["systemMessage"] = (f"Context is {k} tokens, past the ~150k smart zone. At the "
                                 "next phase boundary, the agent will suggest continue, /clear, "
