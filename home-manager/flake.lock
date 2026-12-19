@@ -63,16 +63,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1795083045,
-        "narHash": "sha256-/JYbZTxhyfR0XnjmuytEGGQuenSD2/cDQyvym4sGwAA=",
-        "ref": "refs/tags/v0.2.0",
-        "rev": "7eba724a2cc3b0dcf6aec0fc07b786c5c9ab5dce",
-        "revCount": 47,
+        "lastModified": 1797718776,
+        "narHash": "sha256-3UDW3aVlMMMZX9Y0TGbgDmoFBmEViKPSZHigvZ3oBAE=",
+        "ref": "refs/tags/v0.3.0",
+        "rev": "567a9ab2398c5e2d850a0b154e371c3e9f9e6591",
+        "revCount": 66,
         "type": "git",
         "url": "ssh://git@github.com/aightmunam/rig"
       },
       "original": {
-        "ref": "refs/tags/v0.2.0",
+        "ref": "refs/tags/v0.3.0",
         "type": "git",
         "url": "ssh://git@github.com/aightmunam/rig"
       }
