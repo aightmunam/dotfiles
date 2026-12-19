@@ -5,7 +5,7 @@ Fill each section with what step 2 found. Each command must run as written in th
 ## Write `~/.agents/verify/<repo name>/rig.toml`
 
 1. Read `rig --help` and the help for each command that the recipes need.
-2. Fill this configuration with the repo's command and a free local port.
+2. Fill this configuration with the repo's command and free local ports. Keep the ports less than 1000 apart. rig adds `slot * 1000` to each port, so the top slot port must be at most 65535.
 3. Replace each angle-bracket value before writing the final file.
 4. Add only the optional keys that the repo needs from the reference below.
 5. Run `rig check` from the checkout under test before the live proof.
@@ -27,7 +27,8 @@ The configuration has these keys:
 - `app` and each `setup` entry have `name`, an argv list `cmd`, and optional `cwd`.
 - `venv` is a checkout-relative path, or `poetry` for the checkout's Poetry environment.
 - `deps` has argv lists `check` and `sync`, and optional `cwd` (default `{tree}`). `rig up` runs `check`, and runs `sync` when `check` fails. `rig check` runs only `check`. These commands cannot use `{venv}`.
-- `compose` has `project`, `file`, and optional `services`. The file is relative to the skill directory.
+- `compose` has `project`, `file`, and optional `services`. The file is relative to the skill directory. Write each compose host port as `${VERIFY_<KEY>_PORT:-<default>}`, for example `"127.0.0.1:${VERIFY_DB_PORT:-18332}:5432"`. Do not set `container_name`.
+- `max_runs` is the number of lanes that can be up at once (default `4`).
 - `env` holds explicit app and setup values. Hosts in URLs are `127.0.0.1` or `localhost`.
 - `ready` is a probe or an array of probes. `doctor` is an array of probes.
 - Each probe has `name`, `contains`, and either `url` or `cmd`. A single `ready` probe can have `timeout`.
@@ -40,8 +41,8 @@ The configuration has these keys:
 `{tree}` is the checkout under test. `{skill}` is the private skill directory.
 `{run}` and `{evidence}` are the run and evidence directories.
 `{venv}`, `{mode}`, `{base}`, and `{port.<name>}` supply configured values.
-The default run directory is `~/.cache/rig/<repo name>/run/`.
-The default evidence directory is `~/.cache/rig/<repo name>/evidence/<run>/`.
+Each worktree is its own lane, with its own slot, ports, run directory, and evidence directory.
+Read them with `rig info run`, `rig info evidence`, and `rig info ports`.
 `RIG_VERIFY_DIR` and `RIG_CACHE_DIR` select isolated roots for temporary fixtures.
 
 ## `~/.agents/verify/<repo name>/SKILL.md`
@@ -64,7 +65,7 @@ Run `rig up`.
 <the exact --mode option, when needed>
 <the migrations and seeds configured in rig.toml that make empty scratch data usable>
 Ready when: <a read that shows the app is usable, not only that the process answers>
-Run `EVIDENCE=$(rig info evidence)` before cleanup.
+Run `EVIDENCE=$(rig info evidence)` and `PORTS=$(rig info ports)` before cleanup.
 
 ## Doctor
 Run `rig doctor`.
@@ -76,7 +77,7 @@ Read `features/README.md`, then the file of the feature that you prove.
 Run its rig commands with the real routes, SQL, and payloads.
 
 ## Evidence
-Save to `~/.cache/rig/<repo name>/evidence/<run>/`, one file per proof.
+Save to the directory that `rig info evidence` prints, one file per proof.
 - `rig call <proof> <method> <path> [body]` saves the request and response.
 - `rig db <sql> --proof <proof>` saves the SQL and its result.
 - `rig publish <file> --proof <proof>` saves the message. Run `rig wait-settle` before the second read.
@@ -90,7 +91,7 @@ Save to `~/.cache/rig/<repo name>/evidence/<run>/`, one file per proof.
 ## Cleanup
 Run `rig cleanup` after success or failure.
 Never kill by process name. Never remove the evidence dir.
-Verify that the scratch ports are free.
+Verify that each port in "$PORTS" is free.
 Read each proof file from "$EVIDENCE" after cleanup.
 
 ## Helpers
