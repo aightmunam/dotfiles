@@ -9,13 +9,13 @@ in
   config = lib.mkIf pkgs.stdenv.isDarwin {
     home.packages = with pkgs; [
       # macOS-only packages (would fail to evaluate on Linux)
-      aerospace
-      jankyborders
       reattach-to-user-namespace
     ];
 
     home.file = {
-      ".config/aerospace".source = link "aerospace";
+      # Out-of-store link: OmniWM reloads on save and its Settings app writes here.
+      # The app itself comes from Homebrew: brew install --cask omniwm
+      ".config/omniwm".source = link "omniwm";
       "raycast-scripts".source = link "raycast-scripts";
       "Applications/Raycast.app".source = "${pkgs.raycast}/Applications/Raycast.app";
     };
