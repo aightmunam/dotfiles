@@ -13,6 +13,7 @@ Before touching UI:
 2. Find out which system the app uses. Check the header of the app's vendored `ds-tokens.css`. If the app has none yet, ask the user which system to use:
    - `hairline`: black/white technical UI, mono-caps labels, 4px radius, brand gradient
    - `editorial`: pill CTAs, rule-separated lists, coral taxonomy, blue links
+   - `bone`: charcoal and bone, light 300-weight headlines, pill buttons, square hairline-ruled cells
 3. Read that system's `systems/<name>/DESIGN.md` (hard rules + app adaptations). Read `source.md` only when you need component detail.
 
 While building:
