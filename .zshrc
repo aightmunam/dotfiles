@@ -122,6 +122,8 @@ alias ....='cd ../../..'
 alias .....='cd ../../../..'
 alias ......='cd ../../../../..'
 alias c='clear'
+# Keep the Mac awake (lock screen still fine); Ctrl+C to stop
+alias awake='caffeinate -i -s'
 
 # Language/tool specific aliases
 alias pre-commit='python -m pre_commit'
@@ -196,3 +198,7 @@ fi
 
 # Syntax highlighting wraps every ZLE widget defined before it, so it loads last.
 [[ -r $ZSH_PLUGINS/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh ]] && source $ZSH_PLUGINS/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
+
+# T3 Code: disable product telemetry and relay tracing (docs/user/telemetry.md)
+export T3CODE_TELEMETRY_ENABLED=false
+export T3CODE_OTEL_SDK_DISABLED=true
