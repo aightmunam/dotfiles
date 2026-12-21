@@ -19,8 +19,10 @@ The worktree then holds the same change as `git diff <base_sha>`. The `add -N` l
 
 Send both in one message.
 
-- **Claude:** a general-purpose agent. On Codex, run `claude -p "<brief>"` from `~/wt/<repo>/prove-1`.
-- **Codex:** run `codex exec -C ~/wt/<repo>/prove-2 -s workspace-write "<brief>"`. On Codex, spawn an agent in that worktree.
+- **Claude:** a general-purpose agent. On Codex, run `claude -p "<brief>" </dev/null` from `~/wt/<repo>/prove-1`.
+- **Codex:** run `codex exec -C ~/wt/<repo>/prove-2 -s workspace-write "<brief>" </dev/null`. On Codex, spawn an agent in that worktree.
+
+Keep `</dev/null` on both. A tool shell leaves stdin open and not a terminal. Without it, `codex exec` prints `Reading additional input from stdin...` and waits forever.
 
 ## Brief
 
