@@ -35,9 +35,9 @@ Keep `</dev/null` on both. A tool shell leaves stdin open and not a terminal. Wi
 
 ## Fallback
 
-You cannot make a worktree, or you have no dispatch tool and no shell for the other CLI: do the brief yourself after step 3. Use only the diff, the plan, and the task. Write `adversary: inline (<reason>)` in the doc. Add a flag for it under `# Attention`.
+You cannot make a worktree, or you have no dispatch tool and no shell for the other CLI: do the brief yourself after step 3. Use only the diff, the plan, and the task. Write `adversary: inline (<reason>)` in the frontmatter of the doc. Add a flag for it under `# Attention`.
 
-One adversary fails or gives no result: go on with the other. Write the gap under `# Attention`. A missing adversary is not a pass.
+One adversary fails or gives no result: go on with the other. Write `adversary: <name> missing` in the frontmatter. Write the gap under `# Attention`. A missing adversary is not a pass.
 
 ## Cleanup
 
