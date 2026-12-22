@@ -51,6 +51,7 @@ local workspaces: { [string]: number } = {
 	S = 8, -- Slack
 	M = 9, -- Mail
 	P = 11, -- Music (Spotify, YouTube Music)
+	T = 12, -- Terminal (Herdr, editors, terminals)
 }
 for key, n in workspaces do
 	bind("Option+" .. key, cmd.switchWorkspace(n))

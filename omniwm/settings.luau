@@ -4,8 +4,8 @@
 --
 -- OmniWM workspace names must be positive integers, so the AeroSpace named
 -- workspaces become numbers with a display name:
---   Code = 6, Browser = 7, Slack = 8, Mail = 9, Music = 11
--- The Option+C/B/S/M/P shortcuts in init.luau target those numbers.
+--   Code = 6, Browser = 7, Slack = 8, Mail = 9, Music = 11, Terminal = 12
+-- The Option+C/B/S/M/P/T shortcuts in init.luau target those numbers.
 
 local settings: OmniWMSettings = {
 	general = {
@@ -67,21 +67,26 @@ local settings: OmniWMSettings = {
 		{ id = "E14A4950-039A-4729-B91E-2F9064B7D5B5", name = "8", displayName = "Slack", layoutType = "default", monitorAssignment = { type = "main" } },
 		{ id = "2C83F19A-A9AD-400B-BD5F-C60542369F9F", name = "9", displayName = "Mail", layoutType = "default", monitorAssignment = { type = "main" } },
 		{ id = "9C1E5B7A-3D42-4F8E-A6B1-7E2C0D9F4A13", name = "11", displayName = "Music", layoutType = "default", monitorAssignment = { type = "main" } },
+		{ id = "D1544D78-D56B-4C2D-A031-681E4B94EDB2", name = "12", displayName = "Terminal", layoutType = "default", monitorAssignment = { type = "secondary" } },
 	},
 
 	-- AeroSpace [[on-window-detected]] rules.
 	appRules = {
 		{ bundleId = "com.apple.finder", layout = "float" },
 		{ bundleId = "us.zoom.xos", layout = "float" },
+		{ bundleId = "com.surfshark.vpnclient.macos.direct", layout = "float" },
 		{ bundleId = "com.apple.mail", assignToWorkspace = "9", assignToWorkspaceForAllWindows = true },
 
-		-- Code (6): T3 Code, Herdr, its web UI (a Helium web app), editors, terminals.
-		-- The web app rule sits above the Helium rule so it does not land on Browser.
+		-- Code (6): T3 Code alone.
 		{ bundleId = "com.t3tools.t3code", assignToWorkspace = "6", assignToWorkspaceForAllWindows = true },
-		{ bundleId = "dev.herdr.app", assignToWorkspace = "6", assignToWorkspaceForAllWindows = true },
-		{ bundleId = "net.imput.helium.app.limaepdifknlnnbdhbibdligigehmilp", assignToWorkspace = "6", assignToWorkspaceForAllWindows = true },
-		{ bundleId = "dev.zed.Zed", assignToWorkspace = "6", assignToWorkspaceForAllWindows = true },
-		{ bundleId = "com.googlecode.iterm2", assignToWorkspace = "6", assignToWorkspaceForAllWindows = true },
+
+		-- Terminal (12): Herdr, its web UI (a Helium web app), editors, terminals.
+		-- The web app rule sits above the Helium rule so it does not land on Browser.
+		{ bundleId = "dev.herdr.app", assignToWorkspace = "12", assignToWorkspaceForAllWindows = true },
+		{ bundleId = "net.imput.helium.app.limaepdifknlnnbdhbibdligigehmilp", assignToWorkspace = "12", assignToWorkspaceForAllWindows = true },
+		{ bundleId = "dev.zed.Zed", assignToWorkspace = "12", assignToWorkspaceForAllWindows = true },
+		{ bundleId = "com.googlecode.iterm2", assignToWorkspace = "12", assignToWorkspaceForAllWindows = true },
+		{ bundleId = "com.github.wez.wezterm", assignToWorkspace = "12", assignToWorkspaceForAllWindows = true },
 
 		-- Browser (7)
 		{ bundleId = "com.google.Chrome", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true },
