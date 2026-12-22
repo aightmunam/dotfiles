@@ -45,6 +45,7 @@ Each brief goes to a `reviewer` agent. If no `reviewer` type exists, send a gene
 - **No unfinished research.** If the code that decides a finding is readable, read it first. Do not write "if X handles it, this is fine".
 - **Intended breakage is not a finding.** When the PR goal is the break, skip it, unless the author may not see the full impact.
 - **Severity is honest.** A high or critical finding needs a traced failure path.
+- **No secret values.** In the doc, a comment, and the reply, give the file, the line, and the kind of secret. Never write its value or a part of its value.
 - **Verdict.** Any critical or high finding gives `request_changes`. Else give `approve` or `comment`.
 
 ## Red Flags
