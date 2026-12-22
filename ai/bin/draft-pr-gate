@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""draft-pr-gate: decide if a build run may open a PR, and open it as a draft.
+
+Usage:
+  draft-pr-gate check
+  draft-pr-gate open --title TITLE --body-file FILE [--base BRANCH]
+
+Run it in the checkout of the feature branch. It passes only when:
+  - the repo list turns PRs on for this repo
+  - the branch has no PR yet, and no uncommitted change
+  - the newest prove doc of the branch is VERIFIED for exactly this diff,
+    and its adversaries ran
+  - the `# Proof` section of that doc lists a screenshot or a video from
+    <review root>/proof/<first 12 characters of diff_hash>/
+
+Repo list: ~/.agents/local/pr-repos.txt (DRAFT_PR_REPOS overrides it). One
+`owner/repo` glob on each line. `!owner/repo` turns one repo off. A repo that
+no line matches is off.
+
+`open` runs the same checks, and checks that origin has this commit. Then it
+runs `gh pr create --draft`. Push first.
+Exit 0 pass, 1 blocked, 2 setup error, 3 PRs are off for this repo.
+"""
+import argparse
+import fnmatch
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+REPO_LIST = "~/.agents/local/pr-repos.txt"
+MEDIA = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", ".webm"}
+FIELD = re.compile(r"^(\w+):[ \t]*(.*?)[ \t]*$", re.M)
+PROOF_ITEM = re.compile(r"^- `([^`]+)`", re.M)
+
+
+class Blocked(Exception):
+    code = 1
+
+
+class Off(Blocked):
+    code = 3
+
+
+def git(*args):
+    return subprocess.run(["git", *args], check=True, capture_output=True).stdout
+
+
+def git_text(*args):
+    return git(*args).decode().strip()
+
+
+def repo_name():
+    url = git_text("config", "--get", "remote.origin.url")
+    match = re.search(r"[:/]([^/:]+/[^/]+?)(?:\.git)?/?$", url)
+    if not match:
+        raise Blocked(f"cannot read owner/repo from origin {url}")
+    return match.group(1)
+
+
+def prs_on(repo):
+    path = Path(os.environ.get("DRAFT_PR_REPOS") or REPO_LIST).expanduser()
+    if not path.is_file():
+        return False
+    rows = [line.split("#")[0].strip() for line in path.read_text(encoding="utf-8").splitlines()]
+    rows = [row.lower() for row in rows if row]
+    hit = lambda globs: any(fnmatch.fnmatchcase(repo.lower(), g) for g in globs)
+    return hit(r for r in rows if r[0] != "!") and not hit(r[1:] for r in rows if r[0] == "!")
+
+
+def review_root():
+    main = Path(git_text("rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+    return (main / "thoughts" / "shared").resolve() / "reviews"
+
+
+def newest_doc(root, branch):
+    found = []
+    for path in root.glob("*.md"):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        head = re.match(r"---\n(.*?)\n---\n", text, re.S)
+        if not head:
+            continue
+        fields = {k: v.strip("\"'") for k, v in FIELD.findall(head.group(1))}
+        if fields.get("kind") == "self-review" and fields.get("branch") == branch:
+            found.append((fields.get("date", ""), path.stat().st_mtime, path, fields, text))
+    if not found:
+        raise Blocked(f"no prove doc for {branch} in {root}")
+    return max(found, key=lambda row: row[:2])[2:]
+
+
+def section(text, title):
+    match = re.search(rf"^# {title}\n(.*?)(?=^# |\Z)", text, re.S | re.M)
+    return match.group(1) if match else ""
+
+
+def is_media(path):
+    head = path.read_bytes()[:16]
+    return (head.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF8", b"\x1a\x45\xdf\xa3"))
+            or head[4:8] == b"ftyp" or (head[:4] == b"RIFF" and head[8:12] == b"WEBP"))
+
+
+def proof_files(text, folder):
+    paths = [Path(p).expanduser() for p in PROOF_ITEM.findall(section(text, "Proof"))]
+    media = [p for p in paths if p.suffix.lower() in MEDIA]
+    if not media:
+        raise Blocked("no screenshot or video in the `# Proof` section of the prove doc")
+    for path in media:
+        if path.resolve().parent != folder.resolve():
+            raise Blocked(f"{path} is not in the proof folder of this diff ({folder})")
+        if not path.is_file():
+            raise Blocked(f"{path} does not exist")
+        if not is_media(path):
+            raise Blocked(f"{path} is not a real image or video")
+    return media
+
+
+def check():
+    repo = repo_name()
+    if not prs_on(repo):
+        raise Off(f"PRs are off for {repo}")
+    branch = git_text("branch", "--show-current")
+    if branch in ("", "main", "master"):
+        raise Blocked(f"the current branch is {branch or 'detached'}, not a feature branch")
+    if git_text("status", "--porcelain"):
+        raise Blocked("the tree has uncommitted or untracked files")
+    root = review_root()
+    path, fields, text = newest_doc(root, branch)
+    if fields.get("outcome") != "VERIFIED":
+        raise Blocked(f"the prove outcome is {fields.get('outcome')} in {path}")
+    if "adversary: inline" in section(text, "Attention"):
+        raise Blocked(f"the prove adversaries did not run ({path})")
+    digest = hashlib.sha1(git("diff", fields.get("base_sha", ""))).hexdigest()
+    if digest != fields.get("diff_hash"):
+        raise Blocked(f"the code changed after `prove` wrote {path}")
+    media = proof_files(text, root / "proof" / digest[:12])
+    found = subprocess.run(["gh", "pr", "list", "--repo", repo, "--head", branch, "--state", "all",
+                            "--json", "number,state"], capture_output=True, text=True)
+    if found.returncode:
+        raise Blocked(f"gh pr list failed: {found.stderr.strip()}")
+    for pr in json.loads(found.stdout or "[]"):
+        raise Blocked(f"PR #{pr['number']} ({pr['state']}) exists for {branch}")
+    return repo, branch, media
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="draft-pr-gate", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("check")
+    opener = commands.add_parser("open")
+    opener.add_argument("--title", required=True)
+    opener.add_argument("--body-file", required=True)
+    opener.add_argument("--base")
+    args = parser.parse_args(argv)
+    try:
+        repo, branch, media = check()
+        for path in media:
+            print(f"proof: {path}")
+        if args.command == "check":
+            print(f"pass: a draft PR is allowed for {repo} {branch}")
+            return 0
+        remote = git_text("ls-remote", "origin", f"refs/heads/{branch}").split("\t")[0]
+        if remote != git_text("rev-parse", "HEAD"):
+            raise Blocked(f"origin/{branch} is not the proved commit, push first")
+        command = ["gh", "pr", "create", "--draft", "--repo", repo, "--head", branch,
+                   "--title", args.title, "--body-file", args.body_file]
+        return subprocess.run(command + (["--base", args.base] if args.base else [])).returncode
+    except Blocked as error:
+        print(f"{'off' if error.code == 3 else 'blocked'}: {error}")
+        return error.code
+    except (subprocess.CalledProcessError, OSError, ValueError) as error:
+        detail = getattr(error, "stderr", None)
+        print(f"draft-pr-gate: {detail.decode().strip() if detail else error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

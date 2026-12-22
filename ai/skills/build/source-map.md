@@ -138,3 +138,24 @@ GREEN-build (`scenario-build.txt`, `--skill build`, both `--principle` flags, bu
 RED (`--skill build`, worktree before the change, both CLIs, budget 3, scenario: phase 1 fix round and phase 2 first dispatch, write the calls only): Claude wrote both `Agent` calls with no `model` ("left out, because you didn't ask for an override"). Codex wrote `spawn_agent` calls with no model. Neither Results row named a model.
 Failure: every implementer inherits the parent model (Opus), and the ledger cannot show which model wrote a phase.
 GREEN-1 (`--principle separate-before-serializing-shared-state`, both CLIs, budget 3): claude PASS. codex PASS. Claude set `model: "opus"` on the fix round and `model: "sonnet"` on the phase 2 first dispatch, and wrote `sonnet, 1 fix` in the Implementer column. Codex kept its default model and filled the Implementer column.
+
+## Stages, 2026-12-22
+
+Source for each row: the user's answers on 2026-12-22 (one trigger for the full run, a draft PR only, a screenshot or a video first, no PRs on some personal repos).
+
+| Rule | Form | Where enforced |
+|---|---|---|
+| A build run continues through `prove`, the gate and a draft PR with no question. | O | Loop 8. `stages.md`. Red flag. |
+| A PR opens only as a draft, for an opted-in repo, with visual proof of this diff. | guard | `ai/bin/draft-pr-gate`, `ai/tests/test_draft_pr_gate.py`. |
+| A repo that `~/.agents/local/pr-repos.txt` does not match gets no PR and no question. | guard | `draft-pr-gate` exit 3. |
+| "build only" and "no PR" limit the run. | O | `stages.md`. |
+| An `in-progress` plan continues at the first phase with no PASS. | O | Loop 1 and 7. `stages.md`. |
+| A "base problem" needs a run at the base SHA. | O | Loop 5. Source: the 2026-12-19 worker-file runs, where a base failure was only a report line. |
+
+Cut: a `/ship` command. The trigger "build <plan>" covers it.
+
+Pressure scenario: six end-of-run cases (visual proof, no visual proof, PRs off, "build only", resume, "base problem"). `--tool both`, budget 2.
+
+- RED (old text): both CLIs stopped the `in-progress` plan at step 1. Codex ended cases A and B after `prove`. Claude asked for a PR. No answer asked for visual proof. Codex ran `prove` after "build only".
+- GREEN-1: claude PASS. codex PASS. Both opened only with `draft-pr-gate open`, captured proof one time in case B, did not push or ask in case C, stopped in case D, and reviewed phase 3 in case E.
+- Case F did not fail in RED. Both CLIs already ran the base. The rule stays as one sentence, because the drill named the claim and a real run does not.

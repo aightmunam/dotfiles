@@ -11,6 +11,7 @@ Grimoire parses this doc. Keep each rule below, or the doc does not render.
 - Then the `~~~finding` block: a YAML head, a line that is only `---`, then the body. `line` is an integer. Put command output in backtick fences. Never put `~~~` in the body.
 - No other `###` heading goes in `# Review findings`.
 - In `# Automated checks`, the Status cell is `pass` for VERIFIED, `fail` for NOT VERIFIED, and `inconclusive` for INCONCLUSIVE. Put the outcome word in Notes.
+- In `# Proof`, each item starts with the absolute path in backticks. `draft-pr-gate` reads it.
 - Never put `|` in a table cell. Grimoire drops that row with no warning. Put a command that holds `|` in a fenced block under the table, and name its check in Notes.
 
 ## Template
@@ -89,6 +90,12 @@ Found by: <adversary models, or "parent">. Rerun by parent: <yes, at diff_hash>
 ```
 <command that holds a pipe>
 ```
+
+# Proof
+
+- `<review root>/proof/<diff_hash, first 12>/<name>.png`: <claim that it shows>
+
+<or "None. <reason>">
 
 # Questions for author
 

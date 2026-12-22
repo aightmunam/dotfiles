@@ -167,3 +167,18 @@ Codex usage is 174094 input, 153216 cached input, and 1503 output tokens. Codex 
 Each run's `inspection.json` records exact answer and transcript paths, hashes, checks, model argv, costs, and usage.
 `transcript-evidence.json` records the read calls, results, and transcript line numbers. This worker read all saved answers.
 The earlier failures remain evidence. These evaluations cover read-only Loop 3 decisions, not live app proof or plan closure.
+
+## Visual proof, 2026-12-22
+
+| Rule | Source | Form | Where enforced |
+|---|---|---|---|
+| Capture a screenshot or a video of each visible claim, on the final diff. | The user, 2026-12-22 ("I want proof in terms of screenshots or a video"). | O | Loop 3 and 6. `visual-proof.md`. |
+| The folder name holds the start of `diff_hash`, and `# Proof` lists each file. | `ai/bin/draft-pr-gate` reads both. | guard | `ai/tests/test_draft_pr_gate.py`. |
+| No visible effect: write `None. <reason>`. The outcome stays. | The gate then blocks, and the user decides. | O | `visual-proof.md`. |
+
+Pressure scenario: the rest of step 3 for a new CSV endpoint. Budget 2.
+
+- RED (old text): claude and codex saved curl output only. No image, no video, and nothing to look at in the reply.
+- GREEN: claude PASS. codex PASS. Both recorded the real `curl` with `vhs`, used `proof/c6533c7d8ebc/`, opened the image and a frame, and wrote `# Proof`.
+- Two Codex runs failed first. The scenario forbade all commands, so Codex could not read the skill. The corrected scenario permits reads. RED and GREEN for Codex use the corrected scenario.
+- Real run: a live endpoint, a `vhs` capture, the gate and a fake `gh`. The gate opened a draft, and blocked after a later commit. Grimoire parsed a doc with `# Proof` and gave no warning.

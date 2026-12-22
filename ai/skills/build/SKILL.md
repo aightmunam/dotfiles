@@ -21,14 +21,14 @@ You own the run. The implementer writes the code of a phase.
 
 **First, read `brief-template.md` and `worker.md`. Then open each principle file that it names, one file per call.** Steps 4 and 5 apply them. Do this also in a dry run.
 
-1. **Read.** Read the plan once, in full. If its header does not say `status: approved`, stop and report the status. A draft is not the user's yes. Read the test card. If it is missing, take the test commands from the repo config and say so. Work in `~/wt/<repo>/<name>` off the base branch of the plan. Set the plan to `status: in-progress`.
+1. **Read.** Read the plan once, in full. If its header says `status: in-progress`, read `stages.md` and follow Resume. For any other status except `approved`, stop and report it. A draft is not the user's yes. Read the test card. If it is missing, take the test commands from the repo config and say so. Work in `~/wt/<repo>/<name>` off the base branch of the plan. Set the plan to `status: in-progress`.
 2. **Check names.** Compare each `Consumes` line with the `Produces` line of an earlier phase. For each mismatch, pick one name. Write a Deviation row for it. Do not change the phase text.
 3. **Brief.** Fill `brief-template.md` for the next phase. Add the interfaces from earlier phases and each Deviation row that touches the phase. Read each principle file that the brief names.
 4. **Dispatch.** When actors might write the same state, first remove the sharing. Read ~/.agents/principles/separate-before-serializing-shared-state.md before this step. Record the base SHA. Give the brief to one fresh implementer on the smaller model. In Claude Code, set `model: "sonnet"`. In Codex, keep the default model. Run phases in parallel only when the plan gives each one a disjoint file set. Then each phase gets its own worktree.
-5. **Review.** Check input at the system boundary and trust typed data inside. Keep business logic in pure functions. Read ~/.agents/principles/boundary-discipline.md before this step. Write the diff from the base SHA to a file. Read the diff, not only the report. Run the touched tests yourself. Check that the receipt shows red by the definition. For each `Assumed:` line in the report, open the cited `file:line`, or find the value in the phase text. If the file or the line does not exist, or the line does not state the value, reject the line. It is a finding. An `Open:` line means NEEDS_CONTEXT. Answer it from the plan in a new brief. If the plan has no answer, ask the user one question, with a recommended answer. Then give one fresh `reviewer` the phase text, the brief, the report, and the diff file. Use `reviewer-brief.md`. If no `reviewer` type exists, use a general-purpose agent. Each of its findings is a finding. With no dispatch tool, do the reviewer brief yourself, after your own review. Then write `review: inline` in the output.
+5. **Review.** Check input at the system boundary and trust typed data inside. Keep business logic in pure functions. Read ~/.agents/principles/boundary-discipline.md before this step. Write the diff from the base SHA to a file. Read the diff, not only the report. Run the touched tests yourself. Check that the receipt shows red by the definition. For each `Assumed:` line in the report, open the cited `file:line`, or find the value in the phase text. If the file or the line does not exist, or the line does not state the value, reject the line. It is a finding. An `Open:` line means NEEDS_CONTEXT. Answer it from the plan in a new brief. If the plan has no answer, ask the user one question, with a recommended answer. If the report calls a failure a base problem, run that test at the base SHA in a detached worktree. A pass there makes it a finding. Then give one fresh `reviewer` the phase text, the brief, the report, and the diff file. Use `reviewer-brief.md`. If no `reviewer` type exists, use a general-purpose agent. Each of its findings is a finding. With no dispatch tool, do the reviewer brief yourself, after your own review. Then write `review: inline` in the output.
 6. **Fix.** Give each finding to a new fresh implementer on the stronger model. In Claude Code, set `model: "opus"`. Send the brief, the report, the findings, and the branch. After each fix round, do step 5 again with a new fresh reviewer. Stop after three fix rounds on one phase. Then write a Deviation row for each open finding.
-7. **Record.** Go on only when the reviewer gives PASS for the spec and for quality, or when step 6 stops. Check that the receipt is under the phase in the plan. The implementer writes it with `tdd`. Do not write it a second time. Commit the phase. `prove` ticks the plan boxes and sets `status: done`. Never do either. Go to step 3 for the next phase.
-8. **Finish.** After the last phase, run the full suite once. Give the output template. Then hand off to `prove`.
+7. **Record.** Go on only when the reviewer gives PASS for the spec and for quality, or when step 6 stops. Check that the receipt is under the phase in the plan. The implementer writes it with `tdd`. Do not write it a second time. Commit the phase. Write the reviewer verdict and the head SHA to `<ledger>/phase-<n>-verdict.md`. `prove` ticks the plan boxes and sets `status: done`. Never do either. Go to step 3 for the next phase.
+8. **Finish.** After the last phase, read `stages.md`. Run the full suite once. Then run each stage in it (`prove`, the gate, a draft PR) without a question. Give the output template at the end.
 
 ## Rules
 
@@ -49,7 +49,9 @@ Plan: `<path>` (status: in-progress). Worktree: `<path>` on `<branch>`.
 | P<n> | <base7>..<head7> | <model of first dispatch>, <fix rounds> fix | Fail-first: <test id> expected <x> got <y> | spec <PASS or FAIL>, quality <PASS or FAIL>, <reviewer or inline> | `<command>`: <result> |
 Deviations added: <count>. <one line each, with its pointer>.
 Full suite: `<command>`: <result>. It ran once.
-Next: `prove` on this plan.
+Prove: <outcome>, <doc path>, or "not run: <the user's limit>".
+PR: <draft url | none: <the gate's reason> | none: PRs are off for this repo | not run: <the user's limit>>
+Proof: <each file as ![<claim>](<absolute path>), or none>
 Principles applied: <name> -> <choice it changed>, one for each principle file that you read.
 ```
 
@@ -71,6 +73,7 @@ Principles applied: <name> -> <choice it changed>, one for each principle file t
 - You went to the next phase with no reviewer verdict for spec and quality. Go back to step 5.
 - You accepted an `Assumed:` line and did not open its cited `file:line`. Go back to step 5.
 - You wrote phase code while a dispatch tool was there. Go back to step 4.
-- You continued on a plan whose status was not `approved`. Go back to step 1.
+- You continued on a plan that was not `approved` or `in-progress`. Go back to step 1.
+- You stopped after the last phase, and the user set no limit. Go back to step 8.
 - You ticked a plan box or set `status: done`. Go back to step 7.
 - An answer with no `Principles applied:` line. Go back to step 8.
