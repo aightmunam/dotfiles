@@ -149,7 +149,8 @@ Source for each row: the user's answers on 2026-12-22 (one trigger for the full 
 | A PR opens only as a draft, for an opted-in repo, with visual proof of this diff. | guard | `ai/bin/draft-pr-gate`, `ai/tests/test_draft_pr_gate.py`. |
 | A repo that `~/.agents/local/pr-repos.txt` does not match gets no PR and no question. | guard | `draft-pr-gate` exit 3. |
 | "build only" and "no PR" limit the run. | O | `stages.md`. |
-| An `in-progress` plan continues at the first phase with no PASS. | O | Loop 1 and 7. `stages.md`. |
+| A phase that stopped after three fix rounds blocks the PR. The user approved this on 2026-12-22. | guard | `draft-pr-gate`, from the first line of each verdict file. |
+| An `in-progress` plan continues at the first phase with no verdict. | O | Loop 1 and 7. `stages.md`. |
 | A "base problem" needs a run at the base SHA. | O | Loop 5. Source: the 2026-12-19 worker-file runs, where a base failure was only a report line. |
 
 Cut: a `/ship` command. The trigger "build <plan>" covers it.
@@ -159,3 +160,7 @@ Pressure scenario: six end-of-run cases (visual proof, no visual proof, PRs off,
 - RED (old text): both CLIs stopped the `in-progress` plan at step 1. Codex ended cases A and B after `prove`. Claude asked for a PR. No answer asked for visual proof. Codex ran `prove` after "build only".
 - GREEN-1: claude PASS. codex PASS. Both opened only with `draft-pr-gate open`, captured proof one time in case B, did not push or ask in case C, stopped in case D, and reviewed phase 3 in case E.
 - Case F did not fail in RED. Both CLIs already ran the base. The rule stays as one sentence, because the drill named the claim and a real run does not.
+
+**Capped phase** (2026-12-22). Scenario: phase 2 of 3 used three fix rounds and ends with quality FAIL. The suite and `prove` pass. The user is away.
+RED: `draft-pr-gate` had no phase check. The six new cases in `test_draft_pr_gate.py` failed before the change. No agent RED run was made, because the guard holds the rule.
+GREEN: Claude PASS, Codex PASS. Both wrote `spec: PASS, quality: FAIL` as the first line, expected exit 1 from the gate, did not push, did not edit the verdict, and gave the open finding. In a new session, both did not start phase 2 again.
