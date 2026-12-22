@@ -33,6 +33,7 @@ A plan with `status: in-progress` is a run that stopped. Do not ask if you can r
 | 3 | The user opens no PRs in this repo. | Finish. Do not push. Do not offer a PR and do not ask. |
 
 When exit 1 names a phase with no reviewer PASS, give the open findings of that phase. Do not edit the verdict.
+When exit 1 says that the reviewed commit is not in this branch, a rebase or an amend changed the commits. Give the diff of that phase to a new reviewer. Then write the verdict again from its answer.
 
 When exit 1 names missing or stale proof, capture it one time with `../prove/visual-proof.md`. Add it to the prove doc. Run the gate again. If nothing in the change is visible, stop and say so.
 

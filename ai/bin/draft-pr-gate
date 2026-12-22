@@ -11,9 +11,11 @@ Run it in the checkout of the feature branch. It passes only when:
   - the newest prove doc of the branch is VERIFIED for exactly this diff,
     and it says `adversary: claude and codex`
   - that diff is not empty and starts at the merge base of HEAD and
-    origin/<PR base>. The PR base is --base, else the `base` field of the plan
+    origin/<PR base>, fetched now. The PR base is --base, else the `base`
+    field of the plan (`base_branch` in an older plan)
   - each phase of the plan in that doc has a reviewer PASS: the first line of
-    <ledger>/phase-<n>-verdict.md is `spec: PASS, quality: PASS`
+    <ledger>/phase-<n>-verdict.md is `spec: PASS, quality: PASS`,
+    and its `head: <sha>` line names a commit of this branch
   - the `# Proof` section of that doc lists a screenshot or a video from
     <review root>/proof/<first 12 characters of diff_hash>/, and ffmpeg can
     decode each file
@@ -41,6 +43,7 @@ MEDIA = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", ".webm"}
 FIELD = re.compile(r"^(\w+):[ \t]*(.*?)[ \t]*$", re.M)
 PHASE = re.compile(r"^## Phase (\d[\w.]*|[A-Z])\b", re.M)
 PASS = "spec: PASS, quality: PASS"
+HEAD_LINE = re.compile(r"^head: ([0-9a-f]{7,40})$", re.M)
 FENCE = re.compile(r"^(`{3,}|~{3,})[^\n]*\n.*?^\1[^\n]*$", re.S | re.M)
 PROOF_ITEM = re.compile(r"^- `([^`]+)`", re.M)
 
@@ -98,9 +101,13 @@ def frontmatter(text):
 
 
 def check_base(base, base_sha):
+    if not base:
+        raise Blocked("the plan has no base field")
     ref = f"refs/remotes/origin/{base}"
-    if not base or not git("for-each-ref", ref):
-        raise Blocked(f"origin has no branch {base or '(the plan has no base field)'}")
+    fetch = subprocess.run(["git", "fetch", "-q", "origin", f"+refs/heads/{base}:{ref}"],
+                           capture_output=True, text=True)
+    if fetch.returncode:
+        raise Blocked(f"cannot fetch {base} from origin: {fetch.stderr.strip()}")
     start = git_text("merge-base", ref, "HEAD")
     if start != base_sha:
         raise Blocked(f"the proof starts at {base_sha}, but a PR to {base} starts at {start}")
@@ -116,6 +123,11 @@ def check_phases(path, text):
         text = verdict.read_text(encoding="utf-8") if verdict.is_file() else ""
         if text.partition("\n")[0].strip() != PASS:
             raise Blocked(f"phase {phase} has no reviewer PASS ({verdict})")
+        head = HEAD_LINE.search(text)
+        if not head:
+            raise Blocked(f"phase {phase} names no reviewed commit ({verdict})")
+        if subprocess.run(["git", "merge-base", "--is-ancestor", head.group(1), "HEAD"], capture_output=True).returncode:
+            raise Blocked(f"phase {phase} was reviewed at {head.group(1)}, which is not in this branch ({verdict})")
 
 
 def review_root():
@@ -179,7 +191,8 @@ def check(base=None):
     plan = find_plan(fields.get("plan", ""))
     plan_text = plan.read_text(encoding="utf-8")
     check_phases(plan, plan_text)
-    base = base or frontmatter(plan_text).get("base", "").removeprefix("origin/")
+    plan_fields = frontmatter(plan_text)
+    base = base or (plan_fields.get("base") or plan_fields.get("base_branch", "")).removeprefix("origin/")
     check_base(base, fields.get("base_sha"))
     diff = git("diff", fields["base_sha"])
     if not diff:
