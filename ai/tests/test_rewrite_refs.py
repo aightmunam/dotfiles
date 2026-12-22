@@ -442,7 +442,9 @@ class RewriteRefsTest(unittest.TestCase):
         verify = Path.home() / ".agents" / "verify"
         if not verify.is_dir():
             self.skipTest("no ~/.agents/verify")
-        names = [p.name for p in verify.iterdir() if p.is_dir() and not p.name.startswith(".")]
+        # The rig repo has the name of the tool that the script rewrites to.
+        names = [p.name for p in verify.iterdir()
+                 if p.is_dir() and not p.name.startswith(".") and p.name != "rig"]
         for path in (SCRIPT, Path(__file__).resolve()):
             text = path.read_text(encoding="utf-8")
             for name in names:

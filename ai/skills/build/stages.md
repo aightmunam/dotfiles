@@ -1,0 +1,39 @@
+# Stages: Resume and Finish
+
+`build` owns the run from the first phase to the draft PR. The user starts it one time.
+
+## Limits from the user
+
+- "build only": stop after the full suite. Do not run `prove`.
+- "no PR": stop after `prove`. Do not run the gate.
+- With no limit, run each stage below.
+
+## Resume
+
+A plan with `status: in-progress` is a run that stopped. Do not ask if you can resume. Do not build a finished phase again.
+
+1. Find the worktree and the branch of the plan with `git worktree list`. Use them. Do not make new ones.
+2. Look for uncommitted edits in the worktree. Find when they changed. If a file changed in the last 15 minutes, another session can own it. Stop and report the files. For older edits, run `git stash push -u -m "<plan> resume"` and name the stash in the output.
+3. Read the ledger and `git log`. Find the first phase with no PASS for spec and quality in `<ledger>/phase-<n>-verdict.md`.
+4. If that phase has a commit, start at step 5 of the loop with a fresh reviewer. If it has no commit, start at step 3 of the loop.
+5. If each phase has a PASS, go to the stages below. Start at the first stage with no result for the current diff.
+
+## After the last phase
+
+1. **Suite.** Run the full suite one time. A failure is a finding for step 6 of the loop.
+2. **Prove.** Commit all work. Run the `prove` skill in this session. If `prove` asks a question, or its outcome is not VERIFIED, stop there. Give its reply.
+3. **Commit.** If `prove` made a fix, commit it. The proof must belong to the final diff.
+4. **Gate.** Run `~/.agents/bin/draft-pr-gate check` in the worktree. Never write around its answer.
+
+| Exit | Meaning | Action |
+|---|---|---|
+| 0 | You can open a draft PR. | Run the `pr` skill in chain mode. |
+| 1 | Something blocks the PR. | Stop. Give the reason that it printed. Do not push. |
+| 2 | The gate has a setup error. | Stop. Give the error. Do not push. |
+| 3 | The user opens no PRs in this repo. | Finish. Do not push. Do not offer a PR and do not ask. |
+
+When exit 1 names missing or stale proof, capture it one time with `../prove/visual-proof.md`. Add it to the prove doc. Run the gate again. If nothing in the change is visible, stop and say so.
+
+5. **Show.** Show each proof file in the last message as `![<claim>](<absolute path>)`. Do this for each exit code. The user looks at the proof there.
+
+Do not edit `pr-repos.txt`. The user owns that list.

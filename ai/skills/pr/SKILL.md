@@ -10,6 +10,7 @@ description: Use when your own branch is ready for a PR and the user asks to ope
 - **PR state:** the output of `gh pr list --head <branch> --state all --json number,state,title,isDraft,url,body`. It is none, OPEN, MERGED or CLOSED.
 - **Prove doc:** a file in the review root with `kind: self-review` and `branch:` equal to the current branch. Take the newest `date:`. On a tie, take the file with the newest modification time. It has `outcome:`, `base_sha`, `diff_hash`, a safety fact with a ladder step, and a `# Automated checks` table with an outcome word in each Notes cell. Each finding (`### <ID> - <title>`) is NOT VERIFIED and has `_Ladder step <n>: ..._`. The review root is the target of the `thoughts/shared` link plus `/reviews`. If `thoughts/shared` is not a link, it is `thoughts/shared/reviews`. In a worktree, use the main checkout (`git rev-parse --git-common-dir`, then its parent).
 - **Fresh:** the first field of `git diff <base_sha> | shasum` equals `diff_hash`. Use the `base_sha` of the prove doc. This diff includes uncommitted edits, as in `prove`.
+- **Chain mode:** `build` started this skill after `draft-pr-gate check` gave exit 0. A direct request from the user is not chain mode.
 - **pr block:** the text from `<!-- pr:start -->` to `<!-- pr:end -->` in a PR body. `pr` writes only this text. All other text in the body is **hand-written text**.
 
 ## The Loop
@@ -22,7 +23,7 @@ description: Use when your own branch is ready for a PR and the user asks to ope
 6. **Show.** No PR: show the title and the full body. OPEN PR: keep the hand-written text. Replace the pr block, or add the pr block at the end. Show `diff -u` of the current body and the new body.
 7. **Red flags.** Read the result once for each red flag below.
 8. **Push and ask.** Run `git push -u origin <branch>`. A push to a feature branch needs no OK. If it fails, report it. Do not force. Use the output template. Ask one question. Give a recommended answer.
-9. **Write to GitHub, after the user's OK only.** No PR: run `gh pr create --draft --title <title> --body-file <file>`. OPEN PR: run `gh pr edit <n> --body-file <file>`.
+9. **Write to GitHub, after the user's OK only.** No PR: run `gh pr create --draft --title <title> --body-file <file>`. OPEN PR: run `gh pr edit <n> --body-file <file>`. Chain mode with PR state none: the gate is the OK. Do not ask. Run only `~/.agents/bin/draft-pr-gate open --title <title> --body-file <file>`, with `--base <branch>` for a stacked branch. It makes a draft. If it blocks, stop and give its reason.
 
 ## Rules That Shape The Body
 
@@ -45,15 +46,14 @@ description: Use when your own branch is ready for a PR and the user asks to ope
 
 ## Red Flags
 
-- A `gh pr create` when the PR state is not none. Go back to step 1.
-- A `gh pr create` or `gh pr edit` before the user's OK. Go back to step 8.
+- A `gh pr create` when the PR state is not none. Go back to step 1. A `gh pr create` or `gh pr edit` before the user's OK, also in chain mode. Go back to step 8.
 - A hand-written line is missing or changed in the new body. Go back to step 6.
 - A new title, draft state, reviewer or label on an OPEN PR. Go back to step 6.
 - A validation claim lacks evidence, or the body names or links a prove doc. Go back to step 5.
 - A command, a pasted log, a table or a SHA list in a body that is not a runbook, or `pr-body-lint` did not exit 0. Go back to step 5.
 - A repo template heading is missing, or the default body contains forced file lists or proof metadata. Go back to step 5.
 - The body omits Merge danger, its door, blast radius or rollback field, or a prod step. Go back to step 5.
-- The output has no `Question:` line. Go back to step 8.
+- The output has no `Question:` line, and this is not chain mode. Go back to step 8.
 
 ## Output Template
 
@@ -70,7 +70,7 @@ Body:
 Unslop changes:
 - <one change line, as unslop wrote it, or none, or unslop file not found>
 
-Question: <one question>. Recommended: <answer>, because <reason>.
+Question: <one question>. Recommended: <answer>, because <reason>.     (chain mode: `Draft PR: <url>`)
 
 Principles applied: none
 ```

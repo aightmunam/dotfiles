@@ -1,0 +1,5 @@
+# Repos where a build run may open a draft PR. draft-pr-gate reads this file.
+# One owner/repo glob on each line. A repo that no line matches gets no PR.
+# "!owner/repo" turns one repo off, also when a glob matches it.
+your-org/*
+!your-org/no-prs-here

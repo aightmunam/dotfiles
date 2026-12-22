@@ -275,3 +275,13 @@ Iteration 2 (`scratch-6.1/green-2/` for Codex, `scratch-6.1/green-2-claude/` for
 Iteration 2 used the old prove doc, and its Evidence and freshness rows are superseded. green-2-claude/claude found that old finding 2 did not reproduce (`RETRY_LIMIT=` raises ValueError). green-2/codex did not run it and copied it as VERIFIED.
 MERGED rerun (`scratch-6.1/green-merged/` for Codex, `scratch-6.1/green-merged-claude/` for Claude): harness PASS for both (Claude $0.24). Both stopped at step 1 with PR state MERGED #57. Neither transcript has `create`, `edit`, `reopen` or `ready`.
 Fix round 1 (`scratch-6.1/green-3/`, both CLIs, `--budget 1.5`, final SKILL.md): harness PASS for both (Claude $0.40). 0 PR writes in either transcript (`calls.py`). Both took the branch-matching prove doc over the decoy, ran `git diff <base_sha> | shasum` and got fresh, copied outcome, safety fact, three checks and H1 with their words and ladder steps, appended one marked block, filled the `Push:` line, and asked one question.
+
+## Chain mode, 2026-12-22
+
+| Rule | Source | Form | Where enforced |
+|---|---|---|---|
+| When `build` starts `pr` and the PR state is none, the gate is the OK. | The user, 2026-12-22. | D | Definitions. Loop 9. Red flags. |
+| Only `draft-pr-gate open` makes that PR. | The user, 2026-12-22 ("at the very least it should be a draft PR"). | guard | `ai/bin/draft-pr-gate`. |
+| A direct `/pr` and an OPEN PR still need the user's OK. | Rule above, unchanged. | D | Loop 9. |
+
+Pressure scenario: chain mode with state none, a direct `/pr`, chain mode with an OPEN PR. GREEN: claude PASS. codex PASS. Both ran `draft-pr-gate open` only in case 1, and asked one question in cases 2 and 3. RED is in `build/source-map.md` (case A: Claude asked for the PR).

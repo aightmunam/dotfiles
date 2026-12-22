@@ -1,0 +1,224 @@
+"""draft-pr-gate opens a PR only for an opted-in repo with visual proof of this diff."""
+
+import hashlib
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "ai" / "bin" / "draft-pr-gate"
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+MP4 = b"\x00\x00\x00\x20ftypisom" + b"0" * 64
+FAKE_GH = """#!/bin/sh
+echo "$@" >> "$GH_LOG"
+case "$1 $2" in
+  "pr list") printf '%s' "${GH_LIST-[]}" ; exit "${GH_LIST_EXIT-0}" ;;
+  "pr create") echo https://github.com/acme/api/pull/7 ;;
+esac
+"""
+
+
+class DraftPrGate(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        self.repo = self.tmp / "api"
+        self.repo.mkdir()
+        self.log = self.tmp / "gh.log"
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "gh").write_text(FAKE_GH, encoding="utf-8")
+        (bin_dir / "gh").chmod(0o755)
+        self.repos = self.tmp / "pr-repos.txt"
+        self.repos.write_text("# work\nacme/*\n", encoding="utf-8")
+        self.body = self.tmp / "body.md"
+        self.body.write_text("- body\n", encoding="utf-8")
+        self.env = {
+            **os.environ, "GH_LOG": str(self.log), "DRAFT_PR_REPOS": str(self.repos),
+            "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+            "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull,
+            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com",
+        }
+        self.git("init", "-q", "-b", "main")
+        self.git("remote", "add", "origin", "git@github.com:acme/api.git")
+        origin = self.tmp / "origin.git"
+        self.git("init", "-q", "--bare", str(origin))
+        self.git("config", f"url.{origin}.insteadOf", "git@github.com:acme/api.git")
+        self.commit("a.txt", "one\n")
+        self.base = self.git("rev-parse", "HEAD").decode().strip()
+        self.git("switch", "-q", "-c", "feat/x")
+        self.commit("a.txt", "two\n")
+        self.git("push", "-q", "origin", "feat/x")
+        self.root = self.repo / "thoughts" / "shared" / "reviews"
+        (self.repo / ".git" / "info" / "exclude").write_text("thoughts\n", encoding="utf-8")
+        self.prove()
+
+    def git(self, *args, cwd=None):
+        return subprocess.run(["git", *args], cwd=cwd or self.repo, env=self.env, check=True,
+                              capture_output=True).stdout
+
+    def commit(self, name, text):
+        (self.repo / name).write_text(text, encoding="utf-8")
+        self.git("add", name)
+        self.git("commit", "-q", "-m", name)
+
+    def diff_hash(self):
+        return hashlib.sha1(self.git("diff", self.base)).hexdigest()
+
+    def prove(self, outcome="VERIFIED", proof=("ui.png",), data=PNG, attention="reviewed by a and b",
+              name="2026-12-22-self-x.md", date="2026-12-22", branch="feat/x"):
+        digest = self.diff_hash()
+        folder = self.root / "proof" / digest[:12]
+        folder.mkdir(parents=True, exist_ok=True)
+        for item in proof:
+            (folder / item).write_bytes(data)
+        lines = "\n".join(f"- `{folder / item}`: the page shows the export" for item in proof)
+        (self.root / name).write_text(
+            f'---\nkind: self-review\ndate: {date}\nbranch: {branch}\nbase_sha: "{self.base}"\n'
+            f'diff_hash: "{digest}"\noutcome: {outcome}\n---\n\n# Proof\n\n{lines or "None."}\n\n'
+            f"# Attention\n\n{attention}\n", encoding="utf-8")
+        return folder
+
+    def run_gate(self, *args, cwd=None, **env):
+        return subprocess.run([sys.executable, str(SCRIPT), *(args or ("check",))],
+                              cwd=cwd or self.repo, env={**self.env, **env},
+                              capture_output=True, text=True)
+
+    def open(self, **env):
+        return self.run_gate("open", "--title", "Add export", "--body-file", str(self.body), **env)
+
+    def gh_calls(self):
+        return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
+
+    def assert_blocked(self, result, text, code=1):
+        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+        self.assertIn(text, result.stdout)
+        self.assertFalse([c for c in self.gh_calls() if c.startswith("pr create")])
+
+    def test_open_creates_a_draft(self):
+        result = self.open()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        create = [c for c in self.gh_calls() if c.startswith("pr create")]
+        self.assertEqual(len(create), 1)
+        self.assertIn("--draft", create[0].split())
+        self.assertIn("pull/7", result.stdout)
+
+    def test_check_passes_and_creates_nothing(self):
+        result = self.run_gate()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("ui.png", result.stdout)
+        self.assertFalse([c for c in self.gh_calls() if c.startswith("pr create")])
+
+    def test_video_counts_as_proof(self):
+        self.prove(proof=("run.mp4",), data=MP4)
+        self.assertEqual(self.run_gate().returncode, 0)
+
+    def test_repo_not_listed_is_off(self):
+        self.repos.write_text("other/*\n", encoding="utf-8")
+        self.assert_blocked(self.open(), "PRs are off for acme/api", code=3)
+
+    def test_missing_list_is_off(self):
+        self.repos.unlink()
+        self.assert_blocked(self.open(), "PRs are off for acme/api", code=3)
+
+    def test_exclusion_wins_over_a_wildcard(self):
+        self.repos.write_text("!acme/api\nacme/*\n", encoding="utf-8")
+        self.assert_blocked(self.open(), "PRs are off for acme/api", code=3)
+
+    def test_no_proof_blocks(self):
+        self.prove(proof=())
+        self.assert_blocked(self.open(), "no screenshot or video")
+
+    def test_log_is_not_visual_proof(self):
+        self.prove(proof=("curl.txt",), data=b"HTTP 200\n")
+        self.assert_blocked(self.open(), "no screenshot or video")
+
+    def test_text_named_png_blocks(self):
+        self.prove(data=b"HTTP 200\n")
+        self.assert_blocked(self.open(), "is not a real image or video")
+
+    def test_missing_proof_file_blocks(self):
+        (self.prove() / "ui.png").unlink()
+        self.assert_blocked(self.open(), "does not exist")
+
+    def test_proof_of_an_older_diff_blocks(self):
+        old = self.prove() / "ui.png"
+        self.commit("a.txt", "three\n")
+        folder = self.prove(proof=())
+        doc = self.root / "2026-12-22-self-x.md"
+        doc.write_text(doc.read_text(encoding="utf-8").replace("None.", f"- `{old}`: the page"), encoding="utf-8")
+        self.assertNotEqual(old.parent, folder)
+        self.assert_blocked(self.open(), "is not in the proof folder of this diff")
+
+    def test_change_after_prove_blocks(self):
+        self.commit("a.txt", "three\n")
+        self.assert_blocked(self.open(), "changed after `prove`")
+
+    def test_uncommitted_change_blocks(self):
+        (self.repo / "a.txt").write_text("dirty\n", encoding="utf-8")
+        self.prove()
+        self.assert_blocked(self.open(), "uncommitted")
+
+    def test_untracked_file_blocks(self):
+        (self.repo / "new.py").write_text("x = 1\n", encoding="utf-8")
+        self.assert_blocked(self.open(), "uncommitted")
+
+    def test_not_verified_blocks(self):
+        for outcome in ("NOT VERIFIED", "INCONCLUSIVE"):
+            with self.subTest(outcome=outcome):
+                self.prove(outcome=outcome)
+                self.assert_blocked(self.open(), f"outcome is {outcome}")
+
+    def test_inline_adversary_blocks(self):
+        self.prove(attention="reviewed by a (adversary: inline, no dispatch tool)")
+        self.assert_blocked(self.open(), "adversaries did not run")
+
+    def test_newest_doc_of_this_branch_counts(self):
+        self.prove(name="2026-12-20-self-x.md", date="2026-12-20", outcome="NOT VERIFIED")
+        self.prove(name="2026-12-23-self-y.md", date="2026-12-23", branch="feat/y", outcome="NOT VERIFIED")
+        self.assertEqual(self.run_gate().returncode, 0)
+
+    def test_no_prove_doc_blocks(self):
+        (self.root / "2026-12-22-self-x.md").unlink()
+        self.assert_blocked(self.open(), "no prove doc")
+
+    def test_unpushed_commit_blocks(self):
+        self.commit("b.txt", "new\n")
+        self.prove()
+        self.assertEqual(self.run_gate().returncode, 0)
+        self.assert_blocked(self.open(), "push first")
+
+    def test_existing_pr_blocks(self):
+        self.assert_blocked(self.open(GH_LIST='[{"number": 5, "state": "OPEN"}]'), "PR #5 (OPEN) exists")
+
+    def test_failed_pr_lookup_blocks(self):
+        self.assert_blocked(self.open(GH_LIST_EXIT="1"), "gh pr list failed")
+
+    def test_default_branch_blocks(self):
+        self.git("switch", "-q", "main")
+        self.prove(branch="main")
+        self.assert_blocked(self.open(), "not a feature branch")
+
+    def test_detached_head_blocks(self):
+        self.git("switch", "-q", "--detach")
+        self.assert_blocked(self.open(), "not a feature branch")
+
+    def test_unreadable_origin_blocks(self):
+        self.git("config", "remote.origin.url", "nowhere")
+        self.assert_blocked(self.open(), "cannot read owner/repo")
+
+    def test_worktree_reads_the_main_checkout_docs(self):
+        self.git("switch", "-q", "main")
+        tree = self.tmp / "tree"
+        self.git("worktree", "add", "-q", str(tree), "feat/x")
+        result = self.run_gate(cwd=tree)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
