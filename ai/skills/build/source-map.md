@@ -168,3 +168,5 @@ GREEN: Claude PASS, Codex PASS. Both wrote `spec: PASS, quality: FAIL` as the fi
 **Break test of the gate** (2026-12-22). Two blind adversaries (Claude, Codex) attacked the gate. The parent ran the Claude repros again.
 Fixed, each with a failing test first: a missing adversary passed, a PR base that the proof did not cover passed, an empty diff passed, a truncated image or video passed, `! owner/repo` with a space did not turn a repo off, a heading such as `## Phase dependency graph` or a fenced example blocked a valid plan, and a ledger in a checkout that tracks `thoughts/` was not found.
 Fixed in text: the proof folder gets a `.gitignore`, because an hourly timer commits and pushes the thoughts folder.
+
+**Second break test** (2026-12-22, Codex, on the fixed gate). Three more findings, each run again by the parent and fixed with a failing test first: a stale `origin/<base>` passed, a verdict for a commit outside the branch passed, and an older plan with `base_branch` was blocked. The gate now fetches the base, reads `head: <sha>` in each verdict, and reads both field names.

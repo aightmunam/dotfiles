@@ -77,9 +77,10 @@ class DraftPrGate(unittest.TestCase):
         self.verdict(2)
         self.prove()
 
-    def verdict(self, phase, line="spec: PASS, quality: PASS"):
+    def verdict(self, phase, line="spec: PASS, quality: PASS", head=None):
         self.ledger.mkdir(parents=True, exist_ok=True)
-        (self.ledger / f"phase-{phase}-verdict.md").write_text(f"{line}\nhead: abc1234\n", encoding="utf-8")
+        (self.ledger / f"phase-{phase}-verdict.md").write_text(
+            f"{line}\nhead: {head or self.git('rev-parse', 'HEAD').decode().strip()}\n", encoding="utf-8")
 
     def git(self, *args, cwd=None):
         return subprocess.run(["git", *args], cwd=cwd or self.repo, env=self.env, check=True,
@@ -259,10 +260,50 @@ class DraftPrGate(unittest.TestCase):
         self.assertIn("--base feat/x", self.gh_calls()[-1])
 
     def test_unknown_base_blocks(self):
-        self.assert_blocked(self.run_gate("check", "--base", "gone"), "origin has no branch gone")
+        self.assert_blocked(self.run_gate("check", "--base", "gone"), "cannot fetch gone from origin")
+
+    def test_plan_with_no_base_blocks(self):
+        self.plan.write_text("## Phase 1: Core\n", encoding="utf-8")
+        self.assert_blocked(self.open(), "the plan has no base field")
+
+    def test_older_plan_with_base_branch_passes(self):
+        self.plan.write_text("---\nbase_branch: main\n---\n## Phase 1: Core\n", encoding="utf-8")
+        self.assertEqual(self.open().returncode, 0)
+        self.assertIn("--base main", self.gh_calls()[-1])
+
+    def test_base_that_moved_on_origin_only_blocks(self):
+        origin = self.tmp / "origin.git"
+        self.git("update-ref", "refs/heads/main", "refs/heads/feat/x", cwd=origin)
+        self.assert_blocked(self.open(), "the proof starts at")
+
+    def test_new_commit_on_the_base_passes(self):
+        self.git("switch", "-q", "-c", "other", "main")
+        self.commit("other.txt", "merged by a colleague\n")
+        self.git("push", "-q", "origin", "other:main")
+        self.git("switch", "-q", "feat/x")
+        self.assertEqual(self.open().returncode, 0)
+
+    def test_verdict_for_a_commit_outside_the_branch_blocks(self):
+        self.git("commit", "-q", "--amend", "-m", "reworded")
+        self.git("push", "-q", "-f", "origin", "feat/x")
+        self.prove()
+        self.assert_blocked(self.open(), "phase 1 was reviewed at")
+
+    def test_verdict_with_no_commit_blocks(self):
+        (self.ledger / "phase-2-verdict.md").write_text("spec: PASS, quality: PASS\n", encoding="utf-8")
+        self.assert_blocked(self.open(), "phase 2 names no reviewed commit")
+
+    def test_verdict_for_an_earlier_commit_of_the_branch_passes(self):
+        self.commit("b.txt", "phase 2\n")
+        self.verdict(2)
+        self.git("push", "-q", "origin", "feat/x")
+        self.prove()
+        self.assertEqual(self.open().returncode, 0)
 
     def test_empty_diff_blocks(self):
         self.git("reset", "-q", "--hard", "main")
+        self.verdict(1)
+        self.verdict(2)
         self.prove()
         self.assert_blocked(self.open(), "the diff is empty")
 
