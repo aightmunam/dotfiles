@@ -11,6 +11,7 @@ Grimoire parses this doc. Keep each rule below, or the doc does not render.
 - Then the `~~~finding` block: a YAML head, a line that is only `---`, then the body. `line` is an integer. Put command output in backtick fences. Never put `~~~` in the body.
 - No other `###` heading goes in `# Review findings`.
 - In `# Automated checks`, the Status cell is `pass` for VERIFIED, `fail` for NOT VERIFIED, and `inconclusive` for INCONCLUSIVE. Put the outcome word in Notes.
+- `adversary` is `claude and codex` only when both ran and gave a result. `draft-pr-gate` reads it.
 - In `# Proof`, each item starts with the absolute path in backticks. `draft-pr-gate` reads it.
 - Never put `|` in a table cell. Grimoire drops that row with no warning. Put a command that holds `|` in a fenced block under the table, and name its check in Notes.
 
@@ -28,6 +29,7 @@ base_sha: "<git merge-base <base> HEAD>"
 head_sha: "<git rev-parse HEAD>"
 diff_hash: "<first field of git diff <base_sha> | shasum>"
 plan: <plan path>
+adversary: <claude and codex | inline (<reason>) | <name> missing>
 outcome: <VERIFIED | NOT VERIFIED | INCONCLUSIVE>
 verdict: <approve if VERIFIED | request_changes if NOT VERIFIED | comment if INCONCLUSIVE>
 status: review_complete

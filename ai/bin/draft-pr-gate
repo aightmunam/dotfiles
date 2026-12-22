@@ -2,18 +2,21 @@
 """draft-pr-gate: decide if a build run may open a PR, and open it as a draft.
 
 Usage:
-  draft-pr-gate check
+  draft-pr-gate check [--base BRANCH]
   draft-pr-gate open --title TITLE --body-file FILE [--base BRANCH]
 
 Run it in the checkout of the feature branch. It passes only when:
   - the repo list turns PRs on for this repo
   - the branch has no PR yet, and no uncommitted change
   - the newest prove doc of the branch is VERIFIED for exactly this diff,
-    and its adversaries ran
+    and it says `adversary: claude and codex`
+  - that diff is not empty and starts at the merge base of HEAD and
+    origin/<PR base>. The PR base is --base, else the `base` field of the plan
   - each phase of the plan in that doc has a reviewer PASS: the first line of
     <ledger>/phase-<n>-verdict.md is `spec: PASS, quality: PASS`
   - the `# Proof` section of that doc lists a screenshot or a video from
-    <review root>/proof/<first 12 characters of diff_hash>/
+    <review root>/proof/<first 12 characters of diff_hash>/, and ffmpeg can
+    decode each file
 
 Repo list: ~/.agents/local/pr-repos.txt (DRAFT_PR_REPOS overrides it). One
 `owner/repo` glob on each line. `!owner/repo` turns one repo off. A repo that
@@ -36,8 +39,9 @@ from pathlib import Path
 REPO_LIST = "~/.agents/local/pr-repos.txt"
 MEDIA = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", ".webm"}
 FIELD = re.compile(r"^(\w+):[ \t]*(.*?)[ \t]*$", re.M)
-PHASE = re.compile(r"^## Phase ([\w.]*\w)", re.M)
+PHASE = re.compile(r"^## Phase (\d[\w.]*|[A-Z])\b", re.M)
 PASS = "spec: PASS, quality: PASS"
+FENCE = re.compile(r"^(`{3,}|~{3,})[^\n]*\n.*?^\1[^\n]*$", re.S | re.M)
 PROOF_ITEM = re.compile(r"^- `([^`]+)`", re.M)
 
 
@@ -72,18 +76,38 @@ def prs_on(repo):
     rows = [line.split("#")[0].strip() for line in path.read_text(encoding="utf-8").splitlines()]
     rows = [row.lower() for row in rows if row]
     hit = lambda globs: any(fnmatch.fnmatchcase(repo.lower(), g) for g in globs)
-    return hit(r for r in rows if r[0] != "!") and not hit(r[1:] for r in rows if r[0] == "!")
+    return hit(r for r in rows if r[0] != "!") and not hit(r[1:].strip() for r in rows if r[0] == "!")
 
 
 def main_checkout():
     return Path(git_text("rev-parse", "--path-format=absolute", "--git-common-dir")).parent
 
 
-def check_phases(value):
-    path = main_checkout() / Path(value).expanduser()
-    if path.suffix != ".md" or not path.is_file():
-        raise Blocked(f"cannot find the plan {value or '(no plan field)'}")
-    phases = PHASE.findall(path.read_text(encoding="utf-8"))
+def find_plan(value):
+    """A repo that tracks its thoughts has the plan and the ledger in each worktree."""
+    for root in (Path(git_text("rev-parse", "--show-toplevel")), main_checkout()):
+        path = root / Path(value).expanduser()
+        if path.suffix == ".md" and path.is_file():
+            return path
+    raise Blocked(f"cannot find the plan {value or '(no plan field)'}")
+
+
+def frontmatter(text):
+    head = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    return {k: v.strip("\"'") for k, v in FIELD.findall(head.group(1))} if head else {}
+
+
+def check_base(base, base_sha):
+    ref = f"refs/remotes/origin/{base}"
+    if not base or not git("for-each-ref", ref):
+        raise Blocked(f"origin has no branch {base or '(the plan has no base field)'}")
+    start = git_text("merge-base", ref, "HEAD")
+    if start != base_sha:
+        raise Blocked(f"the proof starts at {base_sha}, but a PR to {base} starts at {start}")
+
+
+def check_phases(path, text):
+    phases = PHASE.findall(FENCE.sub("", text))
     if not phases:
         raise Blocked(f"{path} has no `## Phase` heading")
     ledger = path.parent.parent / "sdd" / path.stem
@@ -102,10 +126,7 @@ def newest_doc(root, branch):
     found = []
     for path in root.glob("*.md"):
         text = path.read_text(encoding="utf-8", errors="replace")
-        head = re.match(r"---\n(.*?)\n---\n", text, re.S)
-        if not head:
-            continue
-        fields = {k: v.strip("\"'") for k, v in FIELD.findall(head.group(1))}
+        fields = frontmatter(text)
         if fields.get("kind") == "self-review" and fields.get("branch") == branch:
             found.append((fields.get("date", ""), path.stat().st_mtime, path, fields, text))
     if not found:
@@ -114,14 +135,15 @@ def newest_doc(root, branch):
 
 
 def section(text, title):
-    match = re.search(rf"^# {title}\n(.*?)(?=^# |\Z)", text, re.S | re.M)
+    match = re.search(rf"^# {title}\n(.*?)(?=^# |\Z)", FENCE.sub("", text), re.S | re.M)
     return match.group(1) if match else ""
 
 
 def is_media(path):
-    head = path.read_bytes()[:16]
-    return (head.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF8", b"\x1a\x45\xdf\xa3"))
-            or head[4:8] == b"ftyp" or (head[:4] == b"RIFF" and head[8:12] == b"WEBP"))
+    """Decode the whole file. A capture that stopped early fails here."""
+    run = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(path), "-f", "null", "-"],
+                         capture_output=True)
+    return run.returncode == 0 and not run.stderr
 
 
 def proof_files(text, folder):
@@ -135,11 +157,11 @@ def proof_files(text, folder):
         if not path.is_file():
             raise Blocked(f"{path} does not exist")
         if not is_media(path):
-            raise Blocked(f"{path} is not a real image or video")
+            raise Blocked(f"{path} is not a complete image or video")
     return media
 
 
-def check():
+def check(base=None):
     repo = repo_name()
     if not prs_on(repo):
         raise Off(f"PRs are off for {repo}")
@@ -152,10 +174,17 @@ def check():
     path, fields, text = newest_doc(root, branch)
     if fields.get("outcome") != "VERIFIED":
         raise Blocked(f"the prove outcome is {fields.get('outcome')} in {path}")
-    if "adversary: inline" in section(text, "Attention"):
-        raise Blocked(f"the prove adversaries did not run ({path})")
-    check_phases(fields.get("plan", ""))
-    digest = hashlib.sha1(git("diff", fields.get("base_sha", ""))).hexdigest()
+    if fields.get("adversary") != "claude and codex":
+        raise Blocked(f"the prove adversaries did not both run ({path})")
+    plan = find_plan(fields.get("plan", ""))
+    plan_text = plan.read_text(encoding="utf-8")
+    check_phases(plan, plan_text)
+    base = base or frontmatter(plan_text).get("base", "").removeprefix("origin/")
+    check_base(base, fields.get("base_sha"))
+    diff = git("diff", fields["base_sha"])
+    if not diff:
+        raise Blocked("the diff is empty")
+    digest = hashlib.sha1(diff).hexdigest()
     if digest != fields.get("diff_hash"):
         raise Blocked(f"the code changed after `prove` wrote {path}")
     media = proof_files(text, root / "proof" / digest[:12])
@@ -165,21 +194,22 @@ def check():
         raise Blocked(f"gh pr list failed: {found.stderr.strip()}")
     for pr in json.loads(found.stdout or "[]"):
         raise Blocked(f"PR #{pr['number']} ({pr['state']}) exists for {branch}")
-    return repo, branch, media
+    return repo, branch, base, media
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="draft-pr-gate", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("check")
+    checker = commands.add_parser("check")
     opener = commands.add_parser("open")
     opener.add_argument("--title", required=True)
     opener.add_argument("--body-file", required=True)
-    opener.add_argument("--base")
+    for command in (checker, opener):
+        command.add_argument("--base")
     args = parser.parse_args(argv)
     try:
-        repo, branch, media = check()
+        repo, branch, base, media = check(args.base)
         for path in media:
             print(f"proof: {path}")
         if args.command == "check":
@@ -189,8 +219,8 @@ def main(argv=None):
         if remote != git_text("rev-parse", "HEAD"):
             raise Blocked(f"origin/{branch} is not the proved commit, push first")
         command = ["gh", "pr", "create", "--draft", "--repo", repo, "--head", branch,
-                   "--title", args.title, "--body-file", args.body_file]
-        return subprocess.run(command + (["--base", args.base] if args.base else [])).returncode
+                   "--base", base, "--title", args.title, "--body-file", args.body_file]
+        return subprocess.run(command).returncode
     except Blocked as error:
         print(f"{'off' if error.code == 3 else 'blocked'}: {error}")
         return error.code

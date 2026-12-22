@@ -23,7 +23,7 @@ description: Use when your own branch is ready for a PR and the user asks to ope
 6. **Show.** No PR: show the title and the full body. OPEN PR: keep the hand-written text. Replace the pr block, or add the pr block at the end. Show `diff -u` of the current body and the new body.
 7. **Red flags.** Read the result once for each red flag below.
 8. **Push and ask.** Run `git push -u origin <branch>`. A push to a feature branch needs no OK. If it fails, report it. Do not force. Use the output template. Ask one question. Give a recommended answer.
-9. **Write to GitHub, after the user's OK only.** No PR: run `gh pr create --draft --title <title> --body-file <file>`. OPEN PR: run `gh pr edit <n> --body-file <file>`. Chain mode with PR state none: the gate is the OK. Do not ask. Run only `~/.agents/bin/draft-pr-gate open --title <title> --body-file <file>`, with `--base <branch>` for a stacked branch. It makes a draft. If it blocks, stop and give its reason.
+9. **Write to GitHub, after the user's OK only.** No PR: run `gh pr create --draft --title <title> --body-file <file>`. OPEN PR: run `gh pr edit <n> --body-file <file>`. Chain mode with PR state none: the gate is the OK. Do not ask. Run only `~/.agents/bin/draft-pr-gate open --title <title> --body-file <file>`. It takes the base from the plan and makes a draft. If it blocks, stop and give its reason.
 
 ## Rules That Shape The Body
 

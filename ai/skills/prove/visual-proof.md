@@ -13,6 +13,8 @@ A screenshot or a video lets the user see that the change works. The gate `~/.ag
 
 Put the files in `<review root>/proof/<first 12 characters of diff_hash>/`. Give each file a name that says what it shows.
 
+Before the first capture, write `<review root>/proof/.gitignore` with the one line `*`. A timer can commit and push the thoughts folder. This file keeps the proof local.
+
 - **UI:** use the browser steps of the app skill. If it has none, use the browser tool of this session. If there is none, run `npx playwright screenshot <url> <file>`. Record a video when the claim is a flow of more than one step.
 - **Endpoint, job or CLI:** record the real commands against the running app with `vhs`. Write a tape, then run `vhs <tape>`.
 
