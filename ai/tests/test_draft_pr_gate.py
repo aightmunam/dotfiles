@@ -56,7 +56,17 @@ class DraftPrGate(unittest.TestCase):
         self.git("push", "-q", "origin", "feat/x")
         self.root = self.repo / "thoughts" / "shared" / "reviews"
         (self.repo / ".git" / "info" / "exclude").write_text("thoughts\n", encoding="utf-8")
+        self.plan = self.repo / "thoughts" / "shared" / "plans" / "2026-12-20-export.md"
+        self.plan.parent.mkdir(parents=True)
+        self.plan.write_text("# Export\n\n## Phase 1: Core\n\n## Phase 2: Route\n", encoding="utf-8")
+        self.ledger = self.repo / "thoughts" / "shared" / "sdd" / "2026-12-20-export"
+        self.verdict(1)
+        self.verdict(2)
         self.prove()
+
+    def verdict(self, phase, line="spec: PASS, quality: PASS"):
+        self.ledger.mkdir(parents=True, exist_ok=True)
+        (self.ledger / f"phase-{phase}-verdict.md").write_text(f"{line}\nhead: abc1234\n", encoding="utf-8")
 
     def git(self, *args, cwd=None):
         return subprocess.run(["git", *args], cwd=cwd or self.repo, env=self.env, check=True,
@@ -71,7 +81,8 @@ class DraftPrGate(unittest.TestCase):
         return hashlib.sha1(self.git("diff", self.base)).hexdigest()
 
     def prove(self, outcome="VERIFIED", proof=("ui.png",), data=PNG, attention="reviewed by a and b",
-              name="2026-12-22-self-x.md", date="2026-12-22", branch="feat/x"):
+              name="2026-12-22-self-x.md", date="2026-12-22", branch="feat/x",
+              plan="thoughts/shared/plans/2026-12-20-export.md"):
         digest = self.diff_hash()
         folder = self.root / "proof" / digest[:12]
         folder.mkdir(parents=True, exist_ok=True)
@@ -80,7 +91,7 @@ class DraftPrGate(unittest.TestCase):
         lines = "\n".join(f"- `{folder / item}`: the page shows the export" for item in proof)
         (self.root / name).write_text(
             f'---\nkind: self-review\ndate: {date}\nbranch: {branch}\nbase_sha: "{self.base}"\n'
-            f'diff_hash: "{digest}"\noutcome: {outcome}\n---\n\n# Proof\n\n{lines or "None."}\n\n'
+            f'diff_hash: "{digest}"\noutcome: {outcome}\nplan: {plan}\n---\n\n# Proof\n\n{lines or "None."}\n\n'
             f"# Attention\n\n{attention}\n", encoding="utf-8")
         return folder
 
@@ -167,6 +178,30 @@ class DraftPrGate(unittest.TestCase):
     def test_untracked_file_blocks(self):
         (self.repo / "new.py").write_text("x = 1\n", encoding="utf-8")
         self.assert_blocked(self.open(), "uncommitted")
+
+    def test_failed_phase_blocks(self):
+        for line in ("spec: PASS, quality: FAIL", "spec: FAIL, quality: PASS"):
+            with self.subTest(line=line):
+                self.verdict(2, line)
+                self.assert_blocked(self.open(), "phase 2 has no reviewer PASS")
+
+    def test_phase_with_no_verdict_blocks(self):
+        (self.ledger / "phase-1-verdict.md").unlink()
+        self.assert_blocked(self.open(), "phase 1 has no reviewer PASS")
+
+    def test_missing_plan_blocks(self):
+        for plan in ("none", "thoughts/shared/plans/gone.md"):
+            with self.subTest(plan=plan):
+                self.prove(plan=plan)
+                self.assert_blocked(self.open(), "cannot find the plan")
+
+    def test_plan_with_no_phases_blocks(self):
+        self.plan.write_text("# Export\n", encoding="utf-8")
+        self.assert_blocked(self.open(), "has no `## Phase` heading")
+
+    def test_absolute_plan_path_passes(self):
+        self.prove(plan=str(self.plan))
+        self.assertEqual(self.run_gate().returncode, 0)
 
     def test_not_verified_blocks(self):
         for outcome in ("NOT VERIFIED", "INCONCLUSIVE"):

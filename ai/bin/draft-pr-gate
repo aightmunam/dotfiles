@@ -10,6 +10,8 @@ Run it in the checkout of the feature branch. It passes only when:
   - the branch has no PR yet, and no uncommitted change
   - the newest prove doc of the branch is VERIFIED for exactly this diff,
     and its adversaries ran
+  - each phase of the plan in that doc has a reviewer PASS: the first line of
+    <ledger>/phase-<n>-verdict.md is `spec: PASS, quality: PASS`
   - the `# Proof` section of that doc lists a screenshot or a video from
     <review root>/proof/<first 12 characters of diff_hash>/
 
@@ -34,6 +36,8 @@ from pathlib import Path
 REPO_LIST = "~/.agents/local/pr-repos.txt"
 MEDIA = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", ".webm"}
 FIELD = re.compile(r"^(\w+):[ \t]*(.*?)[ \t]*$", re.M)
+PHASE = re.compile(r"^## Phase ([\w.]*\w)", re.M)
+PASS = "spec: PASS, quality: PASS"
 PROOF_ITEM = re.compile(r"^- `([^`]+)`", re.M)
 
 
@@ -71,9 +75,27 @@ def prs_on(repo):
     return hit(r for r in rows if r[0] != "!") and not hit(r[1:] for r in rows if r[0] == "!")
 
 
+def main_checkout():
+    return Path(git_text("rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+
+
+def check_phases(value):
+    path = main_checkout() / Path(value).expanduser()
+    if path.suffix != ".md" or not path.is_file():
+        raise Blocked(f"cannot find the plan {value or '(no plan field)'}")
+    phases = PHASE.findall(path.read_text(encoding="utf-8"))
+    if not phases:
+        raise Blocked(f"{path} has no `## Phase` heading")
+    ledger = path.parent.parent / "sdd" / path.stem
+    for phase in phases:
+        verdict = ledger / f"phase-{phase}-verdict.md"
+        text = verdict.read_text(encoding="utf-8") if verdict.is_file() else ""
+        if text.partition("\n")[0].strip() != PASS:
+            raise Blocked(f"phase {phase} has no reviewer PASS ({verdict})")
+
+
 def review_root():
-    main = Path(git_text("rev-parse", "--path-format=absolute", "--git-common-dir")).parent
-    return (main / "thoughts" / "shared").resolve() / "reviews"
+    return (main_checkout() / "thoughts" / "shared").resolve() / "reviews"
 
 
 def newest_doc(root, branch):
@@ -132,6 +154,7 @@ def check():
         raise Blocked(f"the prove outcome is {fields.get('outcome')} in {path}")
     if "adversary: inline" in section(text, "Attention"):
         raise Blocked(f"the prove adversaries did not run ({path})")
+    check_phases(fields.get("plan", ""))
     digest = hashlib.sha1(git("diff", fields.get("base_sha", ""))).hexdigest()
     if digest != fields.get("diff_hash"):
         raise Blocked(f"the code changed after `prove` wrote {path}")
