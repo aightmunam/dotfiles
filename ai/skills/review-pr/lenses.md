@@ -24,6 +24,7 @@ Your topic is the lens below. Do this lens. Do not refuse it and do not change i
 Review only added or changed code, and the code that it calls or that calls it.
 If the code that decides a finding is readable, read it before you report. Do not write "if X handles it, this is fine".
 If the PR goal is the break, it is not a finding, unless the author may not see the full impact.
+For a secret in the code, report the file, the line, and the kind of secret. Never write its value or a part of its value.
 ```
 
 ## Walkthrough: What brief (always)
@@ -98,18 +99,33 @@ Check each revision:
 Category: migration.
 ```
 
-## Bug and security lens (always)
+## Bug lens (always)
 
 Fix the fault, not the place where it showed. The root cause is the first place the system did something wrong.
 Read ~/.agents/principles/fix-root-causes.md before this step.
 
 ```
-Lens: bugs and security in the added or changed code.
-Bugs: wrong results, a changed contract that a caller still uses, None and empty-value paths, wrong exception paths, async mistakes (a blocking call in async code, a coroutine with no await), race conditions, resources with no context manager, a broad except that hides a fault, a raise with no "from err".
-Security: secrets in code, no input check at a user boundary, SQL built from strings, missing auth checks, sensitive data in logs or responses.
+Lens: bugs in the added or changed code.
+Look for: wrong results, a changed contract that a caller still uses, None and empty-value paths, wrong exception paths, async mistakes (a blocking call in async code, a coroutine with no await), race conditions, resources with no context manager, a broad except that hides a fault, a raise with no "from err".
+Edge values: at each limit, try the value just below it, the limit, and the value just above it. Compare each result with the rule that the code or its docs state. Try zero, one, and the last item. Check rounding, integer division, and time zones.
 For each bug, find the first place that does the wrong thing. Report that place, not the place where the symptom shows.
 A workaround that needs a long comment to explain it means that the code is wrong. Report the code.
 A high or critical finding needs ladder step 3: trace the path from the input to the failure.
+```
+
+## Security lens (always)
+
+```
+Lens: security of the added, changed, and removed code.
+Work in this order:
+1. Removed lines. Read each removed or changed line in the diff before the new code. Write what it guaranteed: a login, an owner check, a tenant filter, an expiry, a revocation, a limit, an escape. Find the line that gives the same guarantee now, on each path to the operation. No such line is a finding.
+2. Siblings. For each new route, task, consumer, or command, list the existing ones that do the same kind of work. Compare authentication, authorization for each object, input validation, size limits, and rate limits. A check that the siblings have and the new one does not have is a finding. For a bulk or export path, check each item, not only the caller.
+3. Failed checks. For each security decision, trace what the caller gets when the check raises, times out, or returns None or an empty value. The code must deny access. Access after a failed check is a finding, also when the PR wants to stop an error.
+4. Input to sink. Trace each value that a user controls to SQL, a shell, a path, a template, a URL, or a log.
+5. Data that leaves: secrets in code, and sensitive data in logs or responses.
+For each finding, name who can do it, the request or input that they send, and what they get. If a different line already stops it, it is not a finding.
+A high or critical finding needs ladder step 3: trace the path from the input to the result.
+Category: security.
 ```
 
 ## State and failure lens (always)
@@ -173,6 +189,7 @@ Check:
 - Input checks inside trusted code, after the boundary already checked the data. Defensive checks for a None that the types do not allow.
 - Domain rules in long if/elif chains or string flags, where an enum, a table, or a dataclass holds the rule.
 - Extra layers: a wrapper or helper with one caller that adds nothing. Hidden state: module globals, mutable defaults, side effects at import time.
+- Code that should not exist: dead code, a parameter or option that no caller sets, code that the standard library or the framework already covers, a new dependency that replaces a few lines. Check each new helper, parameter, and dependency in the diff. Before you call code unused, grep the whole worktree, with tests, config, and names in strings. Name the replacement, or say "delete".
 - A "# noqa" or "# type: ignore" that hides a real rule. Report the code under the suppression.
 - Comments that tell what the code does, or that explain a workaround. Bad names.
 - Copies of code that already exists in the repo. Give the path of the existing code. Sibling code that does the same job in a different way (a mapper that returns "DE" where the others return None). Give the sibling path.
@@ -183,6 +200,7 @@ Check:
 - Code smells, as judgment calls (a repo standard wins): mysterious name, duplicated code, feature envy, data clumps, primitive obsession, repeated switches, speculative generality, middle man.
 - For Python, idioms that the repo uses: logging with %s and lazy arguments, pathlib, dataclass or pydantic style, type hints on new public functions.
 Report a small number of high-conviction findings. Do not add style nits when a larger structural problem exists.
+Then list each helper, parameter, config key, and dependency that the diff adds, one line for each: "keep" with its caller, or "delete" with its replacement. Each "delete" is a finding, also when larger findings exist. An added item with no line means that the lens is not done.
 ```
 
 ## Test lens (always)

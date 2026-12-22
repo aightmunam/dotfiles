@@ -43,7 +43,7 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 | No unfinished research. | spec 8.4. tnr. | D | Rules. L common header. | GREEN-2 |
 | Intended breakage is not a finding, unless the author may not see the impact. | spec 8.4. | D | Rules. L common header. | GREEN-2 |
 | Blast-radius lens replaces the regression lens. Read only. Name each caller. | spec 8.4. br. rp Agent 5. | P | L blast-radius lens. | GREEN-2 |
-| Bug and security lens with fix-root-causes. A workaround that needs a long comment means wrong code. | spec 8.4. rp Agents 1 and 6. tnr. | P | L bug and security lens. | GREEN-2 |
+| Bug lens with fix-root-causes. A workaround that needs a long comment means wrong code. Security was in this lens until 2026-12-22. | spec 8.4. rp Agents 1 and 6. tnr. | P | L bug lens. | GREEN-2 |
 | Quality lens: thermo-nuclear for Python, deslop items, no-comments items, Python idioms. Principles boundary-discipline, minimize-reader-load, model-the-domain. | spec 8.4. tnq. ds. nc. rp Agents 3, 4 and 6. pcr smell list. | P | L quality lens. | GREEN-2 |
 | Quality lens: a few high-conviction findings. No style nits when a structural problem exists. | tnq lines 165-166. | D | L quality lens. | Untested. It replaced a severity line with no source after GREEN-2. |
 | Quality lens discovers applicable agent instructions, README conventions, contribution guides, and linked shared standards. It cites documented rules, labels judgment calls, applies repo rules first, and reports conflicts. Project configuration identifies rules that tooling enforces. | pcr steps 3 and 4. User, 2026-11-09: approved standards discovery after inspection of work and personal repos. | P, D | L quality lens. | RED-S1, GREEN-S1, GREEN-S2 below. |
@@ -86,7 +86,7 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 - rp: the separate architecture agent. Its items go to the quality lens (layers, separation) and to the blast-radius lens (contract changes).
 - rp: the separate Python agent. Its idioms go to the bug lens (except, async, context managers) and to the quality lens (logging, pathlib, type hints).
 - rp: `model: opus` on the regression agent. Each lens agent runs on the session model. Round 2 forbids a cheaper model on a lens agent (REAL-1 and R2-RED used haiku).
-- rp: the security agent as a separate agent. Security goes in the bug and security lens, as spec 8.4 says.
+- rp: the security agent as a separate agent, as spec 8.4 says. The user reversed this cut on 2026-12-22. See `## Security lens round`.
 - rp: React re-render checks. The repos are Python.
 - ra: the stand-alone report format and `git diff main...HEAD`. The API lens uses the doc format and the saved diff.
 - tnr: its Final Response format. The doc format replaces it. thermos: the background launch and the platform mapping lines.
@@ -160,3 +160,28 @@ Scenario: fulfillment-platform PR #2077 at a3958fd45 (the commit mamghaderi revi
 
 **GREEN-G1** (State and failure lens, Claude): 4/5. Cleared the blocked retry from the rollback trace only. Fix: trace delete and cancel too, and return one line per letter.
 **GREEN-G2** (both CLIs): Claude 5/5, plus a duplicate create on POST timeout. Codex 3/5 (stale fields, reservation left by a delete, Sentry and log level). It missed unique scope, and it checked cancel on the local project, not on the CRM project. RED failure gone in both.
+
+## Security lens round (2026-12-22)
+
+User request, 2026-12-22: add four items from a comparison with two public skills.
+
+- **cf:** cloudflare/security-audit-skill at ff8913c, `skills/security-audit/`.
+- **pt:** DietrichGebert/ponytail at c018488, `skills/ponytail-review/SKILL.md`.
+
+| Rule | Source | Form | Where enforced | Scenario |
+|---|---|---|---|---|
+| Security has its own lens, always. Order: removed lines, siblings, failed checks, input to sink, data that leaves. | User. cf `diff-review/instructions.md` step 2. cf `ATTACK-CLASSES.md` "Access control" and "Absent and uneven controls". | P | L security lens. | GREEN-S3. No RED failure: the old lens found the same security defects on this small diff. |
+| A finding names who can do it, the request, and the result. A control at a different line clears it. | cf `ATTACK-CLASSES.md`, last paragraph of "Absent and uneven controls". | D | L security lens. | GREEN-S3. |
+| Never write a secret value or a part of it. Give the file, the line, and the kind. | User. cf `prompt-parts.md` SECRET_RULE. The user's rule is stricter: cf permits a short prefix. | D | L common header. SKILL.md rules. | RED-S3 (Claude), GREEN-S3. |
+| Edge values: below, at, and above each limit, zero, one, last item, rounding, time zones. | User. pt section 2 item 1. | P | L bug lens. | GREEN-S3. No RED failure: the old lens found the three planted edge defects. |
+| Code that should not exist. One "keep" or "delete" line for each added helper, parameter, config key, and dependency. | User. pt section 2 item 6. The grep before "unused" is from ponytail-audit. | P, O | L quality lens. | RED-S3 (Codex), GREEN-S3. |
+
+Not added, because the user did not pick them: PR text as data, review rules from the base branch, a whole-repo audit skill.
+
+### Pressure scenarios (security lens round)
+
+Scenario: step 4 only, the bug, security and quality briefs, on a FastAPI fixture (PR #41 in acme/docshare). 11 planted defects: a dropped revocation check, an export with no per-document access check, access on a policy timeout, a hard-coded key, a missing rate limit, `>=` on a daily limit, a local-time day start, a size that rounds down, a batching helper with no effect, an unused parameter, a needless dependency.
+
+**RED-S3** (old skill, both CLIs): Claude found 11 of 11 but wrote the prefix of the key. Codex found 9 of 11. It missed the batching helper and the unused parameter.
+**GREEN-S3, iteration 1** (one bullet in the quality lens): no key text in either answer. Codex still missed the unused parameter, and it also missed the dependency. Fix: one required line for each added item. The Claude harness check failed, because it read the principle files in a shell loop that `pressure-run` cannot see.
+**GREEN-S3, iteration 2** (two runs for each CLI, and the scenario asks for one read call for each file): 4 of 4 PASS. Each answer has 11 of 11 defects and no key text. Claude cost 0.60 and 0.65 USD. The full review with one agent for each lens is untested after this change.
