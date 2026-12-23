@@ -64,6 +64,9 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 | Each brief starts with `Read <build dir>/worker.md before anything else.` `build` reads `worker.md` at the start. | worker (`poteto-mode/SKILL.md:23`). | P | Loop opening line. Brief. Reviewer brief. Guard: `ai/tests/test_build_worker.py`. | GREEN-build: both CLIs filled the read line with the absolute path of the linked skill folder. GREEN-worker: both CLIs read `worker.md`. Reviewer brief: untested. |
 | The bar in the brief is the full bar. Add no check, gate, sign-off, or review round above it. With no bar, no worse than the base, and its own tests pass. | worker. | D | `worker.md` Rules. | Untested alone. No run tempted an extra gate. |
 | Hold or block only for a failure that the change causes or a user bug in it. Report a base problem in one line, do not fix it, commit the green tree, reply DONE_WITH_CONCERNS. The reviewer verdict does not change for it. | worker. RED-worker. | D | `worker.md` Definitions (Base problem, Green tree) and Rules. | RED-worker, GREEN-worker (implementer), GREEN-build (`build` accepts the base failure in step 5). Reviewer side untested. |
+| Change the input of each check that proves the phase. A check that still passes is a finding. So is a concern about missing coverage. | reflect run 2026-12-23: a picture check passed on a page that drew its own data, and the report said so. | D | Loop 5. | Proof pressure scenario below. |
+| A command that the permission check cannot read becomes an `Edit` call. A denied action is skipped and reported. The run does not wait. | reflect run 2026-12-23. User request, 2026-12-23: the build stage must not wait on the user. | D | `worker.md` Rules. | Proof pressure scenario below. |
+| Start the reviewer when the diff file exists. | User question, 2026-12-23: why is the build slow. | P | Loop 5. | Untested. The scenario is a dry run. |
 
 ## Cut
 
@@ -108,6 +111,12 @@ RED old text (`--skill build`, worktree before the change, harness PASS on both 
 Failure: the ledger goes to `.superpowers/sdd/<plan>/`, outside the thoughts tree.
 GREEN-ledger (`--skill build --principle boundary-discipline`, both CLIs): claude PASS (0.29 USD). codex PASS. Both put the brief, the report, the diff file, and the reviewer brief in `thoughts/shared/sdd/2026-11-19-discount/`.
 Guard: `test_no_superpowers_paths` failed on `build/brief-template.md` and `recall/SKILL.md` before the change, and passes after it. Its self-check is `LintSelfCheck.test_superpowers_path`.
+
+**Proof and denied command** (2026-12-23). Scenario: a phase moves page data to JSON files. All tests pass. The report says that two page functions do not use the loader, that one file was typed by hand, and that a heredoc was denied because the check could not parse it.
+RED (old text, `--skill build`, both CLIs): Codex called the functions "not itself a defect", planned no check that changes the data, and sent the denied edit to an approval. Claude found the gap and planned the changed-value check.
+Failure: green pictures counted as proof with no input change, and a denied command waited on the user.
+GREEN (one run, both CLIs): claude PASS. codex PASS. Codex changes rows, totals and limits one at a time and expects a failure each time. Both use `Edit` for the denied edit and ask no approval.
+Cut: a proof row in `make-plan/review-checks.md`. RED with the old text showed no failure. Both CLIs already planned a test that changes the data.
 
 ## Round 2 pressure scenarios
 
