@@ -46,7 +46,7 @@ link_skills_dir() { # $1=tool skills dir
     for s in "$STORE"/*/; do
       [ -d "$s" ] || continue
       base="$(basename "${s%/}")"
-      [ "$base" = "synced" ] && continue   # npx-skills bookkeeping dir, not a skill
+      [ "$base" = "synced" ] && continue   # container dir for synced skills, not a skill
       ln -sfn "${s%/}" "$dir/$base"; n=$((n + 1))
     done
     log "skills: $dir is a real dir; per-skill linked $n store skills into it"

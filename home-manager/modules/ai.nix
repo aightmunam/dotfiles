@@ -1,6 +1,6 @@
 # AI coding toolchain: Claude Code wiring (canonical ai/ source; shared skills
 # store in ~/.agents), herdr, and the runtimes MCP servers/skills depend on.
-# The non-Nix half (npx skills, hooks, Gemini/Codex fan-out) lives in
+# The non-Nix half (skill links, hooks, Gemini/Codex fan-out) lives in
 # `make post-install` -> ai/*.sh.
 { config, repoRoot, pkgs, inputs, ... }:
 let
