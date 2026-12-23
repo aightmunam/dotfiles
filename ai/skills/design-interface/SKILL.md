@@ -15,11 +15,12 @@ description: Use when the user asks to build, design, redesign or restyle a page
 
 **First, read `direction.md`.**
 
-1. **Decided design.** Read it. It wins over each rule in this skill. With no decided design, write `DESIGN.md` from `design-md-template.md`. Tell the user to approve it. Do not wait for the approval.
+1. **Decided design.** Read it. It wins over each rule in this skill. A new personal app uses the user's design system from the `design-system` skill. With no decided design, write `DESIGN.md` from `design-md-template.md`. Tell the user to approve it. Do not wait for the approval.
 2. **Facts.** List the facts that the user gave: product, reader, main action. Do not add a fact, a number, a quote or a customer name.
-3. **Copy.** Write all the copy before the layout. Use only the facts from step 2.
+3. **Copy.** Read `## Copy` in `../audit-interface/tells.md`. Write all the copy before the layout. Use only the facts from step 2.
 4. **Direction.** Write the default page for this product in one line. Fill each slot in `direction.md`. Each slot must differ from the default page.
-5. **Build.** Build the first screen first: headline, one sentence, main action. Then build the rest. If the page has motion, read `../audit-interface/motion.md` first.
+5. **Build.** Read `../audit-interface/craft.md` and build to it. Build the first screen first: headline, one sentence, main action. Then build the rest. If the page has motion, first read `../audit-interface/motion.md`. Then read `motion-recipes.md` for the interactions that the page needs.
+   For a requested product illustration or scripted demo, read `product-demos.md`.
 6. **Audit.** Run the `audit-interface` loop on the result. Stop when the detector exit code is 0, or the decided design allows each finding left.
 
 Prove the result on the real artifact. Do not infer it from a proxy, a self-report, or "it compiles". Read ~/.agents/principles/prove-it-works.md before step 6, read the file alone.
@@ -29,7 +30,7 @@ Prove the result on the real artifact. Do not infer it from a proxy, a self-repo
 - **The decided design wins.** A rule of the decided design beats each rule here and each detector finding.
 - **No invented facts.** Write a placeholder in brackets for a fact that you do not have, for example `[number of users]`.
 - **One main action for each screen.** Other actions are secondary or text links.
-- **Real images only.** Use a real screenshot or a real photograph. If none exists, use type and space, not a drawn scene.
+- **Images.** Use a real screenshot or photograph. If none exists, use type and space. For a requested product illustration or scripted demo, follow `product-demos.md`.
 
 - **The template is the full answer.** Put the code block inside the template. If the user allows only one code block, put each template line in a comment at the top of that block. Keep the `Principles applied:` line.
 - **No shell, no claim.** If the detector cannot run, write `not run`, the reason, and the exact command for the user.
