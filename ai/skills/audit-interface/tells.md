@@ -29,8 +29,8 @@ These tells need judgment. The detector does not find them. Each line gives the 
 
 - A badge or a status dot with no real state behind it. Keep it only if live data sets it.
 - A monospace font used to look technical. Use the body font. Use mono only for code and data.
-- Stock framework colors, pure black, pure white, or gray with no tint. Tint the neutrals toward the brand hue.
-- An illustration drawn from divs or simple SVG shapes, or a fake browser frame. Use a real screenshot or a real photograph, or nothing.
+- Stock framework colors, pure black, pure white, or gray with no tint. Tint the neutrals toward the brand hue. If the brand has no hue, tint them blue.
+- A decorative drawing or stock browser frame. Use a real screenshot or photograph. For a requested product illustration or scripted demo, follow `../design-interface/product-demos.md`.
 - Font weight 800 or 900 on headings. Use 500 to 700.
 - Glass blur used as decoration. Use a solid surface with a border or a shadow.
 

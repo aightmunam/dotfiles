@@ -13,14 +13,15 @@ description: Use when a UI, page, screen or component looks AI-made, generic or 
 
 ## Loop
 
-**First, read `tells.md`.** If the audit covers motion, also read `motion.md`.
+**First, read `tells.md` and `craft.md`.** If the audit covers motion, also read `motion.md`.
 
 1. **Decided design.** Read it. List each of its rules that allows a tell (for example, mono-caps labels in `hairline`). With no decided design, write "none". If the audit target is the design system itself, read `design-system-target.md`.
 2. **Detect.** Run the detector on the files or the running URL. For an HTML fragment, wrap it in a full document in a scratch file first. Save the findings and the exit code.
-3. **Scan.** Read the UI for each tell in `tells.md`. Note the place and the tell.
-4. **Fix.** Fix each finding and each tell. Keep every fact and the meaning of the copy. Do not fix a tell that the decided design allows. Write it as waived.
+3. **Scan.** Read the UI for each tell in `tells.md` and each rule in `craft.md`. Note the place and the tell, or the rule that fails.
+4. **Fix.** Fix each finding, each tell and each failed rule. Keep every fact and the meaning of the copy. Do not fix a tell that the decided design allows. Write it as waived.
 5. **Detect again.** Run the detector again on the fixed result. Repeat steps 4 and 5 until the exit code is 0, or the decided design allows each finding left.
-6. **Look.** If a browser tool exists, take screenshots at 1440 px and 390 px wide. Check the states: hover, focus, empty, error, long text.
+6. **Look.** If a browser tool exists, take screenshots at 1440 px and 390 px wide. At 320 px, check that `document.documentElement.scrollWidth` is not more than `innerWidth`. Check the states: hover, focus, empty, error, long text.
+   For a product illustration or scripted demo, use the checks in `../design-interface/product-demos.md`.
 7. **Record.** If the user changed a design rule in this session, add each change to `DESIGN.md` under `### Do:` or `### Don't:`.
 
 Prove the result on the real artifact. Do not infer it from a proxy, a self-report, or "it compiles". Read ~/.agents/principles/prove-it-works.md before step 5, read the file alone.
@@ -58,7 +59,7 @@ Prove the result on the real artifact. Do not infer it from a proxy, a self-repo
 ```
 Decided design: <source path, or "none">. Allowed tells: <list, or "none">.
 Detector before: exit <code>, <n> findings.
-| Place | Tell or finding id | Fix |
+| Place | Tell, craft rule or finding id | Fix |
 |---|---|---|
 Waived: <finding, and the rule of the decided design that allows it, or "none">.
 Proposed: <taste rule of the audited design system, and the change, or "none">.
