@@ -98,7 +98,7 @@ flowchart LR
 **File**: `<path/to/file.py>`
 
 **Interfaces:**
-- Consumes: <names and signatures from earlier phases, or none>.
+- Consumes: <names and signatures from earlier phases, each with its phase id, or none>.
 - Produces: <names, parameters, and return types that later phases use>.
 
 - [ ] **Step 1: Baseline.** Run `<check>` on the code before the change. Record the value: `<value>`.
@@ -116,7 +116,7 @@ flowchart LR
 
 ## Phase 2: <Phase title>
 
-**Blocked by:** P1.
+**Blocked by:** <P1, P2. A phase that this one does not consume from has its reason: P3 (user approval)>.
 **Touched tests:** `<command>`.
 
 **File**: `<path/to/other.py>`
@@ -135,7 +135,7 @@ Grimoire renders the plan from the manifest and flags each drift. `plan-lint` pr
 - Paths are relative to the repo. A file in another repo starts with `~/`.
 - `## Before -> After` holds `### Before` and `### After`, each with one mermaid block. Each diagram shows only the parts that the plan touches, at most about 12 nodes. A new part is only in After. A removed part is only in Before. Use `flowchart LR`, quote each label, and do not start a label with `/`.
 - The file starts with the `---` line. With text before it, Grimoire does not read the manifest and does not check it. `plan-lint` exits 1 for this, and for a frontmatter without `kind: plan`.
-- The manifest `files` list of a phase is the file set that it owns. Two parallel phases do not share a path.
+- The manifest `files` list of a phase is the file set that it owns. `plan-lint --help` gives the order rule for phases that share a path.
 
 ## Step rules
 

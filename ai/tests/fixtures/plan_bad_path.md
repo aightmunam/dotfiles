@@ -20,7 +20,7 @@ phases:
 # Fixture plan with defects
 
 ## Phase 1: First phase
-
+**Blocked by:** none.
 **File**: ai/example/bare.py
 **File**: `ai/example/edited.py`
 

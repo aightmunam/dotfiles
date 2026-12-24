@@ -3,7 +3,8 @@
 # warning as "FILE: warning". A file that does not start with a kind: plan
 # manifest is a warning too. It also checks each "- [ ] **Step N: ...**"
 # item: a test step names a test and a literal expected value, and a code step
-# names a signature and a file path (see the usage text).
+# names a signature and a file path (see the usage text). It also checks the
+# order of the phases and prints the phases that can run at the same time.
 # Exit 0 clean, 1 on any warning, 2 on setup error.
 # GRIMOIRE_DIR overrides the Grimoire checkout (default ~/Developer/grimoire).
 set -u
@@ -38,6 +39,19 @@ Checks:
 - A code step needs a signature in backticks or in a fenced block, as
   name(params) -> type, name(params): type, or func name(params) type, and
   a file path in backticks.
+
+Order rule, from each "**Blocked by:** none" or "**Blocked by:** P1, P2
+(reason)" line and the Consumes and Produces items:
+- Two phases that change the same file: one blocks the other, directly or
+  through a chain.
+- A phase that consumes from P<n>, by its id or by a name that it produces:
+  P<n> blocks it.
+- Each blocker has a consumed name or a (reason). A shared file alone is not
+  a reason.
+- No phase id stands after the list, except in a (reason).
+- Each blocker is in the plan, and no phase blocks itself.
+When the order is clean, a line "FILE: parallel: P2, P3" names phases that
+can run at the same time. It is not a warning.
 
 Exit 0 clean, 1 on any warning, 2 on setup error.
 GRIMOIRE_DIR overrides the Grimoire checkout (default ~/Developer/grimoire).
@@ -173,6 +187,113 @@ def check_steps(text):
                 yield f"{where}: code step names no file path"
 
 
+PHASE = re.compile(r"^## Phase (\d+):")
+BLOCKER = r"P\d+(?:\s*\([^()]*\))?"
+BLOCKED = re.compile(r"^\*\*Blocked by:\*\*\s*(none\b|" + BLOCKER + r"(?:(?:\s*,\s*and\s+|\s*,\s*|\s+and\s+)" + BLOCKER + r")*)", re.I)
+INTERFACE = re.compile(r"^- (Consumes|Produces)\b")
+NAME = re.compile(r"^[A-Za-z_][\w.]*")
+
+
+def phase_lines(text):
+    """Map each phase id to its body lines, without fenced blocks."""
+    out, current, fence = {}, None, False
+    for line in text.split("\n"):
+        if line.lstrip().startswith("```"):
+            fence = not fence
+        elif not fence:
+            if line.startswith("## "):
+                m = PHASE.match(line)
+                current = out.setdefault("P" + m.group(1), []) if m else None
+            elif current is not None:
+                current.append(line)
+    return out
+
+
+def interface(lines, label):
+    """Return the text of the Consumes or Produces item, with its indented lines."""
+    out, on = [], False
+    for line in lines:
+        m = INTERFACE.match(line)
+        if m:
+            on = m.group(1) == label
+        elif not line.startswith(" "):
+            on = False
+        if on:
+            out.append(line)
+    return "\n".join(out)
+
+
+def names(text):
+    return {m.group(0) for m in map(NAME.match, TICKS.findall(text)) if m}
+
+
+def check_order(text, phases):
+    """Return (warnings, groups of phases that can run at the same time)."""
+    body = phase_lines(text)
+    ids = [p.id for p in phases if p.id in body]
+    files = {p.id: {f.path for f in p.files} for p in phases}
+    warnings, blockers, reasons = [], {}, {}
+    for pid in ids:
+        m = next(filter(None, map(BLOCKED.match, body[pid])), None)
+        if not m:
+            warnings.append(f"{pid} has no readable **Blocked by:** line")
+        rest = re.sub(r"\([^()]*\)", "", m.string[m.end():]) if m else ""
+        warnings += [f"{pid} names {q} after its **Blocked by:** list: put it in the list or in a (reason)"
+                     for q in re.findall(r"\bP\d+\b", rest)]
+        found = re.findall(r"(P\d+)(\s*\()?", re.sub(r"\([^()]*\)", "(", m.group(1))) if m else []
+        warnings += [f"{pid} is blocked by {b}, which is not in the plan" for b, _ in found if b not in ids]
+        blockers[pid] = [b for b, _ in found if b in ids]
+        reasons[pid] = {b for b, reason in found if reason}
+    before = {}
+    for pid in ids:
+        seen, todo = set(), list(blockers[pid])
+        while todo:
+            b = todo.pop()
+            if b not in seen:
+                seen.add(b)
+                todo += blockers[b]
+        before[pid] = seen
+        if pid in seen:
+            warnings.append(f"{pid} blocks itself through a loop")
+    if warnings:
+        return warnings, []
+
+    produced = {pid: names(interface(body[pid], "Produces")) for pid in ids}
+    for i, pid in enumerate(ids):
+        consumes = interface(body[pid], "Consumes")
+        sources = {s for s in re.findall(r"\bP\d+\b", consumes) if s in ids and s != pid}
+        missing = sources - before[pid]
+        for name in names(consumes) - produced[pid]:
+            makers = [q for q in ids[:i] if name in produced[q]]
+            sources.update(makers)
+            if makers and not before[pid].intersection(makers):
+                missing.add(makers[0])
+        warnings += [f"{pid} consumes from {q}, and {q} does not block it" for q in ids if q in missing]
+        for q in ids[:i]:
+            if pid not in before[q] and q not in before[pid]:
+                warnings += [f"{q} and {pid} both change {f}, and neither blocks the other"
+                             for f in sorted(files[q] & files[pid])]
+        for b in blockers[pid]:
+            shared = ", ".join(sorted(files[b] & files[pid]))
+            if b in sources or b in reasons[pid]:
+                continue
+            if shared:
+                warnings.append(f"{pid} is blocked by {b} only by {shared}: move the shared edit to an earlier "
+                                "phase that blocks both, or give a (reason)")
+            else:
+                warnings.append(f"{pid} is blocked by {b} with no consumed name and no (reason)")
+    if warnings:
+        return warnings, []
+
+    depth = {}
+    while len(depth) < len(ids):
+        for pid in ids:
+            if pid not in depth and all(b in depth for b in blockers[pid]):
+                depth[pid] = 1 + max((depth[b] for b in blockers[pid]), default=-1)
+    groups = [[pid for pid in ids if depth[pid] == d] for d in range(len(ids))]
+    return [], [g for g in groups if len(g) > 1]
+
+
 bad = False
 for name in sys.argv[1:]:
     try:
@@ -194,6 +315,12 @@ for name in sys.argv[1:]:
     for warning in plan.warnings:
         print(f"{name}: {warning}")
         bad = True
+    order, groups = check_order(text, plan.phases) if plan.is_structured else ([], [])
+    for warning in order:
+        print(f"{name}: {warning}")
+        bad = True
+    for group in groups:
+        print(f"{name}: parallel: " + ", ".join(group))
     for warning in check_steps(text):
         print(f"{name}: {warning}")
         bad = True
