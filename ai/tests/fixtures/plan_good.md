@@ -14,7 +14,7 @@ phases:
 # Fixture plan
 
 ## Phase 1: Only phase
-
+**Blocked by:** none.
 **File**: `ai/example/one.py`
 
 #### Automated verification
