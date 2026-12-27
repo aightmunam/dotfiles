@@ -71,6 +71,9 @@ This repo is public.
 - To keep work names (company, org aliases, services) on one machine, copy
   `ai/local.example/` to `ai/local/` and fill it in. Git ignores `ai/local/`.
   `ai/generate.sh` links it to `~/.agents/local`.
+- This repo is public. List private names in `ai/local/private-terms.txt`, one
+  regex per line. `ai/generate.sh` installs git hooks that block a commit or a
+  push with a match. An empty or missing list blocks too.
   `pr-repos.txt` in it lists the repos where a build run can open a draft PR.
   With no list, no build run opens a PR.
 - To add a work MCP server, run `claude mcp add` on that machine. Do not add it

@@ -1,6 +1,7 @@
 # Work overlay (example)
 
 Copy `ai/local.example/` to `ai/local/` and fill in the values. Git ignores `ai/local/`.
+This repo is public. Put each private name in `ai/local/private-terms.txt`, one regex per line. The git hooks block a commit or a push that has one.
 `ai/generate.sh` links `ai/local` to `~/.agents/local`. Skills read `~/.agents/local/work.md`.
 
 ## Salesforce
@@ -11,9 +12,10 @@ The hook `ai/claude/hooks/sf-prod-guard.sh` reads the next line. It blocks each 
 
 ## Services
 
+- GitHub org: `<owner>`
 - Main service repo: `~/Developer/<service-repo>` (GitHub `<owner>/<service-repo>`).
 - Deploy workflow: `.github/workflows/<deploy-workflow>.yml`.
-- Release job (Cloud Run, runs the migrations): `<release-job>`.
+- Release job (Cloud Run, runs the migrations): `<release-job>`. Region: `<region>`.
 - Prod read paths: `<BI tool>`, read APIs, `<workflow engine>` read tools.
 
 ## Model data ops

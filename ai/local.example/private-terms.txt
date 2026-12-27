@@ -1,0 +1,2 @@
+# One regex per line, no case. ai/bin/private-terms blocks a commit or a push that matches.
+# Examples: company, internal repos, colleagues, ticket prefixes, internal table names.

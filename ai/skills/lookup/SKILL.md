@@ -10,6 +10,7 @@ description: Use when the user asks a quick question whose answer is in past not
 - **Source:** a place that can hold the answer: saved notes, code, Confluence, or Jira.
 - **Page map:** `~/thoughts/global/munammubashir/page-map.md`. It lists the Confluence pages that the user trusts, one row for each topic.
 - **Repo map:** `~/thoughts/global/munammubashir/repo-map.md`. It has one line for each company repo: purpose, last push, and clone path. `~/.agents/bin/repo-map <org>` writes it again.
+- **`<org>`:** the GitHub org on the `GitHub org` line of `~/.agents/local/work.md`.
 - **Behavior question:** it asks what a system does. Code is the authority.
 - **Process question:** it asks what people must do, or who decides. A page is the authority.
 

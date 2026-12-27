@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Block a commit or a push that has a private work term.
+
+The terms are regexes, one per line, in ~/.agents/local/private-terms.txt (git ignores it).
+Git hooks call this. `ai/generate.sh` writes them:
+  private-terms staged          pre-commit: the staged change
+  private-terms push <remote>   pre-push: every outgoing commit, not only the last one
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+LIST = Path.home() / ".agents" / "local" / "private-terms.txt"
+ZERO = re.compile(r"^0+$")
+
+
+def git(*args, stdin=None):
+    return subprocess.run(["git", *args], input=stdin, capture_output=True, check=True).stdout
+
+
+def patterns():
+    lines = LIST.read_text().splitlines()
+    return [re.compile(line.strip(), re.I) for line in lines if line.strip() and not line.startswith("#")]
+
+
+def hits(patch, terms):
+    """Yield each added line, file name, author line and message line that has a term."""
+    commit = where = ""
+    in_diff = False
+    for line in patch.decode("utf-8", "replace").splitlines():
+        if line.startswith("commit "):
+            commit, where, in_diff = line.split()[1][:9] + " ", "message", False
+        elif line.startswith("diff --git "):
+            where, in_diff = line.split(" b/")[-1], True
+        elif in_diff and not line.startswith("+"):
+            continue
+        if any(t.search(line) for t in terms):
+            yield f"{commit}{where}: {line.strip()[:120]}"
+
+
+def outgoing(remote):
+    for line in sys.stdin.read().splitlines():
+        _, local, _, _ = line.split()
+        if not ZERO.match(local):
+            commits = git("rev-list", local, "--not", f"--remotes={remote}")
+            if commits:
+                yield git("log", "--format=fuller", "-p", "-m", "--no-walk", "--stdin", "--no-ext-diff", "--no-textconv", stdin=commits)
+
+
+def main():
+    terms = patterns() if LIST.exists() else []
+    if not terms:
+        print("private-terms: cannot check: add one regex per line to ~/.agents/local/private-terms.txt", file=sys.stderr)
+        return 1
+    if sys.argv[1] == "staged":
+        patches = [git("diff", "--cached", "--no-ext-diff", "--no-textconv")]
+    else:
+        patches = outgoing(sys.argv[2])
+    found = [hit for patch in patches for hit in hits(patch, terms)]
+    if found:
+        print("private-terms: this repo is public. Use a neutral name, and put the real one in ~/.agents/local/work.md.",
+              *found[:20], f"{len(found)} hits", sep="\n", file=sys.stderr)
+        return 1
+    return 0
+
+
+sys.exit(main())
