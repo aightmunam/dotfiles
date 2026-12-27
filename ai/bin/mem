@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""mem: keyword search over Claude memories and ~/thoughts.
+
+Usage: mem search [-n N] <words>...
+
+Prints two ranked lists, Memories and Thoughts, with at most N results each
+(default 5). Each result is a path and the text around the match. A file
+matches when its name or its text holds any of the words.
+The index is built in memory on each run, so results are never stale and
+nothing is written to disk.
+Exit 0 on a match, 1 on no match, 2 on wrong usage.
+"""
+import argparse
+import re
+import sqlite3
+import sys
+from pathlib import Path
+
+
+def rank(docs, query, limit):
+    """Return (path, snippet) of the best matches in docs, best first."""
+    db = sqlite3.connect(":memory:")
+    db.execute(
+        "CREATE VIRTUAL TABLE docs USING fts5("
+        "path UNINDEXED, name, body, tokenize='porter unicode61')"
+    )
+    db.executemany("INSERT INTO docs VALUES (?, ?, ?)", docs)
+    match = " OR ".join(f'"{word}"' for word in re.findall(r"\w+", query))
+    return db.execute(
+        "SELECT path, snippet(docs, 2, '', '', '...', 24) FROM docs "
+        "WHERE docs MATCH ? ORDER BY rank LIMIT ?",
+        (match, limit),
+    ).fetchall()
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    search = parser.add_subparsers(required=True).add_parser("search")
+    search.add_argument("-n", type=int, default=5, help="results in each list")
+    search.add_argument("words", nargs="+")
+    args = parser.parse_args()
+    query = " ".join(args.words)
+    if not re.search(r"\w", query):
+        parser.error("the query has no words")
+
+    home = Path.home()
+    sources = (
+        ("Memories", home.glob(".claude/projects/*/memory/*.md")),
+        ("Thoughts", (home / "thoughts").rglob("*.md")),
+    )
+    found = False
+    for title, paths in sources:
+        docs = [(str(p), p.stem.replace("_", " "), p.read_text(encoding="utf-8", errors="replace"))
+                for p in paths if p.name != "MEMORY.md"]
+        print(f"## {title}")
+        for path, text in rank(docs, query, args.n):
+            found = True
+            print(path.replace(str(home), "~", 1))
+            print("    " + " ".join(text.split()))
+    return 0 if found else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
