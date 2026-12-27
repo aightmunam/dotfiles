@@ -39,8 +39,11 @@ def fail(message):
 def get(app, path, **params):
     """GET one Atlassian resource with the read-only token of app."""
     config = json.loads(CONFIG.read_text())
-    token = subprocess.run(["security", "find-generic-password", "-s", "atl", "-a", app, "-w"],
-                           capture_output=True, text=True).stdout.strip()
+    keychain = subprocess.run(["security", "find-generic-password", "-s", "atl", "-a", app, "-w"],
+                              capture_output=True, text=True)
+    if "SearchCreate" in keychain.stderr:
+        fail("a sandbox blocks the Keychain. Run atl outside the sandbox.")
+    token = keychain.stdout.strip()
     if not token:
         fail(f"no {app} token. Add it: security add-generic-password -s atl -a {app} -U -w \"$(pbpaste)\"")
     auth = base64.b64encode(f"{config['email']}:{token}".encode()).decode()
@@ -158,7 +161,8 @@ def issue(args):
     print_issue(found)
     print("\n" + plain(html["description"] or "No description."))
     for comment, shown in zip(found["fields"]["comment"]["comments"], html["comment"]["comments"]):
-        print(f"\nComment, {comment['author']['displayName']}, {comment['created'][:10]}:")
+        author = comment.get("author", {}).get("displayName", "unknown")
+        print(f"\nComment, {author}, {comment['created'][:10]}:")
         print(plain(shown["body"]))
 
 

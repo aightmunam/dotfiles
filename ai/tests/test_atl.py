@@ -171,3 +171,16 @@ class AtlTest(unittest.TestCase):
         self.answers[CONFLUENCE + "/rest/api/search"] = 403, {}
         self.fails_with("the token is wrong", "pages", "reminder")
         self.fails_with("the token is wrong", "page", "41")
+
+    def test_a_sandbox_that_blocks_the_keychain_is_not_a_missing_token(self):
+        # What `security` prints in the Codex sandbox, for a token that exists.
+        self.keychain('echo "security: SecKeychainSearchCreateFromAttributes: not valid." >&2; exit 44')
+        self.fails_with("outside the sandbox", "issues", "reminder")
+
+    def test_a_comment_with_no_author_is_still_printed(self):
+        self.answers[JIRA + "/issue/PAY-7"] = 200, {
+            "key": "PAY-7",
+            "fields": {"summary": "Wrong date", "status": {"name": "Done"}, "updated": "2025-03-02T10:00:00.000+0100",
+                       "comment": {"comments": [{"created": "2025-03-01T08:00:00.000+0100"}]}},
+            "renderedFields": {"description": None, "comment": {"comments": [{"body": "<p>We chose 14.</p>"}]}}}
+        self.assertIn("Comment, unknown, 2025-03-01:\nWe chose 14.", self.ok("issue", "PAY-7"))
