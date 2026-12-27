@@ -36,32 +36,28 @@ class ContextReminderTest(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout) if out.stdout.strip() else {}
 
-    def test_silent_below_100k(self):
-        self.assertEqual(self._run([usage_line(90_000)]), {})
+    def test_silent_below_150k(self):
+        self.assertEqual(self._run([usage_line(140_000)]), {})
 
-    def test_tells_the_lead_above_100k_but_not_the_user(self):
-        out = self._run([usage_line(120_000)])
-        ctx = out["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("120k", ctx)
-        self.assertIn("phase boundary", ctx)
-        self.assertNotIn("systemMessage", out)
+    def test_does_not_tell_the_model(self):
+        self.assertNotIn("hookSpecificOutput", self._run([usage_line(160_000)]))
 
     def test_tells_the_user_above_150k(self):
         out = self._run([usage_line(160_000)])
         self.assertIn("160k", out["systemMessage"])
 
     def test_reminds_once_per_25k_band(self):
-        self.assertTrue(self._run([usage_line(110_000)]))
-        self.assertEqual(self._run([usage_line(115_000)]), {})
-        self.assertTrue(self._run([usage_line(126_000)]))
+        self.assertTrue(self._run([usage_line(160_000)]))
+        self.assertEqual(self._run([usage_line(165_000)]), {})
+        self.assertTrue(self._run([usage_line(176_000)]))
 
     def test_compaction_resets_the_count(self):
         self.assertEqual(self._run([usage_line(160_000), COMPACT]), {})
 
     def test_reminds_again_after_compaction_and_regrowth(self):
-        self.assertTrue(self._run([usage_line(110_000)]))
-        self.assertEqual(self._run([usage_line(110_000), COMPACT]), {})
-        self.assertTrue(self._run([usage_line(110_000), COMPACT, usage_line(105_000)]))
+        self.assertTrue(self._run([usage_line(160_000)]))
+        self.assertEqual(self._run([usage_line(160_000), COMPACT]), {})
+        self.assertTrue(self._run([usage_line(160_000), COMPACT, usage_line(155_000)]))
 
     def test_ignores_subagent_usage(self):
         self.assertEqual(self._run([usage_line(50_000), usage_line(180_000, sidechain=True)]), {})

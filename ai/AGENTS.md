@@ -158,7 +158,7 @@ Each line gives the file and the moment to read it. A skill step that needs a pr
 - ~/.agents/principles/minimize-reader-load.md: you write or review code that is hard to trace.
 - ~/.agents/principles/model-the-domain.md: you write stateful logic, or you see many branches.
 - ~/.agents/principles/never-block-on-the-human.md: you want to ask permission on a step that you can undo. Rule: only two actions need the user's OK. These are a merge or push to main/master (it deploys to production), and any write to production. Commits, feature-branch pushes, non-prod writes (Alembic included), and all reads (prod included) proceed without a question.
-- ~/.agents/principles/phase-boundaries.md: a phase ends, the context reminder names a token count, or you think of `/clear`, a handoff or `/compact`.
+- ~/.agents/principles/phase-boundaries.md: a phase ends, or you think of `/clear`, a handoff or `/compact`.
 - ~/.agents/principles/prove-it-works.md: you finish a task, or you write or read a handoff.
 - ~/.agents/principles/separate-before-serializing-shared-state.md: a plan runs parallel workers, or code writes state that other code writes.
 - ~/.agents/principles/test-behavior-not-implementation.md: you write, change, or keep a test.

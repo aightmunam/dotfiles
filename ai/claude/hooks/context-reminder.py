@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""UserPromptSubmit hook: tell the lead (and the user) the real context size.
+"""UserPromptSubmit hook: tell the user the real context size.
 
 Reads the token count of the last main-session API call from the transcript.
-At 100k+ it tells the lead; at 150k+ it also tells the user. It fires once per
+At 150k+ it tells the user. The model does not see the count. It fires once per
 25k band, and a compaction resets the count. Any error exits 0 with no output.
 """
 import json
@@ -11,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-LEAD_AT, USER_AT, BAND = 100_000, 150_000, 25_000
+USER_AT, BAND = 150_000, 25_000
 TAIL_BYTES = 4 * 1024 * 1024
 
 
@@ -42,21 +42,15 @@ def main():
     state = Path(tempfile.gettempdir()) / "claude-context-reminder" / str(data.get("session_id", "x"))
     band = tokens // BAND
     last = int(state.read_text()) if state.exists() else -1
-    if tokens < LEAD_AT or band <= last:
+    if tokens < USER_AT or band <= last:
         if band < last:
             state.write_text(str(band))
         return
     state.parent.mkdir(parents=True, exist_ok=True)
     state.write_text(str(band))
     k = f"{tokens // 1000}k"
-    out = {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": (
-        f"Context is {k} tokens. The smart zone is about 150k. Do not act on this in the "
-        "middle of a phase. At the next phase boundary, use this count for the list in "
-        "~/.agents/principles/phase-boundaries.md. Continue is a valid answer.")}}
-    if tokens >= USER_AT:
-        out["systemMessage"] = (f"Context is {k} tokens, past the ~150k smart zone. At the "
-                                "next phase boundary, the agent will suggest continue, /clear, "
-                                "handoff, subagent or /compact.")
+    out = {"systemMessage": (f"Context is {k} tokens, past the ~150k smart zone. At the next "
+                             "phase boundary, you can use /clear, a handoff or /compact.")}
     print(json.dumps(out))
 
 

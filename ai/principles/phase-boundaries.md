@@ -24,5 +24,4 @@ Key sentence: Decide only at a completed phase boundary, not at a token count.
 ## When it applies
 
 - A phase ends: research, brainstorm, plan, a build slice, or a review.
-- The context reminder hook names a token count.
 - You think of `/clear`, a handoff file, a subagent, or `/compact`.
