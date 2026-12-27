@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""atl: read Confluence and Jira. It never writes.
+
+Usage: atl pages [-n N] <words>...    search Confluence pages
+       atl page <id or link>          print one page as text
+       atl issues [-n N] <words>...   search Jira issues, newest change first
+       atl issue <key or link>        print one issue with its comments
+
+The tokens are in the macOS Keychain, service "atl", accounts "confluence" and
+"jira". The email, the cloud id and the site are in ~/.agents/local/atl.json.
+Exit 0 on a result, 1 on no match, 2 when Atlassian could not be read.
+"""
+import argparse
+import base64
+import json
+import re
+import subprocess
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+CONFIG = Path.home() / ".agents/local/atl.json"
+
+
+MEANING = {401: "The token is wrong, expired, or has no scope for this.",
+           403: "The token or the account may not read this.",
+           404: "It does not exist, or the account may not see it."}
+
+
+def fail(message):
+    """Stop with exit code 2, so that an error never looks like an empty search."""
+    print(f"atl: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
+def get(app, path, **params):
+    """GET one Atlassian resource with the read-only token of app."""
+    config = json.loads(CONFIG.read_text())
+    token = subprocess.run(["security", "find-generic-password", "-s", "atl", "-a", app, "-w"],
+                           capture_output=True, text=True).stdout.strip()
+    if not token:
+        fail(f"no {app} token. Add it: security add-generic-password -s atl -a {app} -U -w")
+    auth = base64.b64encode(f"{config['email']}:{token}".encode()).decode()
+    api = config.get("api", "https://api.atlassian.com")
+    url = f"{api}/ex/{app}/{config['cloud_id']}{path}?{urlencode(params)}"
+    request = Request(url, headers={"Authorization": f"Basic {auth}", "User-Agent": "atl"})
+    try:
+        with urlopen(request, timeout=30) as answer:
+            return json.load(answer)
+    except HTTPError as error:
+        fail(f"{app} answered {error.code}. {MEANING.get(error.code, '')}")
+    except OSError as error:
+        fail(f"cannot reach {api}: {error}")
+
+
+class Text(HTMLParser):
+    """Collect the text of a page. Keep headings, list items and table rows."""
+
+    def __init__(self):
+        super().__init__()
+        self.out, self.hidden, self.cells = [], 0, 0
+
+    def handle_starttag(self, tag, attrs):
+        self.hidden += tag in ("style", "script")
+        self.cells += tag in ("td", "th")
+        new_line = " " if self.cells else "\n"
+        if re.fullmatch(r"h[1-6]", tag):
+            self.out.append(new_line + "#" * int(tag[1]) + " ")
+        elif tag == "li":
+            self.out.append(new_line + "- ")
+        elif tag in ("tr", "br", "p", "div", "pre"):
+            self.out.append(new_line)
+
+    def handle_endtag(self, tag):
+        self.hidden -= tag in ("style", "script")
+        if tag in ("td", "th"):
+            self.cells -= 1
+            self.out.append(" | ")
+        elif re.fullmatch(r"h[1-6]|table|ul|ol|pre", tag) and not self.cells:
+            self.out.append("\n")
+
+    def handle_data(self, data):
+        if not self.hidden:
+            self.out.append(data)
+
+
+def plain(html):
+    parser = Text()
+    parser.feed(html)
+    parser.close()
+    lines = (" ".join(line.split()) for line in "".join(parser.out).splitlines())
+    return re.sub(r"(?m)^-\n", "- ", "\n".join(line for line in lines if line))
+
+
+def one_line(text):
+    return " ".join(re.sub(r"@@@(end)?hl@@@", "", text).split())
+
+
+def quoted(words):
+    """Return a CQL or JQL string with the plain words only, so no character needs an escape."""
+    return '"' + " ".join(re.findall(r"\w+", " ".join(words))) + '"'
+
+
+def find(pattern, text, what):
+    match = re.search(pattern, text)
+    return match.group() if match else fail(f"no {what} in {text!r}")
+
+
+def or_no_match(app, hits):
+    if not hits:
+        print(f"No match in {app}.")
+        sys.exit(1)
+    return hits
+
+
+def pages(args):
+    found = get("confluence", "/wiki/rest/api/search", limit=args.n, excerpt="highlight_unescaped",
+                cql=f'type = page AND siteSearch ~ {quoted(args.words)}')
+    for hit in or_no_match("confluence", found["results"]):
+        print(f"{hit['lastModified'][:10]}  {one_line(hit['title'])}")
+        print(f"    {found['_links']['base']}{hit['url']}")
+        print(f"    {one_line(hit['excerpt'])}")
+
+
+def page(args):
+    page_id = find(r"(?:(?<=/pages/)|^)\d+", args.page, "page id")
+    found = get("confluence", f"/wiki/api/v2/pages/{page_id}", **{"body-format": "view"})
+    print(found["title"])
+    print(found["_links"]["base"] + found["_links"]["webui"])
+    print(f"Last edit: {found['version']['createdAt'][:10]}\n")
+    print(plain(found["body"]["view"]["value"]))
+
+
+def print_issue(found):
+    fields = found["fields"]
+    print(f"{fields['updated'][:10]}  {found['key']}  [{fields['status']['name']}]  {fields['summary']}")
+    print(f"    {json.loads(CONFIG.read_text())['site']}/browse/{found['key']}")
+
+
+def issues(args):
+    found = get("jira", "/rest/api/3/search/jql", maxResults=args.n, fields="summary,status,updated",
+                jql=f"text ~ {quoted(args.words)} ORDER BY updated DESC")
+    for hit in or_no_match("jira", found["issues"]):
+        print_issue(hit)
+
+
+def issue(args):
+    key = find(r"(?:(?<=/browse/)|^)[A-Za-z]\w*-\d+", args.key, "issue key")
+    found = get("jira", f"/rest/api/3/issue/{key}", expand="renderedFields",
+                fields="summary,status,updated,description,comment")
+    html = found["renderedFields"]
+    print_issue(found)
+    print("\n" + plain(html["description"] or "No description."))
+    for comment, shown in zip(found["fields"]["comment"]["comments"], html["comment"]["comments"]):
+        print(f"\nComment, {comment['author']['displayName']}, {comment['created'][:10]}:")
+        print(plain(shown["body"]))
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(required=True)
+    for name, run in (("pages", pages), ("issues", issues)):
+        search = commands.add_parser(name)
+        search.add_argument("-n", type=int, default=8, help="number of results")
+        search.add_argument("words", nargs="+")
+        search.set_defaults(run=run)
+    one = commands.add_parser("page")
+    one.add_argument("page", help="page id or link")
+    one.set_defaults(run=page)
+    one = commands.add_parser("issue")
+    one.add_argument("key", help="issue key or link")
+    one.set_defaults(run=issue)
+    args = parser.parse_args()
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()
