@@ -69,7 +69,7 @@ CCS_REF="07f676f8960cffca8e16767e1b1c90ef813905e9"
 fetch_hooks "yurukusa/cc-safe-setup @ ${CCS_REF:0:7}" \
   "https://raw.githubusercontent.com/yurukusa/cc-safe-setup/${CCS_REF}/examples" \
   env-source-guard.sh no-sudo-guard.sh \
-  prefer-builtin-tools.sh scope-guard.sh
+  scope-guard.sh
 
 # --- portability patches -----------------------------------------------------
 # destructive-guard.sh needs two more fixes (multi-line, so a pinned diff via

@@ -28,7 +28,6 @@ hooks/auto-git-checkpoint.sh
 hooks/backup-before-refactor.sh
 hooks/env-source-guard.sh
 hooks/no-sudo-guard.sh
-hooks/prefer-builtin-tools.sh
 hooks/protect-claudemd.sh
 hooks/scope-guard.sh
 hooks/skill-gate.sh
