@@ -49,6 +49,9 @@ def get(app, path, **params):
     request = Request(url, headers={"Authorization": f"Basic {auth}", "User-Agent": "atl"})
     try:
         with urlopen(request, timeout=30) as answer:
+            # A rejected token can still get a 200, with only what an anonymous visitor sees.
+            if "FAILED" in answer.headers.get("X-Seraph-LoginReason", ""):
+                fail(f"{app} ignored the token. {MEANING[401]}")
             return json.load(answer)
     except HTTPError as error:
         fail(f"{app} answered {error.code}. {MEANING.get(error.code, '')}")

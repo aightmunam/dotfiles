@@ -29,8 +29,10 @@ class AtlTest(unittest.TestCase):
                 url = urlsplit(self.path)
                 query = {k: v[0] for k, v in parse_qs(url.query).items()}
                 test.requests.append((url.path, query, self.headers["Authorization"]))
-                status, body = test.answers.get(url.path, (404, {}))
+                status, body, *headers = test.answers.get(url.path, (404, {}))
                 self.send_response(status)
+                for header in headers:
+                    self.send_header(*header)
                 self.end_headers()
                 self.wfile.write(json.dumps(body).encode())
 
@@ -158,3 +160,8 @@ class AtlTest(unittest.TestCase):
             "title": "T", "version": {"createdAt": "2025-02-11T09:00:00.000Z"}, "_links": {"base": "", "webui": "/p"},
             "body": {"view": {"value": "<table><tr><td>Lead</td><td><ul><li>Ann</li><li>Bo</li></ul></td></tr></table>"}}}
         self.assertIn("Lead | - Ann - Bo |\n", self.ok("page", "41"))
+
+    def test_a_token_that_atlassian_ignores_is_not_an_empty_result(self):
+        # Jira can reject a token and still answer 200 as an anonymous visitor.
+        self.answers[JIRA + "/search/jql"] = 200, {"issues": []}, ("X-Seraph-LoginReason", "AUTHENTICATED_FAILED")
+        self.fails_with("token", "issues", "reminder")
