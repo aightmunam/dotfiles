@@ -2,8 +2,9 @@
 """UserPromptSubmit hook: tell the user the real context size.
 
 Reads the token count of the last main-session API call from the transcript.
-At 150k+ it tells the user. The model does not see the count. It fires once per
-25k band, and a compaction resets the count. Any error exits 0 with no output.
+At 150k+ it tells the user through `systemMessage`. Some harnesses also pass that
+text to the model (seen in T3 Code). It fires once per 25k band, and a compaction
+resets the count. Any error exits 0 with no output.
 """
 import json
 import os
