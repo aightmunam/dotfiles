@@ -29,7 +29,7 @@ PLANNED = {
     "performance", "pr", "unslop", "technical-writing", "reply", "address", "new-skill", "handoff", "recall", "rephrase",
     "catch-up", "review-pr", "staging", "data-op", "fix-merge-conflicts", "what-did-i-get-done",
     "reflect", "correct", "automate-me", "explain-code", "improve-prompt",
-    "design-interface", "audit-interface",
+    "design-interface", "audit-interface", "lookup",
 }
 # Spec 8.7 table: skill -> principles it must name in SKILL.md or a reference file.
 PRINCIPLE_TARGETS = {

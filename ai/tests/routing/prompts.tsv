@@ -105,3 +105,9 @@ pair-review-pr_audit-interface-review-pr	review-pr	review-pr/audit-interface	Rev
 pair-review-pr_audit-interface-audit-interface	audit-interface	review-pr/audit-interface	Check the look and feel of the checkout page I just restyled.
 pair-design-system_audit-interface-design-system	design-system	design-system/audit-interface	Use my personal design system tokens to restyle the planning-inspector header.
 pair-design-system_audit-interface-audit-interface	audit-interface	design-system/audit-interface	I changed the button styles in the planning-inspector app. Check the UI before I call it done.
+skill-lookup	lookup		Which of our repos sends the invoice reminder emails, and who approves an exception to the reminder policy?
+skill-lookup-process	lookup		What is our team process for requesting access to a production database? I think it is in Confluence.
+pair-lookup-lookup	lookup	lookup/research/explain-code/recall	Quick question: which service owns customer addresses, and what did we decide about duplicates?
+pair-lookup-research	research	lookup/research/explain-code/recall	Study how the address service handles duplicates before I change it. Write it up in thoughts, no recommendations.
+pair-lookup-explain-code	explain-code	lookup/research/explain-code/recall	Explain to me in chat how the duplicate check in this module works and why it is built that way.
+pair-lookup-recall	recall	lookup/research/explain-code/recall	What was I doing on the address work last week, and where did I stop?

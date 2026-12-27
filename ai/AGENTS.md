@@ -85,6 +85,7 @@ Pick the skill from this table by the situation. Read the skill before you act. 
 | Clean AI tells out of a finished text (PR body, reply, message, doc, email) | `unslop` |
 | Write, rewrite or restructure a full doc with several sections (README, RFC, guide, reference page) | `technical-writing` |
 | Explain code, a change, or a subsystem in chat: how it works and why it is that way | `explain-code` |
+| Answer a quick question from past notes, any repo, Confluence or Jira | `lookup` |
 | Build, design, redesign or restyle a page, screen or component that must not look AI-made, or a project that needs a `DESIGN.md` | `design-interface` |
 | Audit or polish an existing UI or its motion for AI tells. Check each UI, CSS or frontend change before you say done, also after `design-system` work | `audit-interface` |
 
@@ -98,6 +99,7 @@ Tie-break lines, one per set:
 - tdd / build: a plan to execute, `build` (it uses `tdd` per slice). One change with no plan, `tdd`.
 - brainstorm / improve-prompt: an idea that needs a design doc, `brainstorm` (it asks the improve-prompt questions in step 1). A prompt to rewrite and hand on, with no design doc, `improve-prompt`.
 - research / explain-code: a written study before a change, `research`. Explain code to the user in chat, `explain-code`.
+- lookup / research / explain-code / recall: a short answer with its source, `lookup`. A written study, `research`. How code works, `explain-code`. The state of your own work, `recall`.
 - rephrase / catch-up: restate one message, `rephrase`. Catch up on many changes, `catch-up`.
 - rephrase / unslop: say the last message again in plain words, `rephrase`. Clean a given finished text, `unslop`.
 - recall / what-did-i-get-done: catch up so you can keep working, `recall`. A standup summary of finished work, `what-did-i-get-done`.
