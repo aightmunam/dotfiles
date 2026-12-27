@@ -24,7 +24,7 @@ description: Use when a UI, page, screen or component looks AI-made, generic or 
    For a product illustration or scripted demo, use the checks in `../design-interface/product-demos.md`.
 7. **Record.** If the user changed a design rule in this session, add each change to `DESIGN.md` under `### Do:` or `### Don't:`.
 
-Prove the result on the real artifact. Do not infer it from a proxy, a self-report, or "it compiles". Read ~/.agents/principles/prove-it-works.md before step 5, read the file alone.
+Prove the result on the real artifact. Do not infer it from a proxy, a self-report, or "it compiles". Read ~/.agents/principles/prove-it-works.md before step 5.
 
 ## Rules That Shape the Output
 

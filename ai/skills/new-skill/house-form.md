@@ -49,7 +49,7 @@ The model skill is `ai/skills/debug/`. Finished examples are `ai/skills/research
 ## Principles
 
 - [ ] Each principle for the skill (its `PRINCIPLE_TARGETS` entry in `ai/tests/test_skills_lint.py`) has a pointer at the step it governs.
-- [ ] The pointer form is the key sentence (or the principle rule that the step applies) inline, then `Read ~/.agents/principles/<name>.md before this step, as a read of that file alone.`
+- [ ] The pointer form is the key sentence (or the principle rule that the step applies) inline, then `Read ~/.agents/principles/<name>.md before this step.`
 - [ ] The output template has the line `Principles applied: <name> -> <choice it changed>`.
 - [ ] It cites only principle files that the run read in this session.
 - [ ] A new skill with principles gets an entry in `PRINCIPLE_TARGETS`.

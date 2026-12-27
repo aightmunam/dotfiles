@@ -199,7 +199,7 @@ Check:
 - Unrelated churn in the diff: line endings, whitespace, or reformat of lines the change does not need.
 - Code smells, as judgment calls (a repo standard wins): mysterious name, duplicated code, feature envy, data clumps, primitive obsession, repeated switches, speculative generality, middle man.
 - For Python, idioms that the repo uses: logging with %s and lazy arguments, pathlib, dataclass or pydantic style, type hints on new public functions.
-Report a small number of high-conviction findings. Do not add style nits when a larger structural problem exists.
+Report each finding with its severity. Put structural problems first. The lead merges and filters the findings.
 Then list each helper, parameter, config key, and dependency that the diff adds, one line for each: "keep" with its caller, or "delete" with its replacement. Each "delete" is a finding, also when larger findings exist. An added item with no line means that the lens is not done.
 ```
 

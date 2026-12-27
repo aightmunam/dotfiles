@@ -4,13 +4,13 @@ You are the orchestrator. You own the fact table and the matrix; subagents feed 
 
 Every prompt you send contains only what is listed for its role. It never contains your narrative, your ranking, your favourite hypothesis, or which hypothesis you expect to survive. A subagent that sees your conclusion is one opinion counted twice.
 
-One subagent per source, per hypothesis, per reviewer row. Never put two roles, two sources, or two reviewers in one prompt: a combined reviewer sees every artifact and loses the scoping.
+One subagent per hypothesis, per reviewer row, and per source that you delegate. Never put two roles, two sources, or two reviewers in one prompt: a combined reviewer sees every artifact and loses the scoping.
 
 Dispatch independent subagents of the same role together, in one message, so they run in parallel.
 
 ## 1. Fact gatherer (one per source)
 
-**When:** loop step 2, once per source: each log set, each config, each trace or metric, each report bundle, change history. A source you cannot reach goes in the Gaps table of template section 1 and in the intervention log, not to a gatherer.
+**When:** loop step 2, only for a source that is too large to read yourself, or for several large sources in parallel. Sources are: each log set, each config, each trace or metric, each report bundle, change history. A source you cannot reach goes in the Gaps table of template section 1 and in the intervention log, not to a gatherer.
 
 **Prompt contains, in order:**
 1. The one source to read (path, query, or command), and that access is read-only.

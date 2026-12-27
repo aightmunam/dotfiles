@@ -23,7 +23,7 @@ description: Use when the user asks to build, design, redesign or restyle a page
    For a requested product illustration or scripted demo, read `product-demos.md`.
 6. **Audit.** Run the `audit-interface` loop on the result. Stop when the detector exit code is 0, or the decided design allows each finding left.
 
-Prove the result on the real artifact. Do not infer it from a proxy, a self-report, or "it compiles". Read ~/.agents/principles/prove-it-works.md before step 6, read the file alone.
+Prove the result on the real artifact. Do not infer it from a proxy, a self-report, or "it compiles". Read ~/.agents/principles/prove-it-works.md before step 6.
 
 ## Rules That Shape the Output
 

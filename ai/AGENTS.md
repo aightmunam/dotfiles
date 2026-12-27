@@ -28,13 +28,17 @@ and each repo that the user names in the task.
 
 ## Writing standard
 
-Write in ASD-STE100 Simplified Technical English. There are two modes.
+Strict mode is ASD-STE100 Simplified Technical English. It applies only to skills, agent prompts, tool descriptions, and subagent briefs.
 
-- Strict mode: skills, agent prompts, tool descriptions, and subagent briefs. It follows the STE word list and the 20-word limit for instruction sentences.
-- Flavored mode: chat replies, plans, reviews, and PR text. It keeps the structure but allows project terms and natural phrasing.
+- Follow the STE word list and the 20-word limit for instruction sentences.
 - Use short sentences. Use one instruction for each sentence. Use the active voice.
 - Use one word for one meaning. Use the same word again for the same thing.
 - Use the imperative for steps. Put each step on its own line.
+
+Chat replies, plans, reviews, and PR text do not use STE. Write them in plain, natural prose for a reader who did not see the work.
+
+These rules apply to all text:
+
 - Never use an em dash. This rule overrides STE. Use a period, a comma, or parentheses.
 - Write the real symbol, file, flag, or command. The codebase is the word list.
 - When a rule makes a sentence worse, fix the sentence another way.

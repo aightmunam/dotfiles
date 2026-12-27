@@ -1,6 +1,6 @@
 # Phase boundaries
 
-Source: Anthropic context engineering, Matt Pocock `PHASE-BOUNDARIES.md`, Addy Osmani `context-engineering`, pstack `guard-the-context-window`. Moved here from the `## Context and sessions` section of `ai/AGENTS.md`.
+Source: Anthropic context engineering, Matt Pocock `PHASE-BOUNDARIES.md`, Addy Osmani `context-engineering`, pstack `guard-the-context-window`.
 
 Key sentence: Decide only at a completed phase boundary, not at a token count.
 
@@ -17,7 +17,7 @@ Key sentence: Decide only at a completed phase boundary, not at a token count.
 
 ## Other rules
 
-- Start a fresh session for each build slice. Read the plan, the research doc and `git status` first.
+- When a build continues in a fresh session, read the plan, the research doc and `git status` first.
 - Trust the `verified` claims of a research doc at its SHA. Read the code again only for files that `git diff --stat <sha>..HEAD` shows.
 - Send bulk reading to subagents. Keep their conclusions in the main session, not the files.
 

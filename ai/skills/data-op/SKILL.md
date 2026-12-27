@@ -17,15 +17,15 @@ You build the tool and run it on staging. A staging run proceeds without a quest
 
 ## The Loop
 
-**First, read the three principle files that steps 3, 4 and 7 name.** Read each file in full now, with its own command. Do this also in plan mode or a read-only session. A plan also needs them.
+**First, read the three principle files that steps 3, 4 and 7 name.** Read each file in full now. Do this also in plan mode or a read-only session. A plan also needs them.
 
 1. **Target.** Find the entity file and the table in the repo. Write the rule that selects the rows as a SQL count. An unclear rule is one question with a recommended answer. Read-only counts go on while you wait.
 2. **Path.** Read `paths.md`. Pick the row of the path table that fits the change. Write the row and the reason. Go on with your pick. The user can change it.
-3. **Build.** When work is not trivial, build the tool that does it or proves it. Do not do it by hand. Read ~/.agents/principles/build-the-lever.md before this step, as a read of that file alone. Write the script or the migration as `paths.md` gives it for your path. A `verify` command gets one seeded known-bad change for each output that it compares. Missing input gives "inconclusive", never "match".
-4. **Rerun.** Each operation must reach the same end state however many times it runs and wherever the last run stopped. Read ~/.agents/principles/make-operations-idempotent.md before this step, as a read of that file alone. Answer the three questions in the output: What happens if it runs twice in a row? What happens if the last run crashed at each possible point? Does a repeat reach the same end state? A tool that writes a file writes a temporary path and renames it into place.
+3. **Build.** When work is not trivial, build the tool that does it or proves it. Do not do it by hand. Read ~/.agents/principles/build-the-lever.md before this step. Write the script or the migration as `paths.md` gives it for your path. A `verify` command gets one seeded known-bad change for each output that it compares. Missing input gives "inconclusive", never "match".
+4. **Rerun.** Each operation must reach the same end state however many times it runs and wherever the last run stopped. Read ~/.agents/principles/make-operations-idempotent.md before this step. Answer the three questions in the output: What happens if it runs twice in a row? What happens if the last run crashed at each possible point? Does a repeat reach the same end state? A tool that writes a file writes a temporary path and renames it into place.
 5. **Test.** Write integration tests against a Postgres testcontainer. Run the script against a local prod snapshot. Run the tests. Run the tool on staging. Do a pure-read dry run first, then the real staging run. Neither needs the user's OK. A prod run needs it.
 6. **Runbook.** Write the PR body as the runbook. It holds the exact prod commands, the log query, and the expected counts. It also holds the SQL for Metabase that reads the result, and the follow-ups. The prod commands go only in the runbook.
-7. **Report.** Check the real artifact before you say that a step finished. Read ~/.agents/principles/prove-it-works.md before this step, as a read of that file alone. Each report line reads the real state and the exit code. Empty or fake output gives "inconclusive", never "passed".
+7. **Report.** Check the real artifact before you say that a step finished. Read ~/.agents/principles/prove-it-works.md before this step. Each report line reads the real state and the exit code. Empty or fake output gives "inconclusive", never "passed".
 8. **Hand off.** Fill the output template, also for a plan that did not run. The template is the full answer. Put it in your final answer, also when a plan file holds a copy. Its last line is the `Principles applied:` line.
 
 ## Rules That Shape the Op

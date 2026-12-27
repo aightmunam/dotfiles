@@ -17,7 +17,7 @@ description: Use when assessing performance or concurrency risks in a design, pl
 
 1. **Choose the mode.** Use assessment for design choices or code risks. Use measurement when the request needs measured results.
 2. **Separate evidence from guesses.** Find what limits a measured number before you trust it. Rule out skipped or different work.
-   Read ~/.agents/principles/explain-the-number.md before this step, as a read of that file alone.
+   Read ~/.agents/principles/explain-the-number.md before this step.
 3. **Assess.** Read `assessment.md`. Trace the changed path through completion. Produce its assessment report. Keep the assessment read-only.
 4. **Measure.** For measurement requests, read `measurement.md` and follow its full loop instead of step 3. Keep its report labels.
 5. **Return.** Give decisions and checks to the caller. When another skill owns the output format, use that format.

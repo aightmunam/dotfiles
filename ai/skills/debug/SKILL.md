@@ -16,7 +16,7 @@ description: Use when something is broken and the cause is not known. Use when a
 
 **First, read `investigation-template.md`.** Your answer fills all of its sections in order. A section that does not apply says why.
 
-**If you have a subagent dispatch tool, also read `subagent-roles.md`.** Give each role to a subagent. Do this also when the sources are small. Only the step 4 fast path changes this, and only for the eliminators. Isolation from your context is the point. With no dispatch tool, do each role yourself.
+**If you have a subagent dispatch tool, also read `subagent-roles.md`.** Give each eliminator and reviewer role to a subagent. Isolation from your context is the point of these roles. Only the step 4 fast path changes this, and only for the eliminators. Read the sources yourself. Send a gatherer only for a source that is too large for your context, or for several large sources in parallel. With no dispatch tool, do each role yourself.
 
 1. **Red loop.** Build the red loop before you write a hypothesis or a fix. Build it from the test command and the symptom. Do not read the suspect code yet. Run the loop on the unchanged code, and show its red output, before any patch. For a flaky bug, pin the random input (seed, hash seed, clock, order), or run the trigger many times. Record the red rate. The loop output is fact F1. If real attempts give no loop, list the attempts. Then mark each cause and each fix `UNCONFIRMED (no loop)`.
 2. **Facts** (gatherers). Gather read-only, and do it yourself. Prefer facts from the environment where the bug occurred. Ask a human only for a source that you cannot get to, and write each ask in the intervention log.
@@ -25,7 +25,7 @@ description: Use when something is broken and the cause is not known. Use when a
    - First, list the tools that you have. Query each source that applies. Write each source that you cannot get to as a gap in template section 1. An empty result is a fact.
 3. **Variable and control.** Use the best control in the data, and write its weakness.
 4. **Matrix** (eliminators). Give a row to each candidate in the input, each failed fix, and each of yours. Make each fact a column. A `Y` needs no unproven mechanism.
-   - **Fast path.** Use it only when all of these are true. The step 2 facts alone show one cause in one subsystem. The fix changes no contract from step 10. A cheap regression test exists. No competing explanation stays. Then run steps 4 to 7 as one inline matrix row. Gatherers and reviewers still run as subagents. Write the facts that permit the skip in the Dispatch line of the intervention log. Steps 1 and 8 to 13 still run. If a condition fails later, go back to step 4. The size of the patch or of the repo never permits the skip.
+   - **Fast path.** Use it only when all of these are true. The step 2 facts alone show one cause in one subsystem. The fix changes no contract from step 10. A cheap regression test exists. No competing explanation stays. Then run steps 4 to 7 as one inline matrix row. Reviewers still run as subagents. Write the facts that permit the skip in the Dispatch line of the intervention log. Steps 1 and 8 to 13 still run. If a condition fails later, go back to step 4. The size of the patch or of the repo never permits the skip.
 5. **Read it.** The strongest signal is the column with the fewest `Y`. Any `N` discards a row.
 6. **No row survives.** Do the tactics in order (template section 4).
 7. **Too many rows survive, or the signals are weak.** Stop the hypotheses. Get the one fact that splits the rows, one layer down, cheapest first.
@@ -68,8 +68,8 @@ description: Use when something is broken and the cause is not known. Use when a
 - Agreement, "it reproduces", or a deadline does the work of a fact. Go back to step 4.
 - You read code when you needed the splitting fact. Go back to step 7.
 - You plan a third fix on the same premise. Go back to step 9.
-- You had a dispatch tool, but you did a gatherer or reviewer job yourself. Go back to that step.
-- You did the roles yourself because the repo, the sources or the budget is small. Size is not a reason. Only the fast path facts permit a skip, and only of the eliminators. Go back to that step.
+- You had a dispatch tool, but you did an eliminator job outside the fast path, or a reviewer job, yourself. Go back to that step.
+- You did an eliminator or reviewer role yourself because the repo, the sources or the budget is small. Size is not a reason. Only the fast path facts permit a skip, and only of the eliminators. Go back to that step.
 - You took the fast path, and the Dispatch line has no fact for each of its four conditions. Go back to step 4.
 - You took the fast path, and the step 12 reviewers did not run. Go back to step 12.
 - The fix changes a contract from step 10, and you wrote the patch inline or named no next skill. Go back to step 10.
