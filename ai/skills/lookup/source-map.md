@@ -15,8 +15,9 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 | Search saved notes first with `mem`. A note is a lead, not proof. | user-plan. rc (an old capsule is a candidate). | P | Loop 2. | C |
 | Behavior: read the code at `origin/main`, in a clone or with `gh search code`. | pocock-research line 10 (follow each claim to the source that owns it). user-plan. | D | Loop 3. Red flags. | A, B |
 | No repo named: search the repo map first, then check the candidate in the code. | RED D and E. user-plan. | P | Loop 3. | D, E |
-| Process: mapped page first, then the newest edit. Open the page. | user-plan (trust rules). | D | Loop 4. Red flags. | B with a stand-in. Live Confluence: untested in a run. |
-| History: quote the reason from the ticket or the PR. | why line 18. rs (code shows what runs, not why). | P | Loop 5. | Untested. |
+| Process: mapped page first, then the newest edit. Open the page. | user-plan (trust rules). | D | Loop 4. Red flags. | B with a stand-in. F on live Confluence. |
+| History: quote the reason from the ticket or the PR. | why line 18. rs (code shows what runs, not why). | P | Loop 5. | G |
+| Read Confluence and Jira with `atl`. | RED F and G. user-plan. | P | Loop 4 and 5. | F, G |
 | Compare a page with the code. Give both values when they differ. | RED B. user-plan. | O | Loop 6. `Conflict` slot. Red flags. | B |
 | Each source has its last edit date or commit date. | RED B. user-plan. | O | `Sources` slot. Red flags. | A, B |
 | Name each source that you did not reach. | RED A. rs (an empty search is a finding). | O | `Not checked` slot. Red flags. | A |
@@ -30,7 +31,7 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 
 ## Pressure scenarios
 
-Runs have no MCP server, so no run can reach Confluence or Jira. Five scenarios: A is a real question with a code part and a process part. B uses stand-in files where a trusted page says 14 days and the code says 10. C asks why a tool was removed, with `mem` at its worktree path. D asks which two repos serve one feature. E asks which repo holds an integration, and if it is cloned.
+Runs have no MCP server. Before `atl`, no run could reach Confluence or Jira. Seven scenarios: A is a real question with a code part and a process part. B uses stand-in files where a trusted page says 14 days and the code says 10. C asks why a tool was removed, with `mem` at its worktree path. D asks which two repos serve one feature. E asks which repo holds an integration, and if it is cloned. F asks for a team process that only a Confluence guide describes. G asks how the problem in a ticket was found, its status, and the fix that the author suggested.
 
 RED (2026-12-27, A and B, no skill):
 - Codex B gave the value of the page as the answer. It did not mention the code value or the age of the page.
@@ -53,3 +54,17 @@ GREEN (2026-12-27, D and E, both CLIs): 4 of 4 pass on the final text.
 - The map does not prevent the rate limit. Claude still met it in E when it searched for callers in all repos.
 - Codex had no GitHub access. It said that it did not check the code of the candidate.
 - A, B and C passed again with the map step. After that run, two sentences on the map changed. Only D and E ran on the final text.
+
+RED (2026-12-27, F and G, the skill before `atl`):
+- All 4 runs said that they could not reach Confluence or Jira.
+- Claude F gave a different process from a repo README, because it did not see the guide.
+- Both G runs answered from a saved plan. Neither could give the ticket status.
+
+GREEN (2026-12-27, A, B, F and G, both CLIs): 8 of 8 pass.
+- F: both opened the guide, gave its link and edit date, and checked the endpoint in the code.
+- F: Claude also found values in the guide that differ from the code. Codex did not check those values and wrote "none found".
+- G: both read the ticket and gave its live status.
+- A: both searched Confluence and found no written process.
+- C, D and E did not run again. Their steps did not change.
+- The scenario gave the worktree path of `atl`, because it was not merged. RED did not have that line.
+- The Codex runs had `sandbox_workspace_write.network_access=true`. In its default sandbox, Codex cannot reach the Keychain or the network, and `atl` says so.
