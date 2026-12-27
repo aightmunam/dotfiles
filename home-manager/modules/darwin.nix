@@ -14,7 +14,7 @@ in
 
     home.file = {
       # Out-of-store link: OmniWM reloads on save and its Settings app writes here.
-      # The app itself comes from Homebrew: brew install --cask omniwm
+      # `make post-install` installs the app itself with Homebrew.
       ".config/omniwm".source = link "omniwm";
       "raycast-scripts".source = link "raycast-scripts";
       "Applications/Raycast.app".source = "${pkgs.raycast}/Applications/Raycast.app";

@@ -21,7 +21,7 @@ help:
 	@echo "make install   - one-shot: Nix + home-manager + post-install (recommended)"
 	@echo "make setup     - install Nix with flakes support (if missing)"
 	@echo "make build     - apply the home-manager config for this machine ($(HM_CONFIG))"
-	@echo "make post-install - install non-Nix bits (headroom, gemini, codex, npm hook deps) + scaffold secrets"
+	@echo "make post-install - install non-Nix bits (headroom, gemini, codex, omniwm, npm hook deps) + scaffold secrets"
 	@echo "make verify-ai - check Gemini/Codex instruction+skills symlinks and MCP wiring"
 
 # One command to stand the whole environment up on a fresh machine.
@@ -77,6 +77,12 @@ post-install:
 	if command -v codex >/dev/null 2>&1; then skip "already installed ($$(codex --version 2>/dev/null | head -1))"; \
 	elif curl -fsSL https://chatgpt.com/codex/install.sh | sh; then ok "installed to ~/.local/bin"; \
 	else warn "codex install failed — see https://github.com/openai/codex"; fi; \
+	if [ "$$(uname -s)" = Darwin ]; then \
+		echo "-> OmniWM (Homebrew cask; self-updating)"; \
+		if [ -d /Applications/OmniWM.app ]; then skip "already installed"; \
+		elif PATH="$$PATH:/opt/homebrew/bin" brew install --cask omniwm; then ok "installed"; \
+		else warn "omniwm install failed. Install Homebrew (https://brew.sh), then re-run: make post-install"; fi; \
+	fi; \
 	echo "-> Claude hooks (tool-managed + pinned upstream)"; \
 	bash ai/install-hooks.sh || warn "some hooks failed — re-run: bash ai/install-hooks.sh"; \
 	echo "-> cross-tool wiring (Gemini/Codex symlinks + MCP fan-out)"; \

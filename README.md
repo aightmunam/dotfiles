@@ -6,7 +6,8 @@ home-manager install the packages and link the config files into `$HOME`.
 
 ## Set up a new machine
 
-1. Install `git`, `make`, `curl`, and `xz`. On macOS, run `xcode-select --install`.
+1. Install `git`, `make`, `curl`, and `xz`. On macOS, run
+   `xcode-select --install` and install [Homebrew](https://brew.sh).
 2. Load your GitHub SSH key.
 3. Clone and install:
 
@@ -19,7 +20,7 @@ home-manager install the packages and link the config files into `$HOME`.
    If `nix` is not found, open a new shell and run `make install` again.
 4. Fill in `~/.zshenv.local` with your secrets, then run `exec zsh`.
 5. Install Claude Code and start it once. It installs its own plugins.
-6. On macOS, run `brew install --cask omniwm`. On Linux, install WezTerm from your distro. The Nix build cannot find the GPU drivers.
+6. On Linux, install WezTerm from your distro. The Nix build cannot find the GPU drivers.
 
 To check the AI tools, run `make verify-ai`.
 
