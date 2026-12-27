@@ -143,7 +143,8 @@ class AtlTest(unittest.TestCase):
 
     def test_a_missing_token_names_the_command_that_adds_it(self):
         self.keychain("exit 44")
-        self.fails_with("security add-generic-password -s atl -a jira", "issues", "reminder")
+        # The prompt of `security ... -w` cuts a token at 128 characters. An Atlassian token is longer.
+        self.fails_with('security add-generic-password -s atl -a jira -U -w "$(pbpaste)"', "issues", "reminder")
         self.assertEqual(self.requests, [])
 
     def test_no_network_is_not_an_empty_result(self):
@@ -165,3 +166,8 @@ class AtlTest(unittest.TestCase):
         # Jira can reject a token and still answer 200 as an anonymous visitor.
         self.answers[JIRA + "/search/jql"] = 200, {"issues": []}, ("X-Seraph-LoginReason", "AUTHENTICATED_FAILED")
         self.fails_with("token", "issues", "reminder")
+
+    def test_confluence_hides_a_wrong_token_behind_403_and_404(self):
+        self.answers[CONFLUENCE + "/rest/api/search"] = 403, {}
+        self.fails_with("the token is wrong", "pages", "reminder")
+        self.fails_with("the token is wrong", "page", "41")
