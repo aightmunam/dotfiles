@@ -1,19 +1,27 @@
 #!/usr/bin/env python3
-"""mem: keyword search over Claude memories and ~/thoughts.
+"""mem: search and check Claude memories and ~/thoughts.
 
 Usage: mem search [-n N] <words>...
+       mem check
 
 Prints two ranked lists, Memories and Thoughts, with at most N results each
 (default 5). Each result is a path and the text around the match. A file
 matches when its name or its text holds any of the words.
 The index is built in memory on each run, so results are never stale and
 nothing is written to disk.
-Exit 0 on a match, 1 on no match, 2 on wrong usage.
+check lists each memory that names a missing path or that its MEMORY.md does
+not list, and each page-map page edited after its "Checked" date. Each line is
+a lead: a note about a removed tool names a missing path and is still correct.
+It changes nothing.
+Exit 0 on a match or a finished check, 1 on no match, 2 on wrong usage or when
+a page could not be read.
 """
 import argparse
 import re
 import sqlite3
+import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
@@ -33,13 +41,49 @@ def rank(docs, query, limit):
     ).fetchall()
 
 
+def last_edit(home, link):
+    """Return the date of the last edit of a Confluence page, or None."""
+    run = subprocess.run([home / ".agents/bin/atl", "page", link], capture_output=True, text=True)
+    found = re.search(r"^Last edit: (\S+)", run.stdout, re.M)
+    return found and found[1]
+
+
+def check(home):
+    """Print each note that needs a second look. Return the exit code."""
+    for note in sorted(home.glob(".claude/projects/*/memory/*.md")):
+        text = note.read_text(encoding="utf-8", errors="replace")
+        shown = str(note).replace(str(home), "~", 1)
+        for path in sorted(set(re.findall(r"~/[\w./+@-]*\w", text.replace(str(home), "~")))):
+            if "..." not in path and not (home / path[2:]).exists():
+                print(f"{shown}: missing path {path}")
+        index = note.with_name("MEMORY.md")
+        if note != index and not (index.exists() and f"({note.name})" in index.read_text(encoding="utf-8")):
+            print(f"{shown}: not in MEMORY.md")
+
+    rows = [row for page_map in home.glob("thoughts/global/*/page-map.md")
+            for row in re.findall(r"\| (https://\S+) \| (\d{4}-\d\d-\d\d) \|",
+                                  page_map.read_text(encoding="utf-8"))]
+    with ThreadPoolExecutor(6) as pool:
+        edits = list(pool.map(lambda row: last_edit(home, row[0]), rows))
+    for (link, checked), edited in zip(rows, edits):
+        if edited is None:
+            print(f"{link}: could not be read")
+        elif edited > checked:
+            print(f"{link}: edited {edited}, checked {checked}")
+    return 2 if None in edits else 0
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    search = parser.add_subparsers(required=True).add_parser("search")
+    commands = parser.add_subparsers(dest="command", required=True)
+    search = commands.add_parser("search")
     search.add_argument("-n", type=int, default=5, help="results in each list")
     search.add_argument("words", nargs="+")
+    commands.add_parser("check")
     args = parser.parse_args()
+    if args.command == "check":
+        return check(Path.home())
     query = " ".join(args.words)
     if not re.search(r"\w", query):
         parser.error("the query has no words")

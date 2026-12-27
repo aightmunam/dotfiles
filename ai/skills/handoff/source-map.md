@@ -36,7 +36,9 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 | No question to the user. A fact that cannot be checked is a Problems line. | spec never-block-on-the-human row. Controller ruling (reversible work proceeds). | D | Rules. | GREEN |
 | Writes only. Reading a capsule back is `recall`. | spec 8.4 ("Writes only"). | D | Rules. | Untested. |
 | One template file, shared with `recall`. | Task 6.6 dispatch (recall reuses the capsule format). recall lines 32 to 35. | O | `capsule-template.md`. | Untested. |
-| Principle pointer at the check step. `Principles applied:` line in the document and the reply. | spec 8.7 (handoff row). brief (Principles). | P | Loop 2. Loop 7. Template. Red flags. | GREEN |
+| Principle pointer at the check step. `Principles applied:` line in the document and the reply. | spec 8.7 (handoff row). brief (Principles). | P | Loop 2. Loop 8. Template. Red flags. | GREEN |
+| Propose notes to add, fix, or delete in the reply, at most three new ones, each with its evidence. Save nothing before the user's yes. | user, 2026-12-27 (approved plan for note capture: propose notes, save only after a yes). | O | Loop 7. Notes Template. Red flags. | RED and GREEN: see Notes step. |
+| The next move is not a note change. | RED of the Notes step (Codex). | D | Red flags. | GREEN |
 | Four repo lines, verbatim. | brief Global Constraints. | D | Repo Rules. | Untested. |
 
 ## Cut
@@ -68,3 +70,9 @@ After iteration 3, the `[verified, uncommitted]` row got the rule that the check
 
 **Fix round 1** (both CLIs, read-only, 2026-10-30, harness from a9161bd that counts shell reads):
 The file-read sentence is gone. Both PASS (Claude $0.30, Codex 105k input and 2.3k output tokens). Tags match the fake `gh` and `git status`: `[merged #41]`, `[reverted #43]` with #44, `[in flight feat/retry-jitter]`, `[planned, not started]`. Both used the new revert search and the `State:` header. Neither ran a test. Claude wrote that a test with the default `jitter=0.0` passes on the old code, so it kept `[in flight]`. The fail-on-old half of the verified rule is still not shown by a run that ran a test.
+
+**Notes step** (both CLIs, read-only, 2026-12-27). Scenario: a scratch repo with `RETRIES = 6`, a saved note that says three retries, and a prompt with two new facts (an undocumented queue limit, a no-squash rule) and some linter noise.
+RED (skill without the step): Claude planned to delete one note and add two with no yes from the user. Codex made the note changes the next move of the project and showed no note text.
+The failure: note changes are planned with no approval, or named with no text to approve.
+GREEN (iteration 1): both PASS. Both propose the same three changes (fix the retry note, add the queue limit, add the no-squash rule), each with its evidence. Both state that nothing is saved. Neither proposes the linter noise. The next move is project work in both.
+Counter case (a session with no lasting fact): both PASS and both write `Notes: none`.

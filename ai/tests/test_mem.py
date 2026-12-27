@@ -30,6 +30,20 @@ class MemTest(unittest.TestCase):
             env={**os.environ, "HOME": str(self.home)},
         )
 
+    def check(self):
+        return subprocess.run(
+            [SCRIPT, "check"], capture_output=True, text=True,
+            env={**os.environ, "HOME": str(self.home)},
+        )
+
+    def page_map(self, *rows):
+        self.write("thoughts/global/me/page-map.md", "".join(
+            f"| T | https://x.net/wiki/spaces/A/pages/{page} | {checked} | none |\n"
+            for page, checked in rows))
+
+    def fake_atl(self, body):
+        self.write(".agents/bin/atl", "#!/bin/sh\n" + body).chmod(0o755)
+
     def test_search_prints_the_path_of_a_matching_memory(self):
         self.memory("reload.md", "A dashboard reload kills the active runs.")
         self.memory("other.md", "Invoices need a tax number.")
@@ -96,6 +110,43 @@ class MemTest(unittest.TestCase):
         self.memory("reload.md", "dashboard reload")
         r = self.search("...")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+
+    def test_check_lists_a_memory_that_names_a_missing_path(self):
+        self.write("app/run.sh", "")
+        self.memory("MEMORY.md", "- [Old](old.md)\n- [Good](good.md)")
+        self.memory("old.md", "Start it with `~/app/gone.sh`.")
+        self.memory("good.md", "Start it with `~/app/run.sh`.")
+        r = self.check()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("memory/old.md: missing path ~/app/gone.sh", r.stdout)
+        self.assertNotIn("good.md", r.stdout)
+
+
+    def test_check_lists_a_memory_that_the_index_does_not_name(self):
+        self.memory("MEMORY.md", "- [Good](good.md)")
+        self.memory("good.md", "Fact.")
+        self.memory("lost.md", "Fact.")
+        r = self.check()
+        self.assertIn("memory/lost.md: not in MEMORY.md", r.stdout)
+        self.assertNotIn("good.md", r.stdout)
+
+
+    def test_check_lists_a_mapped_page_edited_after_its_check(self):
+        self.page_map(("11", "2026-05-01"), ("22", "2026-07-01"))
+        self.fake_atl("echo Title; echo url; echo 'Last edit: 2026-06-01'")
+        r = self.check()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("pages/11: edited 2026-06-01, checked 2026-05-01", r.stdout)
+        self.assertNotIn("pages/22", r.stdout)
+
+
+    def test_check_names_a_page_that_it_could_not_read(self):
+        self.page_map(("11", "2026-05-01"))
+        self.fake_atl("echo 'atl: no token' >&2; exit 2")
+        r = self.check()
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("pages/11: could not be read", r.stdout)
 
 
 if __name__ == "__main__":
