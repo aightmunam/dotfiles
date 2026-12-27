@@ -9,6 +9,7 @@ description: Use when the user asks a quick question whose answer is in past not
 
 - **Source:** a place that can hold the answer: saved notes, code, Confluence, or Jira.
 - **Page map:** `~/thoughts/global/munammubashir/page-map.md`. It lists the Confluence pages that the user trusts, one row for each topic.
+- **Repo map:** `~/thoughts/global/munammubashir/repo-map.md`. It has one line for each company repo: purpose, last push, and clone path. `~/.agents/bin/repo-map <org>` writes it again.
 - **Behavior question:** it asks what a system does. Code is the authority.
 - **Process question:** it asks what people must do, or who decides. A page is the authority.
 
@@ -16,7 +17,7 @@ description: Use when the user asks a quick question whose answer is in past not
 
 1. **Split.** Write each part of the question. Mark each part as behavior, process, or history. One question can have parts of each type.
 2. **Notes first.** Run `~/.agents/bin/mem search <words>`. Open each note that fits. A note is a lead. Check its claim in steps 3 to 5.
-3. **Behavior: read the code.** Search the local clones in `~/Developer`. Read `origin/main` or `origin/master` with `git grep` and `git show`. If no clone has it, run `gh search code --owner <org> <words>`. Read the line that decides the answer, and get its commit date.
+3. **Behavior: read the code.** If the question does not name the repo, search the repo map first with `rg -i '<word>|<word>'`. The map gives candidates. Check each candidate in the code. If the line has a clone path, read `origin/main` or `origin/master` there with `git grep` and `git show`. If it has no clone path, read the repo with `gh api`. If the map has no candidate, search all clones in `~/Developer`. Then run `gh search code --owner <org> <words>`. Read the line that decides the answer, and get its commit date.
 4. **Process: read the page.** Look in the page map. Then search Confluence for the topic. Open the page, because a search snippet is not a source. Get its link and its last edit date. Use a mapped page before other pages. Then use the page with the newest edit.
 5. **History: read the ticket or the PR.** Use Jira and `gh pr view`. Quote the reason that the author wrote.
 6. **Compare.** When a page or a note states what a system does, read the code for that fact also. When they differ, give both values.

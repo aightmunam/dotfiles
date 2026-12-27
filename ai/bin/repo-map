@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""repo-map: write one line for each repo of a GitHub organization.
+
+Usage: repo-map <organization>
+
+Writes ~/thoughts/global/munammubashir/repo-map.md. Each line has the name,
+the language, the last push, and the purpose. Archived repos are left out.
+The purpose is the GitHub description and the first README paragraph. A line
+`- name: purpose` in repo-notes.md, in the same folder, replaces it.
+Exit 0 when the map is written, 1 when gh fails. Then the old map stays.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+import textwrap
+from collections import Counter
+from datetime import date
+from pathlib import Path
+
+QUERY = """query($org:String!,$endCursor:String){organization(login:$org){
+repositories(first:50,after:$endCursor,isArchived:false,orderBy:{field:NAME,direction:ASC}){
+pageInfo{hasNextPage endCursor}
+nodes{name description pushedAt primaryLanguage{name}
+readme:object(expression:"HEAD:README.md"){... on Blob{text}}}}}}"""
+
+NOT_PROSE = re.compile(r"\s*(#|[-*+] |\d+\. |\||<|\[!|!\[|>|={3,}|-{3,})")
+
+
+def fetch(org):
+    """Return the repos of org that are not archived."""
+    gh = subprocess.run(
+        ["gh", "api", "graphql", "--paginate", "-f", f"query={QUERY}", "-f", f"org={org}",
+         "--jq", ".data.organization.repositories.nodes[]"],
+        stdout=subprocess.PIPE, text=True)
+    if gh.returncode:
+        sys.exit("repo-map: gh failed, the old map is unchanged")
+    return [json.loads(line) for line in gh.stdout.splitlines()]
+
+
+def first_paragraph(readme):
+    """Return the first prose of a README, without headings, badges, lists, tables and code."""
+    readme = re.sub(r"<!--.*?-->|```.*?```", "", readme, flags=re.S)
+    for paragraph in re.split(r"\n\s*\n", readme):
+        prose = " ".join(row.strip() for row in paragraph.splitlines() if not NOT_PROSE.match(row))
+        prose = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", prose).strip()
+        if len(prose.split()) >= 5:
+            return textwrap.shorten(prose, 240, placeholder="...")
+    return ""
+
+
+def purposes(repos):
+    """Map each repo to its description and README prose. Prose that two repos share is template text."""
+    prose = {repo["name"]: first_paragraph((repo["readme"] or {}).get("text") or "") for repo in repos}
+    uses = Counter(prose.values())
+    result = {}
+    for repo in repos:
+        name = repo["name"]
+        description = (repo["description"] or "").strip().rstrip(".")
+        readme = prose[name] if uses[prose[name]] == 1 else ""
+        result[name] = ". ".join(filter(None, [description, readme])) or "no description"
+    return result
+
+
+def read_notes(path):
+    """Return the hand-written purpose of each repo, from lines like `- name: purpose`."""
+    if not path.exists():
+        return {}
+    return dict(re.findall(r"^- ([\w.-]+): (.+)$", path.read_text(encoding="utf-8"), flags=re.M))
+
+
+def find_clones(org):
+    """Map each repo of org to its clone in ~/Developer. The shortest directory name wins."""
+    clones = {}
+    for git_dir in sorted(Path.home().glob("Developer/*/.git"), key=lambda p: -len(p.parent.name)):
+        url = subprocess.run(["git", "-C", str(git_dir.parent), "remote", "get-url", "origin"],
+                             capture_output=True, text=True).stdout.strip()
+        match = re.search(rf"github\.com[:/]{re.escape(org)}/(.+?)(\.git)?$", url)
+        if match:
+            clones[match[1]] = f"~/Developer/{git_dir.parent.name}"
+    return clones
+
+
+def line(repo, purpose, clones):
+    facts = [(repo["primaryLanguage"] or {}).get("name"),
+             f"pushed {(repo['pushedAt'] or 'never')[:10]}",
+             clones.get(repo["name"])]
+    return f"- {repo['name']} ({', '.join(filter(None, facts))}): {purpose[repo['name']]}"
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("organization")
+    org = parser.parse_args().organization
+
+    folder = Path.home() / "thoughts/global/munammubashir"
+    repos = fetch(org)
+    clones = find_clones(org)
+    purpose = purposes(repos) | read_notes(folder / "repo-notes.md")
+    text = f"# Repos of {org}\n\nWritten by `repo-map {org}` on {date.today()}.\n\n"
+    text += "".join(line(repo, purpose, clones) + "\n" for repo in repos)
+    (folder / "repo-map.md").write_text(text, encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
