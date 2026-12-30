@@ -1,0 +1,69 @@
+# Coordinate
+
+Loop steps 7 and 8 use this file. Send with `t3_thread_send({threadId, message, mode: "auto"})`. Read with `t3_thread_read({threadId})`. Pass `allProjects: true` to `t3_thread_list`, or it hides the threads of other repos.
+
+## Questions from threads
+
+A thread sends its question with what it already checked. Do the first of these that fits:
+
+1. **You know the answer.** It is on the page, in the plan, or in the user's earlier words. Answer, and name the source.
+2. **A look-up can give the answer.** A research subagent searches the code, docs, or history.
+3. **Only a minor assumption is missing.** It is easy to undo, and it changes nothing that the user would notice or decided. Decide, and record it under Changes as an assumption.
+4. **It takes a major assumption.** Ask the user.
+
+A wrong major guess changes what the feature does, its scope, a contract, data, or a user decision. It can also be costly to undo. When you are not sure that an assumption is minor, it is major.
+
+The question to the user names the thread, the facts so far, your pick with its reason, and what waits. A pick is for the user only. Give the thread no answer and no temporary default. Work that does not need the answer goes on.
+
+Put the user's answer on the page word for word. Then send it to each thread that it affects.
+
+## Evidence for a finished job
+
+| Ends with | Evidence the leader needs |
+|---|---|
+| Code | Review verdict and the test run, plus the draft PR when the job needs one |
+| Anything a person can see | The rows that apply, plus screenshots or a video that you opened yourself |
+| Document or answer | A fresh reviewer subagent of the work thread checked the claims against their sources. The finished message says that no test applies. |
+
+Open the review verdict file. Look up the commit and the PR in git and GitHub. The end of a run does not finish a job.
+
+## Pictures and videos
+
+This is the one check that you do not hand out. Look at the proof, not at the code.
+
+1. Open each image with your read tool before you write a verdict or a report. A call that you only list is not a look.
+2. For a video, extract frames with `ffmpeg` into a scratch folder. Take at least the start, each step that the claim names, and the end. Open each frame.
+3. Compare what you see with the goal and the overview, not only with the claim.
+4. Look for what the claim does not mention: a broken layout, an error message, wrong or missing data.
+5. Check that the files belong to the final code (the `diff_hash` folder).
+
+If the proof is missing, unreadable, old, or shows a problem, the job stays open. Send the thread what you saw. Ask for a fix or a new capture.
+
+## Changes after approval
+
+Make a small change yourself and record it on the page. Ask the user when the goal, the scope, or a user decision would change. A new thread that widens the scope is such a change. Threads that the question does not affect go on.
+
+For a contract change, save the page first. Then tell each affected thread.
+
+## Combined check
+
+1. Send a fresh subagent. Give it the check that the overview named, the contracts, and the worktree paths.
+2. Tell it to run the check, to compare the code with each contract, and to change no file.
+3. A check of several threads together captures its own proof of the whole flow. Open that proof too.
+4. Send each finding to the thread that owns that code. Use `How it fits` to find the owner.
+5. After the fix, run the combined check again.
+
+With no dispatch tool, start a work thread for this check.
+
+In the final report, show each proof file in the chat with its claim. The files stay local.
+
+## When things go wrong
+
+- **Quiet threads.** While threads are open, a check wakes you every 30 minutes. A message from a thread is the main signal, because `notifyOnCompletion` is best effort. Create the check once: `schedule_task({title, prompt, schedule: {type: "interval", everyMs: 1800000}, bindToCurrentThread: true})`. Judge a thread by commits, ledger files, and messages, not by its status text.
+- **End of the check.** When no thread is open, find the check with `list_scheduled_tasks`. Remove it with `delete_scheduled_task({scheduledTaskId})`. Do the same when you find a check for a `done` or `stopped` page.
+- **Failed thread.** A thread fails when it cannot act (usage limit, crash, no answer). It also fails when `build` stops after its fix rounds. Stop it with `t3_thread_interrupt({threadId, stop: true})`. Then start one replacement in the same worktree. Its `clientRequestId` ends in `-2`. Put the findings and the open change in its brief. Two threads never write one worktree at the same time.
+- **Second failure.** If the replacement also fails, ask the user.
+- **Stop.** When the user tells you to stop, interrupt each of your threads. Remove the check. Set the page to `stopped`.
+- **Archived leader.** An active page can name an archived leader thread. Name that thread and ask to take over, because the page holds user decisions.
+- **Failed T3 call.** Put the exact error in your reply.
+- **T3 tools missing.** Say that this skill needs T3 Code, and stop. Do not imitate threads with subagents. In a dry run, write the calls and go on.

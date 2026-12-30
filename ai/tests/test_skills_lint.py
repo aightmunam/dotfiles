@@ -29,7 +29,7 @@ PLANNED = {
     "performance", "pr", "unslop", "technical-writing", "reply", "address", "new-skill", "handoff", "recall", "rephrase",
     "catch-up", "review-pr", "staging", "data-op", "fix-merge-conflicts", "what-did-i-get-done",
     "reflect", "correct", "automate-me", "explain-code", "improve-prompt",
-    "design-interface", "audit-interface", "lookup",
+    "design-interface", "audit-interface", "lookup", "lead",
 }
 # Spec 8.7 table: skill -> principles it must name in SKILL.md or a reference file.
 PRINCIPLE_TARGETS = {
@@ -57,6 +57,7 @@ PRINCIPLE_TARGETS = {
     "recall": ["prove-it-works"],
     "design-interface": ["prove-it-works"],
     "audit-interface": ["prove-it-works"],
+    "lead": ["prove-it-works", "separate-before-serializing-shared-state"],
 }
 POINTER_RE = re.compile(r"~/\.agents/principles/([A-Za-z0-9_-]+)\.md")
 PLUGIN_MARKERS = ("superpowers:", "agent-skills:", "feature-dev:", "plugins/cache")

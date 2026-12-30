@@ -60,6 +60,7 @@ Pick the skill from this table by the situation. Read the skill before you act. 
 | An idea is vague and needs a design before a plan | `brainstorm` |
 | Make a task or a prompt deeper, not bigger, and rewrite it before the work starts | `improve-prompt` |
 | A spec or design is ready and needs ordered, checkable tasks | `make-plan` |
+| Run a whole feature through several T3 threads that one leader starts, or the user types `/lead` | `lead` |
 | A written plan is ready to execute | `build` |
 | One change, test first, with no plan | `tdd` |
 | Something is broken and the cause is not known | `debug` |
@@ -97,6 +98,7 @@ Tie-break lines, one per set:
 - recall / catch-up / handoff: this chat since the user's last message, `catch-up`. Across sessions or repos, `recall`. Write state for a later session, `handoff`.
 - reflect / correct / automate-me / new-skill: lessons from a session into skills or AGENTS.md, `reflect`. A repeated mistake guarded in a repo's own code, `correct`. The user's personal working style, `automate-me`. A named skill to write or change, `new-skill`.
 - tdd / build: a plan to execute, `build` (it uses `tdd` per slice). One change with no plan, `tdd`.
+- lead / build / make-plan: a whole feature through several T3 threads, `lead`. Execute one plan in this session, `build`. Only write the plan, `make-plan`.
 - brainstorm / improve-prompt: an idea that needs a design doc, `brainstorm` (it asks the improve-prompt questions in step 1). A prompt to rewrite and hand on, with no design doc, `improve-prompt`.
 - research / explain-code: a written study before a change, `research`. Explain code to the user in chat, `explain-code`.
 - lookup / research / explain-code / recall: a short answer with its source, `lookup`. A written study, `research`. How code works, `explain-code`. The state of your own work, `recall`.
