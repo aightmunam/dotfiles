@@ -111,7 +111,7 @@ pair-lookup-lookup	lookup	lookup/research/explain-code/recall	Quick question: wh
 pair-lookup-research	research	lookup/research/explain-code/recall	Study how the address service handles duplicates before I change it. Write it up in thoughts, no recommendations.
 pair-lookup-explain-code	explain-code	lookup/research/explain-code/recall	Explain to me in chat how the duplicate check in this module works and why it is built that way.
 pair-lookup-recall	recall	lookup/research/explain-code/recall	What was I doing on the address work last week, and where did I stop?
-skill-lead	lead		/lead Customers should be able to export their invoices, from the backend to the portal.
+skill-lead	lead		Be the leader for this feature: customers export their invoices, from the backend to the portal. Open the T3 threads it needs and coordinate them.
 pair-lead_build_make-plan-lead	lead	lead/build/make-plan	I want one thread that leads the loyalty points feature and starts the other T3 threads for both repos.
 pair-lead_build_make-plan-build	build	lead/build/make-plan	The loyalty points plan is approved. Execute its phases here in this session.
 pair-lead_build_make-plan-make-plan	make-plan	lead/build/make-plan	The loyalty points design is agreed. Only write the implementation plan, do not start anything.
