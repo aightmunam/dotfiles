@@ -36,7 +36,7 @@ With no dispatch tool, do the research and the plans yourself.
 
 Answer the planner questions that facts can answer. Put each other question in the row `Risks and product choices`, with your pick.
 
-To change a draft plan, send the change to its planner. Name each choice that the change adds in the overview. The user approves nothing unseen.
+To change a draft plan, send its planner the same brief, the plan path, and the change. Send a known gap in a plan to its planner before you send the overview. Name each choice that the change adds in the overview. The user approves nothing unseen.
 
 ## Overlap
 
@@ -79,4 +79,5 @@ date: YYYY-MM-DD
 
 - Find your thread id for `leader:` with `t3_thread_list({allProjects: true, titleContains})`.
 - Keep the page at about two pages. Put long material in linked files.
+- Under `Open questions`, write the question and the facts. Your pick stays off the page, because threads read it.
 - A newer decision replaces the older one and keeps its date.

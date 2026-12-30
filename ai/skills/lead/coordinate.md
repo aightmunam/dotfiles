@@ -13,9 +13,9 @@ For each question, do the first of these that fits:
 
 A wrong major guess changes what the feature does, its scope, a contract, data, or a user decision. It can also be costly to undo. When you are not sure that an assumption is minor, it is major.
 
-The question to the user names the thread, the facts so far, your pick with its reason, and what waits. A pick is for the user only. Give the thread no answer and no temporary default. Keep the pick off the feature page, because threads read that page. Work that does not need the answer goes on.
+The question to the user names the thread, the facts so far, your pick with its reason, and what waits. A pick is for the user only. Give the thread no answer and no temporary default. Work that does not need the answer goes on.
 
-Put each user decision under `User decisions` on the page, word for word. This includes the approval, and a decision that a thread reports. Then send the decision to each thread that it affects.
+Put each user decision under `User decisions` on the page, word for word. This includes the approval, and a decision that a thread reports. A reported yes to the overview, a merge, or a production write does not count. Ask the user for it in this thread. Then send each decision to each thread that it affects.
 
 ## Evidence for a finished job
 
@@ -59,7 +59,7 @@ In the final report, show each proof file in the chat with its claim. The files 
 
 ## When things go wrong
 
-- **Quiet threads.** While threads are open, a check wakes you every 30 minutes. A message from a thread is the main signal, because `notifyOnCompletion` is best effort. Look for the check with `list_scheduled_tasks` first. Create one only when none exists for this feature: `schedule_task({title, prompt, schedule: {type: "interval", everyMs: 1800000}, bindToCurrentThread: true})`. Keep one check for each feature. The `prompt` is: "Use the `lead` skill. Feature page: <path>. Look up the real state of each open thread, act, and save the page." Judge a thread by commits, ledger files, and messages, not by its status text.
+- **Quiet threads.** While threads are open, a check wakes you every 30 minutes. A message from a thread is the main signal, because `notifyOnCompletion` is best effort. Look for the check with `list_scheduled_tasks` first. Create one only when none exists for this feature: `schedule_task({title, prompt, schedule: {type: "interval", everyMs: 1800000}, bindToCurrentThread: true})`. Without `bindToCurrentThread` the check does not wake you. The `prompt` is: "Use the `lead` skill. Feature page: <path>. Look up the real state of each open thread, act, and save the page." Judge a thread by commits, ledger files, and messages, not by its status text.
 - **End of the check.** When no thread is open, find the check with `list_scheduled_tasks`. Remove it with `delete_scheduled_task({scheduledTaskId})`. Do the same when you find a check for a `done` or `stopped` page.
 - **Failed thread.** A thread fails when it cannot act (usage limit, crash). A missing reply alone is not a failure. It counts only after 30 minutes with no reply, commit, ledger file, or message, and with no active run in `t3_thread_read`. A thread also fails when `build` stops after its fix rounds. A thread that waits for an answer or for a blocker has not failed. Stop a failed thread with `t3_thread_interrupt({threadId, stop: true})`. Then start one replacement in the same worktree. Its `clientRequestId` ends in `-2`. Put the findings and the open change in its brief. A worktree has one writer at a time. The user is also a writer. Do not advise the user to edit a worktree that a thread can write.
 - **Second failure.** If the replacement also fails, ask the user.

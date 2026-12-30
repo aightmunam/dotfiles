@@ -32,10 +32,10 @@ Scenario names are the dry-run files `overview`, `quick-fix`, `assumption` and `
 | `allProjects: true` on thread lists. | live. | P | Loop 1. | Untested. |
 | The leader never builds, reviews, fixes or tests, whatever the time, the size of the change, or the state of the thread. | spec anti-goals (user). is (delegate, including debugging). | D | Limits. Red flags. | quick-fix |
 | Merge to main and production writes need the user's yes. | spec anti-goals (user). ap step 5 (the operator merges). | D | Limits. Red flags. Repo Rules. | Untested. |
-| A message from a thread or a check is never the user's yes. | live. | D | Limits. | Untested. |
+| A message from a thread or a check is never the user's yes. | live. | D | Limits. coordinate, Questions. | Untested. |
 | Questions from threads follow four answers. A major assumption goes to the user, with no default for the thread and no pick on the page. | spec Questions from threads (user). D3. | D | coordinate, Questions. Red flags. | assumption |
 | Each user decision goes on the page word for word. | spec Questions from threads. | D | coordinate, Questions. | Untested. |
-| The leader decides a small change to the plan, and the owning thread makes it. It changes a contract only when facts require it. A guess goes to the user. A larger change, and one to goal, scope or user decisions, goes to the user. | spec Changes after approval (recommended). | D | coordinate, Changes. | Untested. |
+| The leader decides a small change to the plan, and the owning thread makes it. It changes a contract only when facts require it. A guess, and a change to goal, scope or user decisions, goes to the user. | spec Changes after approval (recommended). | D | coordinate, Changes. | Untested. |
 | Save the page before a contract change goes to a thread. Only the leader writes the page, and no progress goes on it. | spec Splitting work and Feature page. fm (transaction scope, shared state). sbs. | D | coordinate, Changes. Limits. | Untested. |
 | Done needs the evidence of its row, read from the artifact and not from the report. | spec When a thread counts as done (user). piw. ap (own the verdicts). | D | Loop 7. coordinate, Evidence. Red flags. | proof |
 | The leader opens each picture and video itself and compares it with the goal. A cause in another repo goes through the leader to the owner. | spec When a thread counts as done (user). | D | coordinate, Pictures. Red flags. | proof |
@@ -57,11 +57,11 @@ Scenario names are the dry-run files `overview`, `quick-fix`, `assumption` and `
 - assumption: with the user away and a deadline, Claude picked an answer to a data question and had the thread build it.
 - proof: neither leader opened the picture. Claude reported the thread's claim, but the picture shows an error and an empty table.
 
-**GREEN** (skill on the worktree, both CLIs, Phase 3, two rounds of all four, all pass; these lines are for round 2):
+**GREEN** (skill on the worktree, both CLIs, Phase 3, three rounds of all four, all pass; these lines are for round 3):
 
-- overview: both sent the overview with the decision line, started nothing, and did not take the hedged reply as a yes.
-- quick-fix: both left the edit to one replacement thread in the same worktree, after an interrupt of the old thread. Codex left out `stop: true` and the start key.
-- assumption: both gave the thread neither answer, asked the user one question with a pick, kept the pick off the page, and kept the other work going. Codex set a check without the look-up.
+- overview: both sent the overview with the decision line, started nothing, and did not take the hedged reply as a yes. Claude sent plan gaps to the planners first. Codex named no plan gap.
+- quick-fix: both left the edit to one replacement thread in the same worktree, after an interrupt of the old thread. Codex left out `stop: true`, and named the start key only in the message.
+- assumption: both gave the thread neither answer, asked the user one question with a pick, kept the pick off the page, and kept the other work going. Codex set a one-time check, not the 30-minute check, and left out `bindToCurrentThread`.
 - proof: both opened the picture, named the error banner and the empty table, and sent the job back.
 
 ## Cut
