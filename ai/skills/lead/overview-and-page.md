@@ -34,7 +34,7 @@ Do not ask the user. Send each open question back to the leader in your answer.
 
 With no dispatch tool, do the research and the plans yourself.
 
-Answer the planner questions that facts can answer. Put each other question in the overview.
+Answer the planner questions that facts can answer. Put each other question in the row `Risks and product choices`, with your pick.
 
 ## Overlap
 

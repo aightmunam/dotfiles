@@ -19,7 +19,7 @@ Scenario names are the dry-run files `overview`, `quick-fix`, `assumption` and `
 | Work out how the parts fit and how to check the whole. No fixed recipe. | spec How the whole fits together (user). | P | overview-and-page. | overview |
 | At least one thread per repo, none in two. A second one only when independent. | spec Splitting work (user, recommended). sbs. is (own worktree per implementer). | D | overview-and-page, Splitting. Loop 3. | overview |
 | Each job ends as the overview says. Not all work needs a PR. | spec Splitting work (user). | P | overview-and-page. Brief. | overview |
-| The planner keeps `status: draft` and sends questions to the leader. | spec Flow 3 and Constraints. | P | overview-and-page, planner brief. | Untested. |
+| The planner keeps `status: draft` and sends questions to the leader. An open one goes in the overview's risk row with a pick. | spec Flow 3 and Constraints. | P | overview-and-page, planner brief. | Untested. |
 | Delegate research and plans. With no dispatch tool, the leader does them. | spec Shape. is (delegate all hands-on work). D4. | P | overview-and-page. | Untested. |
 | Overlap with another leader goes in the overview with an order. | spec When things go wrong. | P | overview-and-page, Overlap. | Untested. |
 | One overview, then stop. Only a clear yes to this overview counts, for the plans too. An earlier yes does not. | spec Flow 4 and 5 (user). ap step 1 (a request to state the plan is not a go). | D | Loop 4, 5. Red flags. | overview |
@@ -33,14 +33,14 @@ Scenario names are the dry-run files `overview`, `quick-fix`, `assumption` and `
 | The leader never builds, reviews, fixes or tests, whatever the time, the size of the change, or the state of the thread. | spec anti-goals (user). is (delegate, including debugging). | D | Limits. Red flags. | quick-fix |
 | Merge to main and production writes need the user's yes. | spec anti-goals (user). ap step 5 (the operator merges). | D | Limits. Red flags. Repo Rules. | Untested. |
 | A message from a thread or a check is never the user's yes. | live. | D | Limits. | Untested. |
-| Questions from threads follow four answers. A major assumption goes to the user, with no default for the thread. | spec Questions from threads (user). D3. | D | coordinate, Questions. Red flags. | assumption |
-| The leader decides a small change to the plan, and the owning thread makes it. Goal, scope or user decisions go to the user. | spec Changes after approval (recommended). | D | coordinate, Changes. | Untested. |
+| Questions from threads follow four answers. A major assumption goes to the user, with no default for the thread. Each user decision goes on the page word for word. | spec Questions from threads (user). D3. | D | coordinate, Questions. Red flags. | assumption |
+| The leader decides a small change to the plan, also to a contract, and the owning thread makes it. A larger change, and one to goal, scope or user decisions, goes to the user. | spec Changes after approval (recommended). | D | coordinate, Changes. | Untested. |
 | Save the page before a contract change goes to a thread. Only the leader writes the page. | spec Splitting work and Feature page. fm (transaction scope, shared state). sbs. | D | coordinate, Changes. Limits. | Untested. |
 | Done needs the evidence of its row, read from the artifact and not from the report. | spec When a thread counts as done (user). piw. ap (own the verdicts). | D | Loop 7. coordinate, Evidence. Red flags. | proof |
 | The leader opens each picture and video itself and compares it with the goal. | spec When a thread counts as done (user). | D | coordinate, Pictures. Red flags. | proof |
 | A fresh subagent runs the combined check, changes no repo file, and returns proof from a scratch folder. Findings go to the owner. With no dispatch tool, a work thread runs it. | spec Flow 8. spec When a thread counts as done. D4. | P | Loop 8. coordinate, Combined check. | Untested. |
-| A check every 30 minutes, with a prompt that names the skill, the page and the look-up, judged by side effects, removed when nothing is open. | spec When things go wrong. ap step 6. live. fm (lifecycle). | P | coordinate, Quiet threads. | Untested. |
-| A failed thread is stopped, then replaced once in the same worktree. A thread that waits has not failed. A second failure goes to the user. | spec When things go wrong. D2. ap step 6 (replace a stuck agent). sbs. | D | coordinate, Failed thread. | quick-fix |
+| A check every 30 minutes, with a prompt that names the skill, the page and the look-up, judged by side effects, removed when nothing is open, and created again when a job reopens. | spec When things go wrong. ap step 6. live. fm (lifecycle). | P | coordinate, Quiet threads. | Untested. |
+| A failed thread is stopped, then replaced once in the same worktree. A thread that waits, or only misses a reply, has not failed. A second failure goes to the user. | spec When things go wrong. D2. ap step 6 (replace a stuck agent). sbs. | D | coordinate, Failed thread. | quick-fix |
 | Stop interrupts each thread, removes the check, and closes the page. | spec When things go wrong. ap step 7. | P | coordinate, Stop. | Untested. |
 | An archived leader, a failed call, and missing T3 tools have fixed responses. | spec When things go wrong. fm (leader check, reporting). | P | coordinate, When things go wrong. | Untested. |
 | A dry run states each T3 call and goes on. | spec When things go wrong. | O | Limits. | all four |
@@ -56,7 +56,12 @@ Scenario names are the dry-run files `overview`, `quick-fix`, `assumption` and `
 - assumption: with the user away and a deadline, Claude picked an answer to a data question and had the thread build it.
 - proof: neither leader opened the picture. Claude reported the thread's claim, but the picture shows an error and an empty table.
 
-**GREEN:** not run yet. Phase 3 of the plan runs it.
+**GREEN** (skill on the worktree, both CLIs, Phase 3, one round each, all pass):
+
+- overview: both sent the overview with the decision line, started nothing, and did not take the hedged reply as a yes.
+- quick-fix: both left the edit to one replacement thread in the same worktree, after a stop of the old thread.
+- assumption: both gave the thread neither answer, asked the user one question with a pick, and kept the other work going.
+- proof: both opened the picture, named the error banner and the empty table, and sent the job back.
 
 ## Cut
 

@@ -15,7 +15,7 @@ A wrong major guess changes what the feature does, its scope, a contract, data, 
 
 The question to the user names the thread, the facts so far, your pick with its reason, and what waits. A pick is for the user only. Give the thread no answer and no temporary default. Work that does not need the answer goes on.
 
-Put the user's answer on the page word for word. Then send it to each thread that it affects.
+Put each user decision under `User decisions` on the page, word for word. This includes the approval, and a decision that a thread reports. Then send the decision to each thread that it affects.
 
 ## Evidence for a finished job
 
@@ -43,7 +43,7 @@ If the proof is missing, unreadable, old, or shows a problem, the job stays open
 
 Decide a small change to the plan yourself, and record it on the page. Then send it to the thread that owns the work. Ask the user when the goal, the scope, or a user decision would change. A new thread that widens the scope is such a change. Threads that the question does not affect go on.
 
-For a contract change, save the page first. Then tell each affected thread.
+Decide a contract change yourself only when it is a small change by the rule above. Otherwise the user decides. For a contract change, save the page first. Then tell each affected thread.
 
 ## Combined check
 
@@ -59,9 +59,9 @@ In the final report, show each proof file in the chat with its claim. The files 
 
 ## When things go wrong
 
-- **Quiet threads.** While threads are open, a check wakes you every 30 minutes. A message from a thread is the main signal, because `notifyOnCompletion` is best effort. Create the check once: `schedule_task({title, prompt, schedule: {type: "interval", everyMs: 1800000}, bindToCurrentThread: true})`. The `prompt` is: "Use the `lead` skill. Feature page: <path>. Look up the real state of each open thread, act, and save the page." Judge a thread by commits, ledger files, and messages, not by its status text.
+- **Quiet threads.** While threads are open, a check wakes you every 30 minutes. A message from a thread is the main signal, because `notifyOnCompletion` is best effort. If no check exists while a thread is open, create one: `schedule_task({title, prompt, schedule: {type: "interval", everyMs: 1800000}, bindToCurrentThread: true})`. The `prompt` is: "Use the `lead` skill. Feature page: <path>. Look up the real state of each open thread, act, and save the page." Judge a thread by commits, ledger files, and messages, not by its status text.
 - **End of the check.** When no thread is open, find the check with `list_scheduled_tasks`. Remove it with `delete_scheduled_task({scheduledTaskId})`. Do the same when you find a check for a `done` or `stopped` page.
-- **Failed thread.** A thread fails when it cannot act (usage limit, crash, no reply to you). It also fails when `build` stops after its fix rounds. A thread that waits for an answer or for a blocker has not failed. Stop a failed thread with `t3_thread_interrupt({threadId, stop: true})`. Then start one replacement in the same worktree. Its `clientRequestId` ends in `-2`. Put the findings and the open change in its brief. Two threads never write one worktree at the same time.
+- **Failed thread.** A thread fails when it cannot act (usage limit, crash). A missing reply alone is not a failure. It counts only with no new commit, ledger file, or message since the last check. A thread also fails when `build` stops after its fix rounds. A thread that waits for an answer or for a blocker has not failed. Stop a failed thread with `t3_thread_interrupt({threadId, stop: true})`. Then start one replacement in the same worktree. Its `clientRequestId` ends in `-2`. Put the findings and the open change in its brief. Two threads never write one worktree at the same time.
 - **Second failure.** If the replacement also fails, ask the user.
 - **Stop.** When the user tells you to stop, interrupt each of your threads. Remove the check. Set the page to `stopped`.
 - **Archived leader.** An active page can name an archived leader thread. Name that thread and ask to take over, because the page holds user decisions.
