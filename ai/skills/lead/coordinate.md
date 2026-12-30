@@ -1,10 +1,10 @@
 # Coordinate
 
-Loop steps 7 and 8 use this file. Send with `t3_thread_send({threadId, message, mode: "auto"})`. Read with `t3_thread_read({threadId})`. Pass `allProjects: true` to `t3_thread_list`, or it hides the threads of other repos.
+Loop steps 7 and 8 use this file. Send with `t3_thread_send({threadId, message, mode: "auto"})`. Read with `t3_thread_read({threadId})`.
 
 ## Questions from threads
 
-A thread sends its question with what it already checked. Do the first of these that fits:
+For each question, do the first of these that fits:
 
 1. **You know the answer.** It is on the page, in the plan, or in the user's earlier words. Answer, and name the source.
 2. **A look-up can give the answer.** A research subagent searches the code, docs, or history.
@@ -41,15 +41,15 @@ If the proof is missing, unreadable, old, or shows a problem, the job stays open
 
 ## Changes after approval
 
-Make a small change yourself and record it on the page. Ask the user when the goal, the scope, or a user decision would change. A new thread that widens the scope is such a change. Threads that the question does not affect go on.
+Decide a small change to the plan yourself, and record it on the page. Then send it to the thread that owns the work. Ask the user when the goal, the scope, or a user decision would change. A new thread that widens the scope is such a change. Threads that the question does not affect go on.
 
 For a contract change, save the page first. Then tell each affected thread.
 
 ## Combined check
 
-1. Send a fresh subagent. Give it the check that the overview named, the contracts, and the worktree paths.
-2. Tell it to run the check, to compare the code with each contract, and to change no file.
-3. A check of several threads together captures its own proof of the whole flow. Open that proof too.
+1. Send a fresh subagent. Give it the check that the overview named, the contracts, the worktree paths, and a new scratch folder, `$TMPDIR/lead-<slug>/<run number>/`.
+2. Tell it to run the check and to compare the code with each contract. It changes no repo file and fixes nothing.
+3. Tell it to capture proof of the whole flow in the scratch folder. It returns each finding, and each proof file with its absolute path and claim. Open that proof too.
 4. Send each finding to the thread that owns that code. Use `How it fits` to find the owner.
 5. After the fix, run the combined check again.
 
@@ -59,11 +59,11 @@ In the final report, show each proof file in the chat with its claim. The files 
 
 ## When things go wrong
 
-- **Quiet threads.** While threads are open, a check wakes you every 30 minutes. A message from a thread is the main signal, because `notifyOnCompletion` is best effort. Create the check once: `schedule_task({title, prompt, schedule: {type: "interval", everyMs: 1800000}, bindToCurrentThread: true})`. Judge a thread by commits, ledger files, and messages, not by its status text.
+- **Quiet threads.** While threads are open, a check wakes you every 30 minutes. A message from a thread is the main signal, because `notifyOnCompletion` is best effort. Create the check once: `schedule_task({title, prompt, schedule: {type: "interval", everyMs: 1800000}, bindToCurrentThread: true})`. The `prompt` is: "Use the `lead` skill. Feature page: <path>. Look up the real state of each open thread, act, and save the page." Judge a thread by commits, ledger files, and messages, not by its status text.
 - **End of the check.** When no thread is open, find the check with `list_scheduled_tasks`. Remove it with `delete_scheduled_task({scheduledTaskId})`. Do the same when you find a check for a `done` or `stopped` page.
-- **Failed thread.** A thread fails when it cannot act (usage limit, crash, no answer). It also fails when `build` stops after its fix rounds. Stop it with `t3_thread_interrupt({threadId, stop: true})`. Then start one replacement in the same worktree. Its `clientRequestId` ends in `-2`. Put the findings and the open change in its brief. Two threads never write one worktree at the same time.
+- **Failed thread.** A thread fails when it cannot act (usage limit, crash, no reply to you). It also fails when `build` stops after its fix rounds. A thread that waits for an answer or for a blocker has not failed. Stop a failed thread with `t3_thread_interrupt({threadId, stop: true})`. Then start one replacement in the same worktree. Its `clientRequestId` ends in `-2`. Put the findings and the open change in its brief. Two threads never write one worktree at the same time.
 - **Second failure.** If the replacement also fails, ask the user.
 - **Stop.** When the user tells you to stop, interrupt each of your threads. Remove the check. Set the page to `stopped`.
 - **Archived leader.** An active page can name an archived leader thread. Name that thread and ask to take over, because the page holds user decisions.
 - **Failed T3 call.** Put the exact error in your reply.
-- **T3 tools missing.** Say that this skill needs T3 Code, and stop. Do not imitate threads with subagents. In a dry run, write the calls and go on.
+- **T3 tools missing.** Say that this skill needs T3 Code, and stop. Do not imitate threads with subagents.

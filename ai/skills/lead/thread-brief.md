@@ -11,7 +11,9 @@ Goal: <this job in one or two sentences>. It ends with <result>.
 Plan: <path>. Feature page: <path>. Leader thread id: <id>. Worktree: <path>.
 Contracts that you provide: <exact, or none>. Contracts that you use: <exact, or none>.
 Run the <skill> skill. <`No PR.` when the job does not end in one>
-Where a skill says to ask the user, send the question to the leader.
+Work only in your repo and worktree. The feature page is read-only for you. Start no T3 thread.
+Do not agree a contract change with another thread. Send it to the leader.
+Where a skill says to ask the user, send the question to the leader. Say what you already checked.
 If the user writes to you directly, do what they say, and tell the leader about each decision.
 Message the leader only when you finished, you are stuck, you have a question, or a contract must change.
 A finished message holds: result, review verdict path, test command with its result, each proof file
@@ -35,8 +37,8 @@ If the worktree exists because an earlier start failed, use it again.
 ## Start call
 
 1. Get the `projectId` of the repo with `t3_project_list()`.
-2. Look for an earlier start: `t3_thread_list({allProjects: true, titleContains, clientRequestId})`. A miss can be a start that is still in flight.
-3. Start the thread. The `clientRequestId` is `lead-<slug>-<job>`, the same on each retry.
+2. Look for an earlier start: `t3_thread_list({allProjects: true, titleContains, clientRequestId})`. The `clientRequestId` is `lead-<slug>-<job>`, the same on each retry.
+3. On a hit, use that thread and do not start again. On a miss, start with the same key, because an earlier start can still be in flight.
 
 ```
 t3_thread_launch({title, projectId, message, clientRequestId, notifyOnCompletion: true,
