@@ -13,7 +13,7 @@ For each question, do the first of these that fits:
 
 A wrong major guess changes what the feature does, its scope, a contract, data, or a user decision. It can also be costly to undo. When you are not sure that an assumption is minor, it is major.
 
-The question to the user names the thread, the facts so far, your pick with its reason, and what waits. A pick is for the user only. Give the thread no answer and no temporary default. Work that does not need the answer goes on.
+The question to the user names the thread, the facts so far, your pick with its reason, and what waits. A pick is for the user only. Give the thread no answer and no temporary default. Keep the pick off the feature page, because threads read that page. Work that does not need the answer goes on.
 
 Put each user decision under `User decisions` on the page, word for word. This includes the approval, and a decision that a thread reports. Then send the decision to each thread that it affects.
 
@@ -37,13 +37,13 @@ This is the one check that you do not hand out. Look at the proof, not at the co
 4. Look for what the claim does not mention: a broken layout, an error message, wrong or missing data.
 5. Check that the files belong to the final code (the `diff_hash` folder).
 
-If the proof is missing, unreadable, old, or shows a problem, the job stays open. Send the thread what you saw. Ask for a fix or a new capture.
+If the proof is missing, unreadable, old, or shows a problem, the job stays open. Send the thread what you saw. Ask for a fix or a new capture. If the cause is in another repo, the thread reports it to you, and you send it to the owner of that repo. Do not tell two threads to coordinate with each other.
 
 ## Changes after approval
 
 Decide a small change to the plan yourself, and record it on the page. Then send it to the thread that owns the work. Ask the user when the goal, the scope, or a user decision would change. A new thread that widens the scope is such a change. Threads that the question does not affect go on.
 
-Decide a contract change yourself only when it is a small change by the rule above. Otherwise the user decides. For a contract change, save the page first. Then tell each affected thread.
+Change a contract yourself only when facts require it, and the goal, the scope, and each user decision stay the same. A guess about a contract goes to the user. Save the changed contract on the page first. Then tell each affected thread.
 
 ## Combined check
 
@@ -59,9 +59,9 @@ In the final report, show each proof file in the chat with its claim. The files 
 
 ## When things go wrong
 
-- **Quiet threads.** While threads are open, a check wakes you every 30 minutes. A message from a thread is the main signal, because `notifyOnCompletion` is best effort. If no check exists while a thread is open, create one: `schedule_task({title, prompt, schedule: {type: "interval", everyMs: 1800000}, bindToCurrentThread: true})`. The `prompt` is: "Use the `lead` skill. Feature page: <path>. Look up the real state of each open thread, act, and save the page." Judge a thread by commits, ledger files, and messages, not by its status text.
+- **Quiet threads.** While threads are open, a check wakes you every 30 minutes. A message from a thread is the main signal, because `notifyOnCompletion` is best effort. Look for the check with `list_scheduled_tasks` first. Create one only when none exists for this feature: `schedule_task({title, prompt, schedule: {type: "interval", everyMs: 1800000}, bindToCurrentThread: true})`. Keep one check for each feature. The `prompt` is: "Use the `lead` skill. Feature page: <path>. Look up the real state of each open thread, act, and save the page." Judge a thread by commits, ledger files, and messages, not by its status text.
 - **End of the check.** When no thread is open, find the check with `list_scheduled_tasks`. Remove it with `delete_scheduled_task({scheduledTaskId})`. Do the same when you find a check for a `done` or `stopped` page.
-- **Failed thread.** A thread fails when it cannot act (usage limit, crash). A missing reply alone is not a failure. It counts only with no new commit, ledger file, or message since the last check. A thread also fails when `build` stops after its fix rounds. A thread that waits for an answer or for a blocker has not failed. Stop a failed thread with `t3_thread_interrupt({threadId, stop: true})`. Then start one replacement in the same worktree. Its `clientRequestId` ends in `-2`. Put the findings and the open change in its brief. Two threads never write one worktree at the same time.
+- **Failed thread.** A thread fails when it cannot act (usage limit, crash). A missing reply alone is not a failure. It counts only after 30 minutes with no reply, commit, ledger file, or message, and with no active run in `t3_thread_read`. A thread also fails when `build` stops after its fix rounds. A thread that waits for an answer or for a blocker has not failed. Stop a failed thread with `t3_thread_interrupt({threadId, stop: true})`. Then start one replacement in the same worktree. Its `clientRequestId` ends in `-2`. Put the findings and the open change in its brief. A worktree has one writer at a time. The user is also a writer. Do not advise the user to edit a worktree that a thread can write.
 - **Second failure.** If the replacement also fails, ask the user.
 - **Stop.** When the user tells you to stop, interrupt each of your threads. Remove the check. Set the page to `stopped`.
 - **Archived leader.** An active page can name an archived leader thread. Name that thread and ask to take over, because the page holds user decisions.

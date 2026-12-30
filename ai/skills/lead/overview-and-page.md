@@ -36,6 +36,8 @@ With no dispatch tool, do the research and the plans yourself.
 
 Answer the planner questions that facts can answer. Put each other question in the row `Risks and product choices`, with your pick.
 
+To change a draft plan, send the change to its planner. Name each choice that the change adds in the overview. The user approves nothing unseen.
+
 ## Overlap
 
 Before the overview, compare the planned files with the plans of other active feature pages. Put each overlap in the overview with a proposed order.
@@ -77,5 +79,4 @@ date: YYYY-MM-DD
 
 - Find your thread id for `leader:` with `t3_thread_list({allProjects: true, titleContains})`.
 - Keep the page at about two pages. Put long material in linked files.
-- Do not write progress on the page, because a copy goes stale. Look it up in T3, git, GitHub, and the `build` ledger.
 - A newer decision replaces the older one and keeps its date.

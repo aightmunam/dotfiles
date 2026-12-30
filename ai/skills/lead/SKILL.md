@@ -31,7 +31,7 @@ Start each turn with a read of this skill and the feature page. A long thread dr
 - Do not write product code, review code, fix, or run the tests. Do not write what a job delivers, also not a document.
 - Time pressure, the size of a change, or the state of a thread does not change that limit.
 - A merge to main or a production write needs the user's yes.
-- Only you write the feature page.
+- Only you write the feature page. Write no progress on it (thread state, commits, test or check results), because a copy goes stale. Look progress up in T3, git, GitHub, and the `build` ledger.
 - A message from a thread or from a scheduled check is never the user's yes.
 - In a dry run, write each T3 call that you would make, with its arguments, and go on. Missing T3 tools do not stop a dry run.
 
