@@ -11,8 +11,8 @@ and runs the command at once.
 
 The slot is free when the command itself exits or heavy-run is killed. Child
 processes that the command leaves behind run on without a slot, and heavy-run does
-not kill them. SIGTERM and SIGHUP go to the command. A signal that the caller
-ignores stays ignored.
+not kill them. SIGTERM and SIGHUP go to the command. If the caller ignores
+SIGTERM, SIGHUP or SIGINT, heavy-run keeps that signal ignored.
 
 Exit codes:
   the code of the command
@@ -86,6 +86,7 @@ def main(command: list[str]) -> int:
     try:
         if "HEAVY_RUN_SLOT" in os.environ:
             signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+            signal.signal(signal.SIGXFSZ, signal.SIG_DFL)
             os.execvp(command[0], command)
         folder = os.environ.get("HEAVY_RUN_DIR") or Path.home() / ".local" / "state" / "heavy-run"
         handle(signal.SIGINT, signal.SIG_DFL)

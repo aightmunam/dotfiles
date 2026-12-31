@@ -133,13 +133,35 @@ class HeavyRun(unittest.TestCase):
     def test_command_gets_its_slot_number(self):
         self.assertEqual(self.heavy_run("sh", "-c", 'echo "$HEAVY_RUN_SLOT"').stdout, "1\n")
 
+    def test_nested_command_gets_default_file_size_signal(self):
+        self.env["HEAVY_RUN_SLOT"] = "1"
+        result = self.heavy_run("sh", "-c", "ulimit -c 0; kill -XFSZ $$; exit 7")
+        self.assertEqual(result.returncode, -signal.SIGXFSZ)
+
     def test_term_reaches_the_command(self):
-        process = self.start("python3", "-c", exit_9_on("SIGTERM"))
-        self.assertEqual(self.line(process.stdout), "ready\n")
+        for number in (signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(number.name):
+                process = self.start("python3", "-c", exit_9_on(number.name),
+                                     preexec_fn=lambda: signal.signal(number, signal.SIG_DFL))
+                self.assertEqual(self.line(process.stdout), "ready\n")
+                process.send_signal(number)
+                self.assertEqual(process.wait(timeout=TIMEOUT), 9)
 
-        process.send_signal(signal.SIGTERM)
-
-        self.assertEqual(process.wait(timeout=TIMEOUT), 9)
+    def test_term_before_spawn_reaches_the_command(self):
+        # The audit event fires before the OS creates the child.
+        probe = """
+import runpy, signal, sys
+def before_spawn(event, args):
+    if event == "subprocess.Popen":
+        signal.raise_signal(signal.SIGTERM)
+sys.addaudithook(before_spawn)
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        result = subprocess.run(["python3", "-c", probe, str(SCRIPT), "sleep", "1"],
+                                env=self.env, timeout=TIMEOUT,
+                                preexec_fn=lambda: signal.signal(signal.SIGTERM, signal.SIG_DFL))
+        self.assertEqual(result.returncode, 128 + signal.SIGTERM)
 
     def test_interrupt_waits_for_the_command(self):
         process = self.start("python3", "-c", exit_9_on("SIGINT"),
