@@ -42,7 +42,6 @@ Compare the diff with the phase text, line by line.
 - Give each finding `file:line`, a severity (Critical, High, Medium, Low), and one sentence for the fix.
 - Read each test. Report a test that passes when its behavior breaks. Do not run it.
 - A bug that a user can find, a wrong result, or a test that cannot fail is Medium or higher.
-- Quality is FAIL only with a finding of Medium or higher. With only Low findings, write PASS and list them.
 - Each Missing, Extra, or Wrong line makes Spec FAIL.
 
 ## Repo rules
@@ -62,5 +61,5 @@ Quality: <PASS or FAIL>
 Read outside the diff: <risk and file, or "none">
 ```
 
-Write "none" under a verdict with no findings. A PASS for quality can have Low findings under it.
+Write "none" under a verdict with no findings.
 ````

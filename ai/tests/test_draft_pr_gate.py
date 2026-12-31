@@ -193,16 +193,6 @@ class DraftPrGate(unittest.TestCase):
         (self.repo / "new.py").write_text("x = 1\n", encoding="utf-8")
         self.assert_blocked(self.open(), "uncommitted")
 
-    def test_pass_with_open_low_findings_passes(self):
-        low = "\n- Low app.py:1: a name is unclear."
-        for quality, code in (("PASS", 0), ("FAIL", 1)):
-            with self.subTest(quality=quality):
-                line = f"spec: PASS, quality: {quality}"
-                head = self.git("rev-parse", "HEAD").decode().strip()
-                (self.ledger / "phase-2-verdict.md").write_text(f"{line}\nhead: {head}\n{low}\n", encoding="utf-8")
-                result = self.run_gate()
-                self.assertEqual(result.returncode, code, result.stdout + result.stderr)
-
     def test_failed_phase_blocks(self):
         for line in ("spec: PASS, quality: FAIL", "spec: FAIL, quality: PASS"):
             with self.subTest(line=line):
