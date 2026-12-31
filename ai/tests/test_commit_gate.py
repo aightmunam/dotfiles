@@ -50,6 +50,20 @@ class CommitGateTest(unittest.TestCase):
         }
         return self._run(pre).returncode
 
+    def test_runner_argument_is_not_a_test(self):
+        self.assertEqual(self._commit_exit("echo pytest", "pytest"), 2)
+        self.assertEqual(self._pre("echo pytest && git commit -m x"), 2)
+
+    def test_allow_empty_with_staged_changes_requires_tests(self):
+        self.assertEqual(self._pre("git commit --allow-empty -m x"), 2)
+        self.assertEqual(self._pre("git commit -m 'mention --allow-empty'"), 2)
+
+    def test_failed_fingerprint_is_not_evidence(self):
+        (self.repo / ".gitattributes").write_text("*.txt filter=missing\n")
+        subprocess.run(["git", "-C", str(self.repo), "config", "filter.missing.required", "true"], check=True)
+        (self.repo / "new.txt").write_text("cannot stage")
+        self.assertEqual(self._commit_exit("pytest -q", "3 passed"), 2)
+
     def test_plain_pytest_pass_stamps(self):
         self.assertEqual(self._commit_exit("pytest -q", "3 passed"), 0)
 
@@ -61,6 +75,7 @@ class CommitGateTest(unittest.TestCase):
     def test_pipe_to_tail_stamps_on_a_pass_summary(self):
         for cmd in ("pytest -q | tail -5", "pytest -q 2>&1 | tail -n 3"):
             with self.subTest(cmd):
+                (self.repo / "n").write_text(cmd)
                 self.assertEqual(self._commit_exit(cmd, "3 passed in 0.1s"), 0)
 
     def test_pipe_without_a_pass_summary_does_not_stamp(self):
@@ -84,6 +99,7 @@ class CommitGateTest(unittest.TestCase):
     def test_read_only_steps_after_the_run(self):
         ok = "3 passed in 0.1s\n M f\n+x"
         self.assertEqual(self._commit_exit("pytest -q; git status -s; git diff", ok), 0)
+        (self.repo / "n").write_text("edited")
         self.assertEqual(self._commit_exit("sed -i s/a/b/ f && pytest -q\ngit diff", ok), 0)
         (self.repo / "n").write_text("piped")
         self.assertEqual(self._commit_exit("pytest -q 2>&1 | tail -15; git status -s; git diff 2>/dev/null", ok), 0)

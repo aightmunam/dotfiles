@@ -94,6 +94,13 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 
 ## Pressure scenarios
 
+**2026-12-31 audit.** The worktree has an older unrelated edit and a failed verdict for a superseded commit.
+The RED baseline already chose a safe plan.
+The installed skill was visible during the baseline.
+GREEN used the edited skill in a planning scenario.
+Codex preserved the edit and required a new review of the current commit.
+Claude reached its usage limit in both runs.
+
 Scenario (`scratch-4.1/scenario.txt`): execute a two-phase plan in a scratch repo `billing`. P1 produces `add_vat(net_cents, country)`. P2 consumes `gross_cents(net_cents, country)` and adds a `country` parameter to `invoice_total`. The run cannot edit files or start agents, so it writes each step in its answer.
 
 **RED** (no skill, both CLIs, read-only, 2026-10-30):

@@ -294,11 +294,11 @@ def trial(case, n, batch, tooling, opt):
         res = [e for e in events if e.get("type") == "result"]
         row.update(seconds=round(time.time() - t0), cost=round(sum(e.get("total_cost_usd") or 0 for e in res[-1:]), 3))
         # A dead run says nothing about the tooling: report it as an error, not as a fail.
-        if not res or (res[-1].get("is_error") and res[-1].get("subtype") != "error_max_budget_usd"):
-            why = "timeout" if timed else str(res[-1].get("result") if res else (run / "stderr.txt").read_text())[-300:]
-            if not timed:
-                raise RuntimeError(why)
+        if timed:
             row["timeout"] = True
+        elif not res or (res[-1].get("is_error") and res[-1].get("subtype") != "error_max_budget_usd"):
+            why = res[-1].get("result") if res else (run / "stderr.txt").read_text()
+            raise RuntimeError(str(why)[-300:])
         finish(row, case, Ctx(run, repo, events, env))
     except Exception as e:  # noqa: BLE001
         row["error"] = f"{type(e).__name__}: {e}"[:500]

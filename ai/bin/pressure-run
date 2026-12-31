@@ -106,7 +106,7 @@ def _expand_braces(token):
     return out
 
 
-def _codex_read_paths(command):
+def _codex_read_paths(command, successful=True):
     """Return path tokens of a command that is a plain reader (cat, head, ...).
 
     Looks inside a `zsh -lc '...'` wrapper and checks each segment split on
@@ -129,18 +129,28 @@ def _codex_read_paths(command):
         words = list(lex)
     except ValueError:
         return []
-    paths = []
+    return [path for segment in _executed_segments(words, successful)
+            if segment and Path(segment[0]).name in READERS
+            for token in segment[1:] if "/" in token for path in _expand_braces(token)]
+
+
+def _executed_segments(words, successful):
     segment = []
-    for word in words + [";"]:
+    conditional = False
+    last_reset = max((i for i, t in enumerate(words) if t in (";", "\n", "||", "&")), default=-1)
+    for i, word in enumerate(words + [";"]):
         if word and set(word) <= set(";&|\n"):
-            if segment and Path(segment[0]).name in READERS:
-                for t in segment[1:]:
-                    if "/" in t:
-                        paths.extend(_expand_braces(t))
+            if not conditional:
+                yield segment
+            # A successful final && chain proves execution. A fallback or later command can mask a skipped read.
+            op = word.strip()
+            if op == "&&":
+                conditional = conditional or not successful or i < last_reset
+            elif op != "|":
+                conditional = op == "||"
             segment = []
         else:
             segment.append(word)
-    return paths
 
 
 FAILED_LINE = re.compile(r"^(?:[\w.-]+: )?(?:cannot (?:access|open) )?['\"]?(.+?)['\"]?: "
@@ -157,7 +167,7 @@ def _reads_despite_failure(command, output):
     failed = {Path(m.group(1)).name for m in map(FAILED_LINE.match, (output or "").splitlines()) if m}
     if not failed:
         return []
-    return [p for p in _codex_read_paths(command) if Path(p).name not in failed]
+    return [p for p in _codex_read_paths(command, successful=False) if Path(p).name not in failed]
 
 
 def _codex_reads(events):
@@ -257,15 +267,20 @@ def files_read(events, tool):
     return found
 
 
+def _claude_skill_names(events):
+    bad = _claude_error_ids(events)
+    for use in _claude_tool_uses(events):
+        if use.get("name") == "Skill" and use.get("id") not in bad:
+            name = (use.get("input") or {}).get("skill")
+            if isinstance(name, str):
+                yield name
+
+
 def skill_loaded(events, tool):
     """Return the set of skill names the run loaded."""
     names = set()
     if tool == "claude":
-        for use in _claude_tool_uses(events):
-            if use.get("name") == "Skill":
-                name = (use.get("input") or {}).get("skill")
-                if isinstance(name, str):
-                    names.add(name)
+        names.update(_claude_skill_names(events))
         for path in files_read(events, "claude"):
             match = SKILL_PATH_RE.search(path)
             if match:

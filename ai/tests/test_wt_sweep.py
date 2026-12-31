@@ -74,6 +74,22 @@ class WtSweep(unittest.TestCase):
         self.assertIn(f"keep    {path}  ({reason}", run.stdout, run.stderr)
         self.assertTrue(path.is_dir())
 
+    def test_remove_hook_preserves_dirty_tree_then_removes_clean_tree(self):
+        path = self.worktree("hook")
+        hook = SCRIPT.parents[1] / "claude/hooks/worktree-remove.sh"
+
+        def remove():
+            return subprocess.run(["bash", hook], input=json.dumps({"worktree_path": str(path)}),
+                                  env=self.env, text=True, capture_output=True).returncode
+
+        draft = path / "draft"
+        draft.write_text("unsaved")
+        self.assertNotEqual(remove(), 0)
+        self.assertEqual(draft.read_text(), "unsaved")
+        draft.unlink()
+        self.assertEqual(remove(), 0)
+        self.assertFalse(path.exists())
+
     def test_a_dry_run_names_a_merged_worktree_and_removes_nothing(self):
         path = self.worktree("done")
         run = self.sweep()

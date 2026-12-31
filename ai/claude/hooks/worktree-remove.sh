@@ -10,7 +10,7 @@ dir=$(jq -r '.worktree_path')
 
 common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 if [ -n "$common" ]; then
-  git -C "$(dirname "$common")" worktree remove --force "$dir" >&2
+  git -C "$(dirname "$common")" worktree remove "$dir" >&2
 fi
 
 if [ -e "$dir" ]; then

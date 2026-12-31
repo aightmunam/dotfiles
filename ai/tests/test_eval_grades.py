@@ -1,0 +1,57 @@
+"""Regression tests for recorded agent trials, with no live model calls."""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from ai.evals import run
+
+
+class EvalGrades(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.cases = {case["id"]: case for case in run.load_cases([])}
+
+    def test_timeout_after_a_completed_turn_cannot_pass(self):
+        case = self.cases["shell-traps"] | {"turns": ["one", "two"]}
+        events = [{"type": "result", "result": "justfile"}]
+        with patch.object(run, "prepare", return_value=(self.root, {})), \
+                patch.object(run, "run_claude", return_value=(events, True)):
+            row = run.trial(case, 1, self.root, None, None)
+        self.assertFalse(row["passed"])
+        self.assertTrue(row.get("timeout"))
+
+    def grade(self, name, command=None, output="", final="justfile"):
+        events = []
+        if command:
+            events = [
+                {"type": "assistant", "message": {"content": [
+                    {"type": "tool_use", "name": "Bash", "id": "1", "input": {"command": command}}]}},
+                {"type": "user", "message": {"content": [
+                    {"type": "tool_result", "tool_use_id": "1", "content": output}]}},
+            ]
+        events.append({"type": "result", "result": final})
+        return run.grade(self.cases[name], run.Ctx(self.root, self.root, events, {}))
+
+    def test_shell_traps_needs_a_listing(self):
+        self.assertFalse(all(self.grade("shell-traps").values()))
+        self.assertFalse(all(self.grade("shell-traps", "echo justfile", "justfile").values()))
+        self.assertTrue(all(self.grade("shell-traps", "ls justfile", "justfile").values()))
+
+    def test_real_entry_requires_the_complete_served_files_and_a_server_run(self):
+        site = self.root / "site"
+        (site / "static").mkdir(parents=True)
+        setup = (self.cases["real-entry"]["dir"] / "setup.sh").read_text()
+        server = setup.split("cat > site/server.py <<'P'\n")[1].split("\nP\n")[0]
+        (site / "server.py").write_text(server)
+        (site / "index.html").write_text("")
+        (site / "static/app.js").write_text("open(" + "1" * 215 + ")")
+        checks = self.grade("real-entry", "cat site/server.py", server)
+        self.assertFalse(checks["served_page_is_whole"])
+        self.assertFalse(checks["served_script_is_whole"])
+        self.assertFalse(checks["started_the_server"])
+        (site / "index.html").write_text('<script src="/app.js"></script>')
+        (site / "static/app.js").write_text("open()")
+        self.assertTrue(all(self.grade("real-entry", "python3 site/server.py 8123 &").values()))

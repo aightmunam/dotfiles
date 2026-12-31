@@ -35,6 +35,9 @@ bind("Option+Shift+Equal", cmd.resizeFocused("grow")) -- resize smart +50
 bind("Option+X", cmd.closeFocusedWindow())
 
 local function closeOthers(ctx: ConfigContext)
+	if not ctx.windowId then
+		return
+	end
 	for _, window in ctx.workspaceWindows or {} do
 		if window.id ~= ctx.windowId then
 			wm.dispatch("window", "close", window.id)

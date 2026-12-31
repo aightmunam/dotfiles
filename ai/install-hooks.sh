@@ -47,8 +47,9 @@ fetch_hooks() {
   if ! command -v curl >/dev/null 2>&1; then warn "curl not found — skipped"; fail_total=$((fail_total + total)); return 0; fi
   local h got=0 fails=()
   for h in "$@"; do
-    if curl -fsSL "$base/$h" -o "$dest/$h.tmp" 2>/dev/null; then
-      chmod +x "$dest/$h.tmp" && mv "$dest/$h.tmp" "$dest/$h"; got=$((got + 1))
+    if curl -fsSL "$base/$h" -o "$dest/$h.tmp" 2>/dev/null &&
+       chmod +x "$dest/$h.tmp" && mv "$dest/$h.tmp" "$dest/$h"; then
+      got=$((got + 1))
     else
       rm -f "$dest/$h.tmp" 2>/dev/null; fails+=("$h")
     fi

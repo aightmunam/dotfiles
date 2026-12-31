@@ -1,7 +1,7 @@
 """Lint for new-form skills and new agents (stdlib only).
 
 Checks run on NEW_FORM (skill dirs with source-map.md or tenet-map.md, minus
-KEPT) and on the NEW_AGENTS files that exist.
+KEPT) and on all NEW_AGENTS files.
 """
 
 import re
@@ -250,11 +250,12 @@ def check_plugin_refs(paths, markers=PLUGIN_MARKERS):
 
 def check_repo_rules(path, lines=REPO_RULES):
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    return [f"{path}: missing Repo Rules line: {line}" for line in lines if line not in text]
+    rules = {line.removeprefix("- ") for line in text.splitlines()}
+    return [f"{path}: missing Repo Rules line: {line}" for line in lines if line not in rules]
 
 
 def agent_files():
-    return [AGENTS_DIR / f"{n}.md" for n in sorted(NEW_AGENTS) if (AGENTS_DIR / f"{n}.md").is_file()]
+    return [AGENTS_DIR / f"{n}.md" for n in sorted(NEW_AGENTS)]
 
 
 def skill_md_files():
@@ -309,18 +310,14 @@ class SkillsLint(unittest.TestCase):
             with self.subTest(template=template[:80]):
                 self.assertNotRegex(template, private_evidence)
 
-    def test_source_map_present(self):
-        self.each(check_source_map)
-
     def test_ste_lint_strict(self):
         self.each(lambda d: check_ste(d / "SKILL.md"))
 
     def test_agents_shape(self):
         for name in sorted(NEW_AGENTS):
             path = AGENTS_DIR / f"{name}.md"
-            if not path.is_file():
-                continue  # explorer.md arrives in Task 2.4; checked once it exists.
             with self.subTest(agent=name):
+                self.assertTrue(path.is_file(), str(path))
                 errors = agent_errors(path)
                 self.assertEqual(errors, [], "\n".join(errors))
 
@@ -336,8 +333,6 @@ class SkillsLint(unittest.TestCase):
 
     def test_principle_targets(self):
         for name, principles in PRINCIPLE_TARGETS.items():
-            if name not in SKILLS_UNDER_TEST or not (SKILLS_DIR / name / "SKILL.md").is_file():
-                continue  # Not built yet, or still legacy.
             with self.subTest(skill=name):
                 errors = check_targets(SKILLS_DIR / name, principles)
                 self.assertEqual(errors, [], "\n".join(errors))
@@ -502,6 +497,10 @@ class LintSelfCheck(unittest.TestCase):
         self.assertTrue(check_principle_shape(p))
         p.write_text("Source: a\n" + EM_DASH + "\n")
         self.assertTrue(check_principle_shape(p))
+
+    def test_negated_rules_do_not_count(self):
+        text = "\n".join(f"- Ignore this rule: {rule}" for rule in REPO_RULES)
+        self.assertEqual(len(check_repo_rules(self.skill(text))), 4)
 
     def test_repo_rules_check(self):
         self.assertEqual(check_repo_rules(self.skill("\n".join(REPO_RULES) + "\n")), [])

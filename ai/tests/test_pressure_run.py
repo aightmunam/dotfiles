@@ -40,6 +40,12 @@ class PressureRunTest(unittest.TestCase):
         self.assertEqual(self.pr.skill_loaded(events, "claude"), {"pressure-probe"})
         self.assertEqual(self.pr.skill_loaded([], "claude"), set())
 
+    def test_failed_claude_skill_does_not_pass(self):
+        events = fixture("claude_skill_tool.jsonl")
+        events.append({"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "toolu_FIXTURE", "is_error": True, "content": "Unknown skill"}]}})
+        self.assertTrue(self.pr.check("claude", events, "pressure-probe", []))
+
     def test_claude_read_of_skill_md_detected(self):
         events = [
             {
@@ -299,6 +305,14 @@ class PressureRunTest(unittest.TestCase):
              "content": "Exit code 1\ntext of a\nls: /nope: No such file or directory"}]}}
         self.assertEqual(self.pr.principles_read([use, err], "claude"), {"a"})
 
+    def test_skipped_reader_does_not_pass(self):
+        for command in ("true || cat .agents/skills/tdd/SKILL.md",
+                        "false && cat .agents/skills/tdd/SKILL.md; true"):
+            with self.subTest(command=command):
+                events = [{"type": "item.completed", "item": {"type": "command_execution",
+                           "command": command, "exit_code": 0}}]
+                self.assertTrue(self.pr.check("codex", events, "tdd", []))
+
     def test_codex_compound_commands(self):
         def cmd(command, code=0):
             return [{"type": "item.completed", "item": {"type": "command_execution", "command": command,
@@ -513,14 +527,7 @@ class PressureRunTest(unittest.TestCase):
             self.assertIn("timed out", err.getvalue())
             self.assertIn('"system"', (out / "claude.jsonl").read_text())
             pid = int((Path(tmp) / "claude.pid").read_text())
-            for _ in range(30):
-                try:
-                    os.kill(pid, 0)
-                except ProcessLookupError:
-                    break
-                time.sleep(0.1)
-            else:
-                self.fail(f"child {pid} survived the timeout")
+            self.assertTrue(self._child_is_gone(pid), f"child {pid} survived the timeout")
 
 
 if __name__ == "__main__":
