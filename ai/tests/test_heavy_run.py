@@ -37,10 +37,11 @@ class HeavyRun(unittest.TestCase):
         return subprocess.run([str(SCRIPT), *command], env=self.env, capture_output=True,
                               text=True, timeout=TIMEOUT)
 
-    def start(self, *command, cwd=None):
+    def start(self, *command, cwd=None, preexec_fn=None):
         process = subprocess.Popen([str(SCRIPT), *command], env=self.env, cwd=cwd, text=True,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                   stderr=subprocess.PIPE, start_new_session=True)
+                                   stderr=subprocess.PIPE, start_new_session=True,
+                                   preexec_fn=preexec_fn)
         self.addCleanup(end_group, process)
         return process
 
@@ -134,6 +135,31 @@ class HeavyRun(unittest.TestCase):
 
         self.assertEqual(process.wait(timeout=TIMEOUT), 9)
 
+    def test_signal_ignored_by_the_caller_stays_ignored(self):
+        for number in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+            with self.subTest(number.name):
+                process = self.start("sh", "-c", "echo ready; read line; exit 7",
+                                     preexec_fn=lambda: signal.signal(number, signal.SIG_IGN))
+                self.assertEqual(self.line(process.stdout), "ready\n")
+
+                os.killpg(process.pid, number)
+                process.stdin.close()
+
+                self.assertEqual(process.wait(timeout=TIMEOUT), 7)
+
+    def test_interrupt_while_waiting_is_quiet(self):
+        self.hold()
+        self.hold()
+        third = self.start("echo", "ran",
+                           preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+        self.assertEqual(self.line(third.stderr), WAITING)
+
+        os.killpg(third.pid, signal.SIGINT)
+
+        self.assertEqual(third.wait(timeout=TIMEOUT), -signal.SIGINT)
+        self.assertEqual(third.stderr.read(), "")
+        self.assertEqual(third.stdout.read(), "")
+
     def test_unusable_folder_is_125(self):
         folder = self.tmp / "file"
         folder.write_text("", encoding="utf-8")
@@ -150,6 +176,15 @@ class HeavyRun(unittest.TestCase):
 
     def test_missing_command_is_127(self):
         self.assertEqual(self.heavy_run(str(self.tmp / "absent")).returncode, 127)
+
+    def test_command_that_cannot_be_executed_is_126(self):
+        command = self.tmp / "plain"
+        command.write_text("", encoding="utf-8")
+
+        self.assertEqual(self.heavy_run(str(command)).returncode, 126)
+
+    def test_command_ended_by_a_signal_is_128_plus_its_number(self):
+        self.assertEqual(self.heavy_run("sh", "-c", "kill -TERM $$").returncode, 143)
 
 
 if __name__ == "__main__":
