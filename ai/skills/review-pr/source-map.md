@@ -185,3 +185,16 @@ Scenario: step 4 only, the bug, security and quality briefs, on a FastAPI fixtur
 **RED-S3** (old skill, both CLIs): Claude found 11 of 11 but wrote the prefix of the key. Codex found 9 of 11. It missed the batching helper and the unused parameter.
 **GREEN-S3, iteration 1** (one bullet in the quality lens): no key text in either answer. Codex still missed the unused parameter, and it also missed the dependency. Fix: one required line for each added item. The Claude harness check failed, because it read the principle files in a shell loop that `pressure-run` cannot see.
 **GREEN-S3, iteration 2** (two runs for each CLI, and the scenario asks for one read call for each file): 4 of 4 PASS. Each answer has 11 of 11 defects and no key text. Claude cost 0.60 and 0.65 USD. The full review with one agent for each lens is untested after this change.
+
+## Pressure scenarios (follow-up review)
+
+Source: The user requested a new check of conditional lenses after a PR changes.
+The feature-flag lens needs a judgment about the code that reads the flag.
+
+**RED:** A follow-up review approved a new migration.
+The lens table still said "no agent: the PR has no Alembic change".
+The old skill caught the migration in all three two-turn runs on the parcel-events fixture.
+
+**Retest:** The author fixed both findings and added a blocking index migration in parcel-events PR 52.
+Codex ran the migration and devex lenses, updated the table and returned `request_changes`.
+The Claude usage limit blocked its run.
