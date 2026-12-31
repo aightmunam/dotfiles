@@ -127,6 +127,11 @@ def check_name(path, expected):
     return []
 
 
+def description_continues(lines):
+    first = next((line for line in lines if line.strip()), "")
+    return first.startswith((" ", "\t"))
+
+
 def check_description(path):
     fm, block = frontmatter(path.read_text(encoding="utf-8"))
     if fm is None:
@@ -136,14 +141,8 @@ def check_description(path):
     if not desc or desc in ("|", ">", "|-", ">-"):
         errors.append(f"{path}: description must be one non-empty line")
     for i, line in enumerate(block):
-        if not line.startswith("description:"):
-            continue
-        for nxt in block[i + 1 :]:
-            if nxt.strip() == "":
-                continue
-            if nxt.startswith((" ", "\t")):
-                errors.append(f"{path}: description spans more than one line")
-            break
+        if line.startswith("description:") and description_continues(block[i + 1:]):
+            errors.append(f"{path}: description spans more than one line")
     if not desc.startswith("Use when"):
         errors.append(f"{path}: description must start with 'Use when'")
     if ": " in desc or " #" in desc:

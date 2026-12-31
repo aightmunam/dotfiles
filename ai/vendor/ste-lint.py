@@ -239,6 +239,59 @@ def _markdown_table_cells(lines):
     return table_cells
 
 
+def _list_item(lines, index, start):
+    content_indent = (len(start.group("indent"))
+                      + len(start.group("marker"))
+                      + len(start.group("gap")))
+    item_lines = [(index, start.group("body"))]
+    next_index = index + 1
+    item_fence = False
+    while next_index < len(lines):
+        candidate = lines[next_index]
+        candidate_stripped = candidate.strip()
+        if CODE_FENCE.match(candidate_stripped):
+            # Fence delimiters are state markers, not meaningful item lines.
+            item_fence = not item_fence
+            next_index += 1
+            continue
+        if item_fence:
+            next_index += 1
+            continue
+        if not _is_list_continuation(candidate, content_indent):
+            break
+        item_lines.append((next_index, candidate))
+        next_index += 1
+    return item_lines, next_index
+
+
+def _check_item(item_lines, index, start, filename, findings):
+    for end_line_index, raw_end_line in reversed(item_lines):
+        end_line = INLINE_CODE.sub(" CODE ", raw_end_line).strip()
+        if end_line:
+            break
+    if not CONJUNCTION_END.search(end_line):
+        return
+    if end_line_index == index:
+        finding_line = index + 1
+        finding_col = start.start("marker") + 1
+    else:
+        masked_end_line = INLINE_CODE.sub(
+            lambda match: " " * len(match.group(0)), raw_end_line
+        )
+        raw_conjunction = CONJUNCTION_END.search(masked_end_line)
+        finding_line = end_line_index + 1
+        finding_col = raw_conjunction.start() + 1 if raw_conjunction else 1
+    findings.append({
+        "file": filename,
+        "line": finding_line,
+        "col": finding_col,
+        "rule": "dangling-conjunction",
+        "level": "advisory-free",
+        "match": end_line,
+        "message": "List item ends with a coordinating conjunction. Complete the item or join it with the next item.",
+    })
+
+
 def _dangling_conjunction_findings(text, filename):
     lines = text.splitlines()
     findings = []
@@ -259,86 +312,67 @@ def _dangling_conjunction_findings(text, filename):
             index += 1
             continue
 
-        content_indent = (len(start.group("indent"))
-                          + len(start.group("marker"))
-                          + len(start.group("gap")))
-        item_lines = [(index, start.group("body"))]
-        next_index = index + 1
-        item_fence = False
-        while next_index < len(lines):
-            candidate = lines[next_index]
-            candidate_stripped = candidate.strip()
-            if CODE_FENCE.match(candidate_stripped):
-                # Fence delimiters are state markers, not meaningful item lines.
-                item_fence = not item_fence
-                next_index += 1
-                continue
-            if item_fence:
-                next_index += 1
-                continue
-            if not _is_list_continuation(candidate, content_indent):
-                break
-            item_lines.append((next_index, candidate))
-            next_index += 1
-
-        meaningful = []
-        for line_index, item_line in item_lines:
-            # Preserve code spans as neutral operands while ignoring their contents.
-            cleaned = INLINE_CODE.sub(" CODE ", item_line).strip()
-            if cleaned:
-                meaningful.append((line_index, cleaned))
-        if meaningful:
-            end_line_index, end_line = meaningful[-1]
-            conjunction = CONJUNCTION_END.search(end_line)
-        else:
-            end_line_index, end_line, conjunction = None, None, None
-        if conjunction:
-            if end_line_index == index:
-                finding_line = index + 1
-                finding_col = start.start("marker") + 1
-            else:
-                raw_end_line = next(
-                    raw for line_index, raw in item_lines
-                    if line_index == end_line_index
-                )
-                masked_end_line = INLINE_CODE.sub(
-                    lambda match: " " * len(match.group(0)), raw_end_line
-                )
-                raw_conjunction = CONJUNCTION_END.search(masked_end_line)
-                finding_line = end_line_index + 1
-                finding_col = raw_conjunction.start() + 1 if raw_conjunction else 1
-            findings.append({
-                "file": filename,
-                "line": finding_line,
-                "col": finding_col,
-                "rule": "dangling-conjunction",
-                "level": "advisory-free",
-                "match": end_line,
-                "message": "List item ends with a coordinating conjunction. Complete the item or join it with the next item.",
-            })
+        item_lines, next_index = _list_item(lines, index, start)
+        _check_item(item_lines, index, start, filename, findings)
         index = next_index
     return findings
 
 
-def lint(text, filename="<stdin>"):
-    findings = []
-    words_total = 0
+def _check_words(line, filename, lineno, source_column, findings, seen_synonyms):
+    for rule_id, level, pattern, msg in RULES:
+        for m in pattern.finditer(line):
+            if rule_id == "present-perfect" and MODAL_PERFECT_PREFIX.search(
+                line[:m.start()]
+            ):
+                continue
+            findings.append({"file": filename, "line": lineno,
+                             "col": source_column + m.start() + 1,
+                             "rule": rule_id, "level": level,
+                             "match": m.group(0), "message": msg})
+    _record_synonyms(line, lineno, source_column, seen_synonyms)
+
+
+def _record_synonyms(line, lineno, source_column, seen_synonyms):
+    for gi, group in enumerate(SYNONYM_GROUPS):
+        for base in group:
+            if (gi, base) in seen_synonyms:
+                continue
+            m = _word_re(base).search(line)
+            if m:
+                seen_synonyms[(gi, base)] = (
+                    lineno, source_column + m.start() + 1, m.group(0)
+                )
+
+
+def _check_synonyms(seen_synonyms, filename, findings):
+    # synonym rotation: flag each member after the first, at its first occurrence
+    for gi, group in enumerate(SYNONYM_GROUPS):
+        present = [(seen_synonyms[(gi, b)], b) for b in group if (gi, b) in seen_synonyms]
+        if len(present) > 1:
+            present.sort()  # document order
+            first_base = present[0][1]
+            for (lineno, col, match), base in present[1:]:
+                findings.append({"file": filename, "line": lineno, "col": col,
+                                 "rule": "synonym-rotation", "level": "advisory-free",
+                                 "match": match,
+                                 "message": f"'{base}' and '{first_base}' name the same action. Pick one and use it every time."})
+
+
+def _segments(segments, lineno, quote, is_table):
+    for segment, source_column in segments:
+        skip = quote.end() if quote and not is_table else 0
+        yield lineno, source_column, _mask_inline_code(segment), skip
+        if is_table:
+            yield None
+
+
+def _prose_lines(lines, table_cells):
+    """Yield masked segments, with None at each sentence block boundary."""
     in_fence = False
-    lines = text.splitlines()
-    table_cells = _markdown_table_cells(lines)
-    # first occurrence of each synonym-group member: (group_idx, base) -> (line, col, match)
-    seen_synonyms = {}
-    # consecutive prose lines form one block, so wrapped sentences count once
-    block = []
     in_quote = False
-
-    def flush():
-        findings.extend(_long_sentence_findings(block, filename))
-        block.clear()
-
     for lineno, raw_line in enumerate(lines, 1):
         if CODE_FENCE.match(raw_line.strip()):
-            flush()
+            yield None
             in_fence = not in_fence
             continue
         if in_fence:
@@ -352,50 +386,34 @@ def lint(text, filename="<stdin>"):
         standalone = STANDALONE_LINE.match(content)
         if (is_table or not content.strip() or standalone
                 or ANY_LIST_ITEM.match(content) or is_quote != in_quote):
-            flush()
+            yield None
         in_quote = is_quote
-        for segment, source_column in segments:
-            line = _mask_inline_code(segment)
-            words_total += len(line.split())
-            for rule_id, level, pattern, msg in RULES:
-                for m in pattern.finditer(line):
-                    if rule_id == "present-perfect" and MODAL_PERFECT_PREFIX.search(
-                        line[:m.start()]
-                    ):
-                        continue
-                    findings.append({"file": filename, "line": lineno,
-                                     "col": source_column + m.start() + 1,
-                                     "rule": rule_id, "level": level,
-                                     "match": m.group(0), "message": msg})
-            for gi, group in enumerate(SYNONYM_GROUPS):
-                for base in group:
-                    if (gi, base) in seen_synonyms:
-                        continue
-                    m = _word_re(base).search(line)
-                    if m:
-                        seen_synonyms[(gi, base)] = (
-                            lineno, source_column + m.start() + 1, m.group(0)
-                        )
-            # the blockquote prefix is markup, not words in the sentence
-            skip = quote.end() if quote and not is_table else 0
-            if line[skip:].strip():
-                block.append((lineno, source_column + skip, line[skip:]))
-            if is_table:
-                flush()  # each table cell is its own block
+        yield from _segments(segments, lineno, quote, is_table)
         if standalone:
-            flush()
-    flush()
-    # synonym rotation: flag each member after the first, at its first occurrence
-    for gi, group in enumerate(SYNONYM_GROUPS):
-        present = [(seen_synonyms[(gi, b)], b) for b in group if (gi, b) in seen_synonyms]
-        if len(present) > 1:
-            present.sort()  # document order
-            first_base = present[0][1]
-            for (lineno, col, match), base in present[1:]:
-                findings.append({"file": filename, "line": lineno, "col": col,
-                                 "rule": "synonym-rotation", "level": "advisory-free",
-                                 "match": match,
-                                 "message": f"'{base}' and '{first_base}' name the same action. Pick one and use it every time."})
+            yield None
+    yield None
+
+
+def lint(text, filename="<stdin>"):
+    findings = []
+    words_total = 0
+    lines = text.splitlines()
+    table_cells = _markdown_table_cells(lines)
+    # first occurrence of each synonym-group member: (group_idx, base) -> (line, col, match)
+    seen_synonyms = {}
+    # consecutive prose lines form one block, so wrapped sentences count once
+    block = []
+    for segment in _prose_lines(lines, table_cells):
+        if segment is None:
+            findings.extend(_long_sentence_findings(block, filename))
+            block.clear()
+            continue
+        lineno, source_column, line, skip = segment
+        words_total += len(line.split())
+        _check_words(line, filename, lineno, source_column, findings, seen_synonyms)
+        if line[skip:].strip():
+            block.append((lineno, source_column + skip, line[skip:]))
+    _check_synonyms(seen_synonyms, filename, findings)
     findings.extend(_dangling_conjunction_findings(text, filename))
     findings.sort(key=lambda f: (f["line"], f["col"]))
     return findings, words_total
@@ -415,15 +433,7 @@ def report(findings, words_total, as_json, hard_count, baseline):
     print("Hedges/modality (may, might, could) are never flagged: confidence is content.")
 
 
-def selftest():
-    bad = ("The panel is removed; spin up the job. "
-           "Perform an analysis of the seamless log. "
-           "We have received the report.")
-    findings, _ = lint(bad)
-    rules = {f["rule"] for f in findings}
-    for expected in ("semicolon", "phrasal-verb", "nominalization",
-                     "marketing-adjective", "passive-voice", "present-perfect"):
-        assert expected in rules, expected
+def _test_verb_forms():
     # hedges must never be flagged, including modal + perfect infinitive
     findings, _ = lint("The request may have failed. It could be a timeout. "
                        "The disk might have filled.")
@@ -445,6 +455,18 @@ def selftest():
     assert any(f["rule"] == "passive-voice" for f in findings), findings
     findings, _ = lint("The task is gone.")
     assert not any(f["rule"] == "passive-voice" for f in findings), findings
+
+
+def selftest():
+    bad = ("The panel is removed; spin up the job. "
+           "Perform an analysis of the seamless log. "
+           "We have received the report.")
+    findings, _ = lint(bad)
+    rules = {f["rule"] for f in findings}
+    for expected in ("semicolon", "phrasal-verb", "nominalization",
+                     "marketing-adjective", "passive-voice", "present-perfect"):
+        assert expected in rules, expected
+    _test_verb_forms()
     # code blocks skipped
     findings, _ = lint("```\nx = a; y = b\n```")
     assert findings == []

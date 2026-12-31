@@ -17,6 +17,16 @@ Key sentence: Check the real artifact before you say that you finished a task. D
 - Script the check when you can. A script gives output that a reviewer can run again.
 - Keep the output visible to the human. Commit it only for large work that needs an audit trail.
 
+## Python complexity
+
+- Before you finish, run `uvx complexipy --failed <paths>` on the Python files you added or changed.
+- Replace `<paths>` with the file paths.
+- Simplify functions that your changes put over the limit.
+- If a function was already over the limit, compare its score before and after your change.
+- Remove any increase in complexity.
+- Run the check and the relevant tests again after each fix.
+- Report any remaining increase or failed check.
+
 ## When it applies
 
 - After a task, before you say "done".
