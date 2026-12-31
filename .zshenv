@@ -18,6 +18,11 @@ fi
 # every zsh, also the non-interactive shell of an agent.
 [ -e "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh" ] && . "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh"
 
+# Terraform links providers from here instead of a full copy in every worktree.
+# It does not create the folder itself.
+export TF_PLUGIN_CACHE_DIR="$HOME/.cache/terraform/plugins"
+[ -d "$TF_PLUGIN_CACHE_DIR" ] || mkdir -p "$TF_PLUGIN_CACHE_DIR"
+
 if [ -f ~/.zshenv.local ]; then
   source ~/.zshenv.local
 fi
