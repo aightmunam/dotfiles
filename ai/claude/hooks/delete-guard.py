@@ -111,12 +111,7 @@ def project(cwd):
     return None if root == "/" or root == HOME or inside(HOME, root) else root
 
 
-def check_target(word, names, cwd, walk=False):
-    """Raise Blocked for a target that must stay. walk: find deletes matches below it, not the target."""
-    path = expand(word, names)
-    if not path or UNKNOWN.match(path):
-        return
-    known = not UNKNOWN.search(path)
+def resolve_target(path, cwd):
     path = UNKNOWN.sub("x", path).replace("\0", "$")
     contents = path.endswith(("/", "/*", "/.*"))
     base = re.sub(r"(/+\.?\*?)+$", "", path) if contents else path
@@ -129,12 +124,10 @@ def check_target(word, names, cwd, walk=False):
     base = os.path.normpath(base)
     # rm removes a link itself, so follow links only in the parent, or when the contents go.
     real = os.path.realpath(base) if contents else os.path.join(os.path.realpath(os.path.dirname(base)), os.path.basename(base))
-    if real == "/" or real == HOME or inside(HOME, real):
-        raise Blocked(f"{real} (the home folder or a parent of it)")
-    if is_temp(real) or real == "/dev/null":
-        return
-    if os.path.basename(real) == ".git" and os.path.isdir(real):
-        raise Blocked(f"{real} (the history of a repo)")
+    return real
+
+
+def check_location(real, known, cwd, walk):
     wt = os.path.realpath(f"{HOME}/wt")
     root = project(cwd) if cwd and os.path.isdir(cwd) else None
     if inside(real, wt):
@@ -150,6 +143,23 @@ def check_target(word, names, cwd, walk=False):
     raise Blocked(f"{real} (outside the project, the temp folders and ~/wt)")
 
 
+def check_target(word, names, cwd, walk=False):
+    """Raise Blocked for a target that must stay. walk: find deletes matches below it, not the target."""
+    path = expand(word, names)
+    if not path or UNKNOWN.match(path):
+        return
+    real = resolve_target(path, cwd)
+    if real is None:
+        return
+    if real == "/" or real == HOME or inside(HOME, real):
+        raise Blocked(f"{real} (the home folder or a parent of it)")
+    if is_temp(real) or real == "/dev/null":
+        return
+    if os.path.basename(real) == ".git" and os.path.isdir(real):
+        raise Blocked(f"{real} (the history of a repo)")
+    check_location(real, not UNKNOWN.search(path), cwd, walk)
+
+
 def check_git(args):
     while args and args[0].startswith("-"):
         args = args[2:] if args[0] in ("-C", "-c") else args[1:]
@@ -161,69 +171,101 @@ def check_git(args):
             raise Blocked("git clean (it removes untracked files for good). List them with 'git clean -n', then remove files by name")
 
 
+def command_words(words, names):
+    while words:
+        m = re.match(r"^(\w+)=(.*)$", words[0], re.S)
+        if m:
+            value = expand(m[2], names)
+            names.pop(m[1], None)
+            if not UNKNOWN.search(value):
+                names[m[1]] = value
+            words = words[1:]
+        elif words[0] in WRAPPERS:
+            rest = words[1:]
+            words = rest[rest.index("rm"):] if "rm" in rest else rest
+        else:
+            break
+    return words
+
+
+def next_directory(args, names, cwd):
+    to = expand(args[0], names) if args else HOME
+    if UNKNOWN.search(to) or to == "-" or (cwd is None and not os.path.isabs(to)):
+        return None
+    return os.path.normpath(os.path.join(cwd or "/", to))
+
+
+def check_rm(args, names, cwd, loops):
+    for a in args:
+        if a.startswith("-"):
+            continue
+        m = VAR.search(a)
+        values = loops.get(m[1] or m[2]) if m else None
+        for v in values if values is not None else [None]:
+            check_target(a if v is None else a.replace(m[0], v), names, cwd)
+
+
+def check_find(args, names, cwd):
+    runs_rm = any(a in ("-exec", "-execdir") and args[i + 1:i + 2] == ["rm"]
+                  for i, a in enumerate(args))
+    if "-delete" not in args and not runs_rm:
+        return
+    for a in args:
+        if a.startswith(("-", "(", "!")):
+            break
+        check_target(a.rstrip("/") + "/*", names, cwd, walk=True)
+
+
+def check_command(name, args, names, cwd, loops, depth):
+    if name in SHELLS and depth < 3:
+        script = next((i for i, a in enumerate(args) if re.match(r"-\w*c$", a)), None)
+        if script is not None and args[script + 1:]:
+            check(args[script + 1].replace("\0", "$"), cwd, dict(names), depth + 1)
+    elif name == "rm":
+        check_rm(args, names, cwd, loops)
+    elif name == "find":
+        check_find(args, names, cwd)
+    elif name == "git":
+        check_git(args)
+    elif name == "chmod" and any(re.fullmatch("0?777", a) for a in args) and any(a.startswith(("/", "~", ".")) for a in args):
+        raise Blocked("chmod 777 on a broad path")
+
+
+def check_substitutions(cmd, cwd, names, depth):
+    for m in re.finditer(rf"'[^']*'|({SUB})", cmd):
+        if m[1]:
+            check(m[1].strip("`") if m[1][0] == "`" else m[1][2:-1], cwd, dict(names), depth + 1)
+
+
+def parse_commands(cmd):
+    try:
+        return split(cmd)
+    except ValueError:
+        # A stray quote: block only an rm that plainly names the home folder or the disk.
+        if re.search(r"(^|[;&|\s])rm\s+(-\w+\s+)*(~|/|\$HOME)/?\*?(\s|$)", cmd):
+            raise Blocked("the home folder or the whole disk") from None
+        return []
+
+
 def check(cmd, cwd, names=None, depth=0):
     names = names if names is not None else {"HOME": HOME, "TMPDIR": os.environ.get("TMPDIR") or "/tmp"}
     loops = {}
     cmd = drop_heredocs(cmd)
     if depth < 3:
-        for m in re.finditer(rf"'[^']*'|({SUB})", cmd):
-            if m[1]:
-                check(m[1].strip("`") if m[1][0] == "`" else m[1][2:-1], cwd, dict(names), depth + 1)
-    try:
-        parts = split(cmd)
-    except ValueError:
-        # A stray quote: block only an rm that plainly names the home folder or the disk.
-        if re.search(r"(^|[;&|\s])rm\s+(-\w+\s+)*(~|/|\$HOME)/?\*?(\s|$)", cmd):
-            raise Blocked("the home folder or the whole disk") from None
-        return
-    for part in parts:
+        check_substitutions(cmd, cwd, names, depth)
+    for part in parse_commands(cmd):
         words = [plain(w) for w in part]
         if words[0] == "for" and "in" in words[2:3]:
             loops[words[1]] = [expand(w, names) for w in words[3:]]
             continue
-        while words:
-            m = re.match(r"^(\w+)=(.*)$", words[0], re.S)
-            if m:
-                value = expand(m[2], names)
-                names.pop(m[1], None)
-                if not UNKNOWN.search(value):
-                    names[m[1]] = value
-                words = words[1:]
-            elif words[0] in WRAPPERS:
-                rest = words[1:]
-                words = rest[rest.index("rm"):] if "rm" in rest else rest
-            else:
-                break
+        words = command_words(words, names)
         if not words:
             continue
         name, args = os.path.basename(words[0]), words[1:]
         if name in ("cd", "pushd"):
-            to = expand(args[0], names) if args else HOME
-            if UNKNOWN.search(to) or to == "-" or (cwd is None and not os.path.isabs(to)):
-                cwd = None
-            else:
-                cwd = os.path.normpath(os.path.join(cwd or "/", to))
-        elif name in SHELLS and depth < 3:
-            script = next((i for i, a in enumerate(args) if re.match(r"-\w*c$", a)), None)
-            if script is not None and args[script + 1:]:
-                check(args[script + 1].replace("\0", "$"), cwd, dict(names), depth + 1)
-        elif name == "rm":
-            for a in args:
-                if a.startswith("-"):
-                    continue
-                m = VAR.search(a)
-                values = loops.get(m[1] or m[2]) if m else None
-                for v in values if values is not None else [None]:
-                    check_target(a if v is None else a.replace(m[0], v), names, cwd)
-        elif name == "find" and ("-delete" in args or any(a in ("-exec", "-execdir") and args[i + 1:i + 2] == ["rm"] for i, a in enumerate(args))):
-            for a in args:
-                if a.startswith(("-", "(", "!")):
-                    break
-                check_target(a.rstrip("/") + "/*", names, cwd, walk=True)
-        elif name == "git":
-            check_git(args)
-        elif name == "chmod" and any(re.fullmatch("0?777", a) for a in args) and any(a.startswith(("/", "~", ".")) for a in args):
-            raise Blocked("chmod 777 on a broad path")
+            cwd = next_directory(args, names, cwd)
+        else:
+            check_command(name, args, names, cwd, loops, depth)
 
 
 def main():

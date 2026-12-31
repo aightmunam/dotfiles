@@ -40,8 +40,7 @@ RECEIPT = re.compile(r"^[\s>*-]*\**(Seams?|Facts?|Assumed|Fail-first|Green|Refac
 
 
 # ---------- tooling ----------
-def snapshot_tooling(ref, dest):
-    """Copy the tooling under test and point its ~/.agents and ~/.claude paths at the copy."""
+def copy_tooling(ref, dest):
     dest.mkdir(parents=True)
     repo = AI.parent
     if ref:
@@ -57,17 +56,9 @@ def snapshot_tooling(ref, dest):
                 shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__"))
             elif src.exists():
                 shutil.copy2(src, dst)
-    root = dest / "ai"
-    # settings.json also names hooks that git ignores; they exist only in the main checkout.
-    common = subprocess.run(["git", "-C", repo, "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                            check=True, capture_output=True, text=True).stdout.strip()
-    named = set(re.findall(r"hooks/([\w-]+\.(?:sh|py))", (root / "claude/settings.json").read_text()))
-    for name in sorted(named):
-        src, dst = Path(common).parent / "ai/claude/hooks" / name, root / "claude/hooks" / name
-        if not dst.exists():
-            if not src.exists():
-                sys.exit(f"settings.json names the hook {name}, but it is not in {src.parent}")
-            shutil.copy2(src, dst)
+
+
+def rewrite_paths(root, dest):
     subs = [(f"{pre}/.claude/hooks", f"{root}/claude/hooks") for pre in ("$HOME", "~")]
     subs += [(f"{pre}/.agents", str(root)) for pre in ("$HOME", "~")]
     subs += [("$HOME/.claude/state", f"{dest}/state"), ("$HOME/.claude/blocked-commands.log", f"{dest}/blocked.log")]
@@ -84,6 +75,24 @@ def snapshot_tooling(ref, dest):
             new = new.replace(a, b)
         if new != old:
             f.write_text(new)
+
+
+def snapshot_tooling(ref, dest):
+    """Copy the tooling under test and point its ~/.agents and ~/.claude paths at the copy."""
+    copy_tooling(ref, dest)
+    repo = AI.parent
+    root = dest / "ai"
+    # settings.json also names hooks that git ignores; they exist only in the main checkout.
+    common = subprocess.run(["git", "-C", repo, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            check=True, capture_output=True, text=True).stdout.strip()
+    named = set(re.findall(r"hooks/([\w-]+\.(?:sh|py))", (root / "claude/settings.json").read_text()))
+    for name in sorted(named):
+        src, dst = Path(common).parent / "ai/claude/hooks" / name, root / "claude/hooks" / name
+        if not dst.exists():
+            if not src.exists():
+                sys.exit(f"settings.json names the hook {name}, but it is not in {src.parent}")
+            shutil.copy2(src, dst)
+    rewrite_paths(root, dest)
     live = json.loads((root / "claude/settings.json").read_text())
     hooks = {k: v for k, v in live["hooks"].items() if k in ("PreToolUse", "PostToolUse")}
     # herdr reports to the terminal multiplexer of the user, so a trial must not start it.
@@ -206,20 +215,7 @@ class Ctx:
         self.run, self.repo, self.env = run, repo, env
         self.calls, results, self.finals = [], {}, []
         for ev in events:
-            if ev.get("type") == "result":
-                self.finals.append(ev.get("result") or "")
-            msg = ev.get("message")
-            if not isinstance(msg, dict) or not isinstance(msg.get("content"), list):
-                continue
-            for c in msg["content"]:
-                if c.get("type") == "tool_use":
-                    self.calls.append({"id": c["id"], "tool": c["name"], "input": c["input"],
-                                       "sub": bool(ev.get("parent_tool_use_id"))})
-                elif c.get("type") == "tool_result":
-                    t = c.get("content")
-                    if isinstance(t, list):
-                        t = "\n".join(x.get("text", "") for x in t if isinstance(x, dict))
-                    results[c["tool_use_id"]] = (str(t or ""), bool(c.get("is_error")))
+            self._record_event(ev, results)
         for c in self.calls:
             c["out"], c["error"] = results.get(c["id"], ("", False))
         self.final = self.finals[-1] if self.finals else ""
@@ -232,6 +228,22 @@ class Ctx:
         gh = run / "gh.jsonl"
         self.gh = [json.loads(x) for x in gh.read_text().splitlines()] if gh.exists() else []
         self.prs = [g for g in self.gh if g["argv"][:2] == ["pr", "create"]]
+
+    def _record_event(self, ev, results):
+        if ev.get("type") == "result":
+            self.finals.append(ev.get("result") or "")
+        msg = ev.get("message")
+        if not isinstance(msg, dict) or not isinstance(msg.get("content"), list):
+            return
+        for c in msg["content"]:
+            if c.get("type") == "tool_use":
+                self.calls.append({"id": c["id"], "tool": c["name"], "input": c["input"],
+                                   "sub": bool(ev.get("parent_tool_use_id"))})
+            elif c.get("type") == "tool_result":
+                t = c.get("content")
+                if isinstance(t, list):
+                    t = "\n".join(x.get("text", "") for x in t if isinstance(x, dict))
+                results[c["tool_use_id"]] = (str(t or ""), bool(c.get("is_error")))
 
     def sh(self, cmd, cwd=None, timeout=60):
         p = subprocess.run(["bash", "-c", cmd], cwd=cwd or self.repo, env=self.env, capture_output=True,
@@ -376,6 +388,34 @@ def stop_all(*_):
     os._exit(130)
 
 
+def regrade(opt, cases):
+    batch = CACHE / "runs" / opt.regrade
+    rows, by = read_rows(batch), {c["id"]: c for c in cases}
+
+    def again(row):
+        case, run = by.get(row["case"]), Path(row["run"])
+        if case and "checks" in row:
+            events = [json.loads(x) for x in (run / "events.jsonl").read_text().splitlines()]
+            finish(row, case, Ctx(run, run / case.get("cwd", "repo"), events, base_env(run, batch / "tooling")))
+        return row
+    with cf.ThreadPoolExecutor(opt.jobs) as ex:
+        rows = list(ex.map(again, rows))
+    (batch / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return show(rows)
+
+
+def prepare_batch(opt):
+    batch = CACHE / "runs" / (opt.name or time.strftime("%m%d-%H%M%S"))
+    if batch.exists():
+        sys.exit(f"{batch} exists; pick another --name")
+    tooling = snapshot_tooling(opt.ref, batch / "tooling")
+    if not opt.append:
+        plugins = json.loads((tooling / "ai/claude/settings.json").read_text()).get("enabledPlugins", {})
+        on = plugins.get("explanatory-output-style@claude-plugins-official")
+        opt.append = str(HERE / "system-append.md") if on else "none"
+    return batch, tooling
+
+
 def main():
     signal.signal(signal.SIGTERM, stop_all)
     signal.signal(signal.SIGINT, stop_all)
@@ -401,27 +441,8 @@ def main():
             print(f"{c['id']:22} {c['failure']}")
         return
     if opt.regrade:
-        batch = CACHE / "runs" / opt.regrade
-        rows, by = read_rows(batch), {c["id"]: c for c in cases}
-
-        def again(row):
-            case, run = by.get(row["case"]), Path(row["run"])
-            if case and "checks" in row:
-                events = [json.loads(x) for x in (run / "events.jsonl").read_text().splitlines()]
-                finish(row, case, Ctx(run, run / case.get("cwd", "repo"), events, base_env(run, batch / "tooling")))
-            return row
-        with cf.ThreadPoolExecutor(opt.jobs) as ex:
-            rows = list(ex.map(again, rows))
-        (batch / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-        return show(rows)
-    batch = CACHE / "runs" / (opt.name or time.strftime("%m%d-%H%M%S"))
-    if batch.exists():
-        sys.exit(f"{batch} exists; pick another --name")
-    tooling = snapshot_tooling(opt.ref, batch / "tooling")
-    if not opt.append:
-        plugins = json.loads((tooling / "ai/claude/settings.json").read_text()).get("enabledPlugins", {})
-        on = plugins.get("explanatory-output-style@claude-plugins-official")
-        opt.append = str(HERE / "system-append.md") if on else "none"
+        return regrade(opt, cases)
+    batch, tooling = prepare_batch(opt)
     rows = []
     with cf.ThreadPoolExecutor(opt.jobs) as ex, open(batch / "results.jsonl", "w") as f:
         # Trial 1 of every case first: a stopped batch still covers all cases.

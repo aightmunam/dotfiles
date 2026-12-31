@@ -32,14 +32,7 @@ def default_branch(cwd):
     return next((n for n in names if run(cwd, "git", "rev-parse", "--verify", "--quiet", n)), None)
 
 
-def report(cwd):
-    if not run(cwd, "git", "remote", "get-url", "origin"):
-        return ""
-    with ThreadPoolExecutor() as pool:
-        fetch = pool.submit(run, cwd, "git", "fetch", "--quiet", "origin", timeout=8)
-        prs = pool.submit(run, cwd, "gh", "pr", "list", "--state", "open", "--limit", str(LIMIT),
-                          "--json", "number,title,headRefName,isDraft", timeout=8)
-        fetched, prs = fetch.result() is not None, prs.result()
+def branch_status(cwd, fetched):
     lines = []
     base = default_branch(cwd)
     if base:
@@ -51,6 +44,18 @@ def report(cwd):
             lines.append(f"- `{branch}` is {ahead} commits ahead of and {behind} behind `{base}` ({when}).")
             if behind != "0":
                 lines.append(f"- The local files are not the current code. Read `{base}` for that.")
+    return lines
+
+
+def report(cwd):
+    if not run(cwd, "git", "remote", "get-url", "origin"):
+        return ""
+    with ThreadPoolExecutor() as pool:
+        fetch = pool.submit(run, cwd, "git", "fetch", "--quiet", "origin", timeout=8)
+        prs = pool.submit(run, cwd, "gh", "pr", "list", "--state", "open", "--limit", str(LIMIT),
+                          "--json", "number,title,headRefName,isDraft", timeout=8)
+        fetched, prs = fetch.result() is not None, prs.result()
+    lines = branch_status(cwd, fetched)
     try:
         found = json.loads(prs) if prs is not None else None
     except ValueError:
