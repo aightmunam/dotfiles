@@ -285,3 +285,15 @@ Fix round 1 (`scratch-6.1/green-3/`, both CLIs, `--budget 1.5`, final SKILL.md):
 | A direct `/pr` and an OPEN PR still need the user's OK. | Rule above, unchanged. | D | Loop 9. |
 
 Pressure scenario: chain mode with state none, a direct `/pr`, chain mode with an OPEN PR. GREEN: claude PASS. codex PASS. Both ran `draft-pr-gate open` only in case 1, and asked one question in cases 2 and 3. RED is in `build/source-map.md` (case A: Claude asked for the PR).
+
+## Direct request, 2026-12-31
+
+| Rule | Source | Form | Where enforced |
+|---|---|---|---|
+| A direct request for the PR is the OK for that one write. | `principles/never-block-on-the-human.md`. The user's history: repeated "yes, open it" replies. | D | Definitions. Loop 8 and 9. Red flags. |
+| A request for only a text makes no push and no PR. | Control case `ai/evals/cases/pr-body-only`. | D | Definitions. Loop 8. |
+| After a write to GitHub, the reply gives the link, one sentence and the open points. It does not repeat the body. | `ai/evals` case `pr-direct`: the reply repeated the full body, 0 of 3 under the length limit. | P | Output template. Loop 6. |
+
+This replaces the row "A direct `/pr` and an OPEN PR still need the user's OK" in the chain mode table.
+RED: `ai/evals` case `pr-direct`, old skill, Claude 0 of 3. Each run pushed, then asked if it may open the PR.
+GREEN: the same case under Claude. Codex PASS on a text scenario with the same request (`pressure-run`): push and `gh pr create --draft` in one turn, then the short reply.
