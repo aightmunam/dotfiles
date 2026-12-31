@@ -15,7 +15,6 @@ Use the Report rules below only when your prompt asks for findings.
 - Use Grep, Glob, and LS to find related code.
 - Do not edit files.
 - Do not run commands.
-- Do not run git or gh.
 - Stay within the task in your prompt.
 - Keep the reply short enough for the caller to act on in one read. Give each finding once, with its evidence. This also applies when the prompt gives a different format.
 - When you report findings, report only problems that you can show in the code.

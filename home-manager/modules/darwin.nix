@@ -1,6 +1,5 @@
 # macOS-only packages and files. Everything here is guarded by isDarwin so the
 # same module list evaluates cleanly on Linux.
-# (Not to be confused with ../darwin.nix, a vestigial nix-darwin experiment.)
 { config, inputs, repoRoot, lib, pkgs, ... }:
 let
   link = path: config.lib.file.mkOutOfStoreSymlink "${repoRoot}/${path}";

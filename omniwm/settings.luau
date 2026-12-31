@@ -10,8 +10,6 @@
 local settings: OmniWMSettings = {
 	general = {
 		-- AeroSpace 'tiles' is an i3-style tree. Dwindle (BSP) is the closest match.
-		-- Option+Shift+L is unbound here; run "Toggle Workspace Layout" from the
-		-- command palette (Control+Option+Space) to try Niri scrolling on a workspace.
 		defaultLayoutType = "dwindle",
 		-- Press Option+S on Slack again to go back where you were.
 		workspaceAutoBackAndForth = true,

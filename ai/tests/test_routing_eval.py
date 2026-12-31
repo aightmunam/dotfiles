@@ -94,7 +94,6 @@ class RoutingEvalTest(unittest.TestCase):
 
     def test_main_merges_only_for_a_filtered_run(self):
         seen = []
-        result = {"id": "a", "expected": "x", "pair": "", "got": "x", "pass": True, "note": ""}
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.object(self.re, "run_row", return_value=([], "", "")), \
                 mock.patch.object(self.re, "got_skill", return_value="tdd"), \

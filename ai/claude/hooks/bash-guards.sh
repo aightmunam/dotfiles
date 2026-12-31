@@ -20,7 +20,6 @@ INPUT=$(cat)
 shopt -s nocasematch
 ws='([[:space:]]|\\[nrtf])'
 start='(\\[nrtbf]|[^[:alnum:]_])'
-end='([^[:alnum:]_]|$)'
 salesforce="$start(sf|sfdx)$ws"
 git_add="git$ws+add"
 authoring="commit|gh$ws+(pr|api)"

@@ -17,14 +17,11 @@ set nocompatible
 filetype plugin indent on
 colorscheme silverwind
 hi CursorColumn cterm=NONE ctermbg=darkred ctermfg=white guibg=darkred guifg=white
-filetype plugin on
-filetype indent on
 syntax on
 
 set autoindent
 set autoread
 set background=dark
-set backspace=indent,eol,start
 set bs=2
 set cmdheight=1
 set modeline
@@ -58,12 +55,10 @@ set noerrorbells
 set nofoldenable
 set noshowmode
 set noswapfile
-set novisualbell
 set nowritebackup
 set nrformats-=octal
 set pastetoggle=<F2>
 set ruler
-set scrolloff=1
 set sessionoptions-=options
 set shiftwidth=2
 set showcmd
@@ -76,18 +71,15 @@ set smarttab
 set softtabstop=2
 set splitbelow
 set splitright
-set t_vb=
 set tabpagemax=50
 set tabstop=2
 set title
 set titleold=""
-set tm=500
 set timeoutlen=0
 set ttimeoutlen=0
 set ttyfast
 set undolevels=1000
 set virtualedit=block
-set visualbell
 set visualbell t_vb=
 set whichwrap+=<,>,h,l
 set wildchar=<TAB>
@@ -106,7 +98,6 @@ autocmd BufReadPost * if line("'\"") > 1 && line("'\"") <= line("$") | exe "norm
 
 autocmd BufWritePre * :%s/\s\+$//e
 
-" Enable rainbow
 autocmd VimEnter * RainbowParenthesesToggle
 autocmd Syntax * RainbowParenthesesLoadRound
 autocmd Syntax * RainbowParenthesesLoadSquare
