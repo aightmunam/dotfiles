@@ -31,7 +31,7 @@
 - After a fix round or a merge, also run each failed browser test by name.
 - Leave the other tests for the full suite.
 - Put `~/.agents/bin/heavy-run` before the full suite, before one or more whole files of browser tests, and before a picture run. Do not use it for a named test, a type check, or lint.
-- `heavy-run` waits for one of two slots. All repos share the slots. The wait counts toward the time limit of your tool. Exit 125 is an error of `heavy-run` itself. Report it.
+- `heavy-run` waits for one of three slots. All repos share the slots. The wait counts toward the time limit of your tool. Exit 125 is an error of `heavy-run` itself. Report it.
 - Do not poll a command with `sleep`.
 - **Claude Code, dispatched agent:** run the command in the foreground with `timeout: 600000`. A background command stops when you give your final reply. If the command cannot finish in 10 minutes, write it under Concerns. `build` runs it.
 - **Claude Code, `build` in the main session:** for more than 10 minutes, set `run_in_background: true` and `timeout: 7200000`. Do other work or end your turn. The completion notice starts you again.

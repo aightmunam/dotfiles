@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""heavy-run: let at most two heavy commands of one user run at the same time.
+"""heavy-run: let at most three heavy commands of one user run at the same time.
 
 Usage:
   heavy-run <command> [args...]
 
-The slots are shared by all repos and sessions. They are two lock files in
-~/.local/state/heavy-run, or in HEAVY_RUN_DIR. A third call waits for a free slot.
+The slots are shared by all repos and sessions. They are three lock files in
+~/.local/state/heavy-run, or in HEAVY_RUN_DIR. A fourth call waits for a free slot.
 The command gets HEAVY_RUN_SLOT. A call that has it in its environment is nested
 and runs the command at once.
 
@@ -29,7 +29,7 @@ import sys
 import time
 from pathlib import Path
 
-SLOTS = 2
+SLOTS = 3
 
 
 def handle(number: int, handler) -> None:

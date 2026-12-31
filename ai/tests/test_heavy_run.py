@@ -1,4 +1,4 @@
-"""heavy-run lets at most two heavy commands of one user run at the same time."""
+"""heavy-run lets at most three heavy commands of one user run at the same time."""
 
 import os
 import select
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "ai" / "bin" / "heavy-run"
 TIMEOUT = 10
 HOLD = ("sh", "-c", "echo ready; read line")
-WAITING = "heavy-run: waiting for one of 2 slots\n"
+WAITING = "heavy-run: waiting for one of 3 slots\n"
 
 
 def exit_9_on(name):
@@ -76,20 +76,21 @@ class HeavyRun(unittest.TestCase):
         self.assertEqual(result.returncode, 7)
         self.assertEqual(result.stdout, "a b\n")
 
-    def test_third_run_waits(self):
+    def test_fourth_run_waits(self):
         first = self.hold()
         self.hold()
+        self.hold()
 
-        third = self.start("true")
+        fourth = self.start("true")
 
-        self.assertEqual(self.line(third.stderr), WAITING)
-        self.assertIsNone(third.poll())
+        self.assertEqual(self.line(fourth.stderr), WAITING)
+        self.assertIsNone(fourth.poll())
         self.release(first)
-        self.assertEqual(third.wait(timeout=TIMEOUT), 0)
-        self.assertEqual(third.stdout.read(), "")
-        self.assertEqual(third.stderr.read(), "")
+        self.assertEqual(fourth.wait(timeout=TIMEOUT), 0)
+        self.assertEqual(fourth.stdout.read(), "")
+        self.assertEqual(fourth.stderr.read(), "")
 
-    def test_repos_share_two_slots(self):
+    def test_repos_share_three_slots(self):
         del self.env["HEAVY_RUN_DIR"]
         self.env["HOME"] = str(self.tmp)
         one, two = self.tmp / "one", self.tmp / "two"
@@ -97,16 +98,18 @@ class HeavyRun(unittest.TestCase):
         two.mkdir()
         first = self.hold(cwd=one)
         self.hold(cwd=two)
+        self.hold(cwd=one)
 
-        third = self.start("true", cwd=one)
+        fourth = self.start("true", cwd=one)
 
-        self.assertEqual(self.line(third.stderr), WAITING)
+        self.assertEqual(self.line(fourth.stderr), WAITING)
         slots = self.tmp / ".local" / "state" / "heavy-run"
-        self.assertEqual(sorted(path.name for path in slots.iterdir()), ["1", "2"])
+        self.assertEqual(sorted(path.name for path in slots.iterdir()), ["1", "2", "3"])
         self.release(first)
-        self.assertEqual(third.wait(timeout=TIMEOUT), 0)
+        self.assertEqual(fourth.wait(timeout=TIMEOUT), 0)
 
     def test_killed_holder_frees_its_slot(self):
+        self.hold()
         self.hold()
         killed = self.hold()
 
@@ -117,12 +120,14 @@ class HeavyRun(unittest.TestCase):
 
     def test_leftover_child_does_not_hold_the_slot(self):
         self.hold()
+        self.hold()
         parent = self.start("sh", "-c", "sleep 30 >/dev/null 2>&1 &")
         self.assertEqual(parent.wait(timeout=TIMEOUT), 0)
 
         self.assert_runs_at_once()
 
     def test_nested_call_runs_at_once(self):
+        self.hold()
         self.hold()
         self.hold()
         self.env["HEAVY_RUN_SLOT"] = "1"
@@ -187,15 +192,16 @@ runpy.run_path(sys.argv[0], run_name="__main__")
     def test_interrupt_while_waiting_is_quiet(self):
         self.hold()
         self.hold()
-        third = self.start("echo", "ran",
+        self.hold()
+        fourth = self.start("echo", "ran",
                            preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
-        self.assertEqual(self.line(third.stderr), WAITING)
+        self.assertEqual(self.line(fourth.stderr), WAITING)
 
-        os.killpg(third.pid, signal.SIGINT)
+        os.killpg(fourth.pid, signal.SIGINT)
 
-        self.assertEqual(third.wait(timeout=TIMEOUT), -signal.SIGINT)
-        self.assertEqual(third.stderr.read(), "")
-        self.assertEqual(third.stdout.read(), "")
+        self.assertEqual(fourth.wait(timeout=TIMEOUT), -signal.SIGINT)
+        self.assertEqual(fourth.stderr.read(), "")
+        self.assertEqual(fourth.stdout.read(), "")
 
     def test_unusable_folder_is_125(self):
         folder = self.tmp / "file"
