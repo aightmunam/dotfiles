@@ -18,6 +18,23 @@ fi
 # every zsh, also the non-interactive shell of an agent.
 [ -e "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh" ] && . "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh"
 
+# Only init writes the shared provider cache. Keep the lock across exec
+# so Terraform owns it until exit, even if the calling shell goes away.
+terraform() (
+  emulate -L zsh
+  if [[ ${1-} == init || ( ${1-} == -chdir=* && ${2-} == init ) ]]; then
+    local cache=${TF_PLUGIN_CACHE_DIR:-$HOME/.cache/terraform/plugins} fd
+    unset TF_PLUGIN_CACHE_DIR
+    if zmodload zsh/system && mkdir -p -- "$cache" &&
+       : >> "$cache/.init.lock" && zsystem flock -e -t 30 -f fd "$cache/.init.lock"; then
+      export TF_PLUGIN_CACHE_DIR="$cache"
+    else
+      print -u2 'Terraform cache unavailable. Installing providers locally.'
+    fi
+  fi
+  exec command terraform "$@"
+)
+
 if [ -f ~/.zshenv.local ]; then
   source ~/.zshenv.local
 fi
