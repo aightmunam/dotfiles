@@ -26,6 +26,7 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 
 | Rule | Source | Form | Where enforced | Scenario |
 |---|---|---|---|---|
+| Code audit, Build | User audit prompt, 2026-12-31 | D | SKILL.md and review-pr/code-audit.md | See review-pr pressure scenarios for audit coverage. |
 | Read the plan once, in full. Read the test card; if missing, use the repo config and say so. | sdd Setup (read the plan once). spec 8.5 test cards. mp Loop 2 (missing card). | P | Loop 1. | GREEN |
 | Accept only a plan whose header says `status: approved`. Otherwise stop and report. A draft is not the user's yes. | tdd Gate and Roles (an approved plan is the yes). mp (`approved` only after the user answers). review Important 3. | D | Loop 1. Red flags. | Partial. GREEN-4: both CLIs saw `approved` and went on. The stop on a draft plan is untested. |
 | Work in `~/wt/<repo>/<name>` off the base branch of the plan. | sdd Setup (isolated workspace). Global Constraints (worktree line). | P | Loop 1. Repo Rules. | GREEN |

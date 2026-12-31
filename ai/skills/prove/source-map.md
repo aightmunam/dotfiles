@@ -31,6 +31,7 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 
 | Rule | Source | Form | Where enforced | Scenario |
 |---|---|---|---|---|
+| Code audit, Full audit | User audit prompt, 2026-12-31 | D | SKILL.md and review-pr/code-audit.md | See review-pr pressure scenarios for audit coverage. |
 | The change is `git diff <base_sha>`, with `base_sha` the merge-base of the plan `base` and HEAD. It holds the committed phases and the uncommitted edits. Record `base_sha`, `head_sha`, and `diff_hash`. | spec 10. fr1 C1 (build commits each phase). brief. sw Phase A step 4 (record SHAs). | P | Definitions. Loop 1. T frontmatter. Reply template. | RED: neither doc had a diff hash or the frontmatter keys. GREEN-2: both used the merge-base `5e853ae` and `diff_hash` 413eb95e (committed phase plus edit), not the working-tree hash c3700d22. |
 | `git add -N` each new file, so that the diff and the adversary patch hold it. In the adversary worktree, `git add -N .` after the apply. | spec 10 (worktree with the diff applied). fr1 I1. | P | Loop 1. R Set up. | Untested. The scenarios add no file. The reviewer reproduced the worktree hash mismatch and the `add -N .` fix by hand. |
 | Read the plan, the task, the diff, and the test card. A missing card: take the commands from the repo config and say so. | spec 8.4 (consumes the plan, the diff, the test card). mp Loop 2. | P | Loop 1. | GREEN |
