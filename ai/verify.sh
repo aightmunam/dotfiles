@@ -25,3 +25,11 @@ for t in claude gemini codex; do
     echo "  $t: not installed"
   fi
 done
+
+echo "== memory hooks =="
+check_rc=0
+rig mem install --check || check_rc=$?
+status_rc=0
+rig mem status || status_rc=$?
+if (( check_rc != 0 )); then exit "$check_rc"; fi
+exit "$status_rc"

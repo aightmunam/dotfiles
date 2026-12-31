@@ -17,7 +17,7 @@ description: Use when the user asks a quick question whose answer is in past not
 ## The Loop
 
 1. **Split.** Write each part of the question. Mark each part as behavior, process, or history. One question can have parts of each type.
-2. **Notes first.** Run `~/.agents/bin/mem search <words>`. Open each note that fits. A note is a lead. Check its claim in steps 3 to 5.
+2. **Notes first.** Run `rig mem search <words>`. Open each note that fits. A note is a lead. Check its claim in steps 3 to 5.
 3. **Behavior: read the code.** If the question does not name the repo, search the repo map first with `rg -i '<word>|<word>'`. The map gives candidates. Check each candidate in the code. If the line has a clone path, read `origin/main` or `origin/master` there with `git grep` and `git show`. If it has no clone path, read the repo with `gh api`. If the map has no candidate, search all clones in `~/Developer`. Then run `gh search code --owner <org> <words>`. Read the line that decides the answer, and get its commit date.
 4. **Process: read the page.** Look in the page map. Then search Confluence with `~/.agents/bin/atl pages <words>`. Open the page with `~/.agents/bin/atl page <id>`, because a search snippet is not a source. Get its link and its last edit date. Use a mapped page before other pages. Then use the page with the newest edit.
 5. **History: read the ticket or the PR.** Find the ticket with `~/.agents/bin/atl issues <words>`. Read it with `~/.agents/bin/atl issue <key>`. Read a PR with `gh pr view`. Quote the reason that the author wrote.
