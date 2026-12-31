@@ -53,8 +53,8 @@ def worktrees(repo):
 def working_folders():
     found = run("lsof", "-w", "-d", "cwd", "-Fn")
     folders = [Path(line[1:]) for line in found.stdout.splitlines() if line.startswith("n/")]
-    if not folders:
-        raise RuntimeError("lsof lists no working folder, so a worktree in use is not visible")
+    if found.returncode or not folders:
+        raise RuntimeError("lsof could not list working folders reliably")
     return folders
 
 
@@ -72,7 +72,7 @@ def pull_requests(repo, branch):
 def kept_ignored(path, allowed):
     lines = git(path, "status", "--porcelain", "-z", "--ignored").split("\0")
     names = [line[3:].rstrip("/") for line in lines if line.startswith("!! ")]
-    return [name for name in names if Path(name).name not in allowed and not (path / name).is_symlink()]
+    return [name for name in names if Path(name).name not in allowed or (path / name).is_symlink()]
 
 
 def reason_to_keep(repo, tree, folders, idle_days, allowed):
@@ -85,7 +85,11 @@ def reason_to_keep(repo, tree, folders, idle_days, allowed):
         return "in use"
     if time.time() - last_use(path) < idle_days * 24 * 3600:
         return f"used in the last {idle_days:g} days"
-    if git(path, "status", "--porcelain"):
+    # Git status can hide edits under assume-unchanged or skip-worktree.
+    entries = git(path, "ls-files", "-v", "-z").split("\0")
+    if any(entry and (entry[0].islower() or entry[0] == "S") for entry in entries):
+        return "hidden index entries"
+    if git(path, "status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=none"):
         return "uncommitted or untracked files"
     branch = tree.get("branch", "").removeprefix("refs/heads/")
     prs = pull_requests(repo, branch) if branch else []

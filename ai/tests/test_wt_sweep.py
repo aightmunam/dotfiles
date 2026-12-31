@@ -111,6 +111,20 @@ class WtSweep(unittest.TestCase):
         (path / "notes.md").write_text("x", encoding="utf-8")
         self.assert_kept(path, "uncommitted or untracked files")
 
+    def test_hidden_index_changes_keep_the_worktree(self):
+        for flag in ("--assume-unchanged", "--skip-worktree"):
+            with self.subTest(flag=flag):
+                path = self.worktree(flag[2:])
+                self.git("update-index", flag, ".gitignore", cwd=path)
+                (path / ".gitignore").write_text("local-only", encoding="utf-8")
+                self.age(path, FOUR_DAYS)
+                self.assert_kept(path, "hidden index entries")
+
+    def test_an_ignored_symlink_keeps_the_worktree(self):
+        path = self.worktree("links")
+        (path / "node_modules").symlink_to("../private")
+        self.assert_kept(path, "ignored files: node_modules")
+
     def test_an_open_pr_keeps_the_worktree(self):
         path = self.worktree("open")
         self.assert_kept(path, "open PR", prs=[{"state": "OPEN", "headRefOid": "0" * 40}])
