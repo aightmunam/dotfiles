@@ -26,6 +26,7 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 
 | Rule | Source | Form | Where enforced | Scenario |
 |---|---|---|---|---|
+| Code audit, Plan | User audit prompt, 2026-12-31 | D | SKILL.md and review-pr/code-audit.md | See review-pr pressure scenarios for audit coverage. |
 | Use the shared performance assessment for work growth, resource occupancy, data access, materialization, scheduling, and capacity. Assign its decisions and checks to phases. | performance-assessment. User request for broad performance reasoning rather than a narrow connection rule. | P | `review-checks.md` Performance row. | performance/source-map.md Broad assessment scenario and routing evals. Full make-plan execution after this routing change is not pressure-tested. |
 | Keep spec coverage separate from repo standards. Quote requirements and map each to a phase and observable check. Cut extra work without a requirement or concrete risk. | cr (Spec axis and Why two axes). lenses (Intent). planning-request. | O | `review-checks.md`. T Spec coverage and self-review. | Review concerns pressure scenario below. |
 | Find applicable repo standards, including CONTRIBUTING.md, CODING_STANDARDS.md, and scoped instructions. Cite rules. Apply them across changed languages. Repo standards override design heuristics. Skip tool-enforced style. | cr (standards discovery, repo override, judgment calls). planning-request. | P | `review-checks.md` Review decisions. T Review decisions. | Review concerns pressure scenario below. |

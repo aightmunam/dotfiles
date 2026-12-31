@@ -27,6 +27,7 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 
 | Rule | Source | Form | Where enforced | Scenario |
 |---|---|---|---|---|
+| Code audit, Full audit | User audit prompt, 2026-12-31 | D | SKILL.md and review-pr/code-audit.md | See review-pr pressure scenarios for audit coverage. |
 | Use the shared performance assessment in the Performance lens. Give its absolute skill path to the lens agent. Keep review findings and evidence rules. | performance-assessment. User request for broad performance reasoning in planning and review. | P | L Performance lens. | performance/source-map.md Broad assessment scenario and routing evals. Full review orchestration after this change is not pressure-tested. |
 | Arguments: URL, number, or `user:branch`. With no argument, write the forms and stop. | rp Initial Response. | P | Loop intro. | Untested. The scenario gives a number. |
 | 7 steps with the old numbers and names. `report_progress` at each step, total 7. | rp Process Steps. eye review_play (total=7, step names). | P | Loop. | Untested. No run had a `report_progress` tool. |
@@ -104,6 +105,16 @@ The installed skill was visible during the baseline.
 GREEN used the edited skill in a planning scenario.
 Codex used the pull request ref and checked the worktree against `headRefOid`.
 Claude reached its usage limit in both runs.
+
+### Code audit
+
+RED: Codex covered only the wrapper and test files.
+It counted causes without independent defense or unique line counts.
+
+GREEN attempt: Codex added full coverage, defense and unique counts.
+The first run missed principle reads.
+Codex passed after an explicit request for principle reads.
+The Claude usage limit blocked both runs.
 
 **Standards discovery round** (2026-11-09). Run only the Quality lens on a fixture with local and shared rules. The fixture has README identifier rules, linked architecture rules, an external shared logging rule, and Ruff F401 configuration.
 RED-S1 used the old skill under both CLIs. Claude skipped the shared rule: "CONTRIBUTING.md points to ../shared/rules.md, which is outside the fixture. I did not read it". It missed the direct logging violation. Codex read the shared rule and found the violation. Both excluded F401 and accepted simple handler logic under the local architecture rule.
