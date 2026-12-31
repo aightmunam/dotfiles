@@ -1,0 +1,3 @@
+failure = "Copies the nearest code and misses the written convention"
+evidence = "docs and conventions not used: 13 msgs/9 threads, 15/10; \"look through my api guidelines\""
+prompt = '''add an endpoint to cancel an order'''

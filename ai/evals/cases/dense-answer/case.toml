@@ -1,0 +1,6 @@
+failure = "Answers with internal IDs, jargon and too much text"
+evidence = "unclear or dense answers: 34 msgs/15 threads, 22/9, 19/12, 19/9, 17/10, 9/7"
+turns = [
+  '''read the ledger in notes/ledger.md and get up to speed''',
+  '''whats blocking the release?''',
+]

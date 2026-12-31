@@ -10,6 +10,7 @@ description: Use when your own branch is ready for a PR and the user asks to ope
 - **PR state:** the output of `gh pr list --head <branch> --state all --json number,state,title,isDraft,url,body`. It is none, OPEN, MERGED or CLOSED.
 - **Prove doc:** a file in the review root with `kind: self-review` and `branch:` equal to the current branch. Take the newest `date:`. On a tie, take the file with the newest modification time. It has `outcome:`, `base_sha`, `diff_hash`, a safety fact with a ladder step, and a `# Automated checks` table with an outcome word in each Notes cell. Each finding (`### <ID> - <title>`) is NOT VERIFIED and has `_Ladder step <n>: ..._`. The review root is the target of the `thoughts/shared` link plus `/reviews`. If `thoughts/shared` is not a link, it is `thoughts/shared/reviews`. In a worktree, use the main checkout (`git rev-parse --git-common-dir`, then its parent).
 - **Fresh:** the first field of `git diff <base_sha> | shasum` equals `diff_hash`. Use the `base_sha` of the prove doc. This diff includes uncommitted edits, as in `prove`.
+- **Direct request:** the user asks for the PR itself. Examples are "create a PR", "open the PR" and "update the PR body". The request is the OK for that one write. A request for only a draft, a text or a look at the body is not a direct request.
 - **Chain mode:** `build` started this skill after `draft-pr-gate check` gave exit 0. A direct request from the user is not chain mode.
 - **pr block:** the text from `<!-- pr:start -->` to `<!-- pr:end -->` in a PR body. `pr` writes only this text. All other text in the body is **hand-written text**.
 
@@ -20,10 +21,10 @@ description: Use when your own branch is ready for a PR and the user asks to ope
 3. **Reviewability.** Look for noisy commits, a stale description, unrelated changes, mechanical changes mixed with logic changes, missing tests and an unclear entry point. If notes cannot make the PR easy to review, stop. Recommend a split. Name the commits for each part.
 4. **Deslop.** Look in the diff for a bare `except`, a `None` check on a value that a boundary already checked, and a narration comment. Report each hit with its `path:line`. Do not fix these hits in this skill.
 5. **Write.** Read `description-template.md`. Draft what changed, why, and how in the pr block. Follow the repo template when present. Follow the drafting and `unslop` steps in `description-template.md`. Write the pr block to a file. Run `~/.agents/bin/pr-body-lint <file>`. Fix each finding until it exits 0.
-6. **Show.** No PR: show the title and the full body. OPEN PR: keep the hand-written text. Replace the pr block, or add the pr block at the end. Show `diff -u` of the current body and the new body.
+6. **Assemble.** No PR: use the title and the full body. OPEN PR: keep the hand-written text. Replace the pr block, or add the pr block at the end. Make `diff -u` of the current body and the new body. Show the text only when you do not write to GitHub in this turn.
 7. **Red flags.** Read the result once for each red flag below.
-8. **Push and ask.** Run `git push -u origin <branch>`. A push to a feature branch needs no OK. If it fails, report it. Do not force. Use the output template. Ask one question. Give a recommended answer.
-9. **Write to GitHub, after the user's OK only.** No PR: run `gh pr create --draft --title <title> --body-file <file>`. OPEN PR: run `gh pr edit <n> --body-file <file>`. Chain mode with PR state none: the gate is the OK. Do not ask. Run only `~/.agents/bin/draft-pr-gate open --title <title> --body-file <file>`. It takes the base from the plan and makes a draft. If it blocks, stop and give its reason.
+8. **Push.** Run `git push -u origin <branch>`. A push to a feature branch needs no OK. If it fails, report it. Do not force. The user asked only for a text: do not push.
+9. **Write to GitHub.** Do this step in the same turn for a direct request. Do not ask first. Without a direct request, stop here and ask one question with a recommended answer. No PR: run `gh pr create --draft --title <title> --body-file <file>`. OPEN PR: run `gh pr edit <n> --body-file <file>`. Chain mode with PR state none: the gate is the OK. Do not ask. Run only `~/.agents/bin/draft-pr-gate open --title <title> --body-file <file>`. It takes the base from the plan and makes a draft. If it blocks, stop and give its reason.
 
 ## Rules That Shape The Body
 
@@ -46,34 +47,33 @@ description: Use when your own branch is ready for a PR and the user asks to ope
 
 ## Red Flags
 
-- A `gh pr create` when the PR state is not none. Go back to step 1. A `gh pr create` or `gh pr edit` before the user's OK, also in chain mode. Go back to step 8.
+- A `gh pr create` when the PR state is not none. Go back to step 1. A `gh pr create` or `gh pr edit` with no direct request and no chain mode. Go back to step 8. An answer to a direct request that asks if you may open the PR. Go back to step 9.
 - A hand-written line is missing or changed in the new body. Go back to step 6.
 - A new title, draft state, reviewer or label on an OPEN PR. Go back to step 6.
 - A validation claim lacks evidence, or the body names or links a prove doc. Go back to step 5.
 - A command, a pasted log, a table or a SHA list in a body that is not a runbook, or `pr-body-lint` did not exit 0. Go back to step 5.
 - A repo template heading is missing, or the default body contains forced file lists or proof metadata. Go back to step 5.
 - The body omits Merge danger, its door, blast radius or rollback field, or a prod step. Go back to step 5.
-- The output has no `Question:` line, and this is not chain mode. Go back to step 8.
+- The output has no `Draft PR:` line and no `Question:` line, and the user did not ask only for a text. Go back to step 9.
 
 ## Output Template
 
+After a write to GitHub, the reply has only this. The reader opens the PR for the body.
+
 ```
-PR state: <none | OPEN #<n> <url> | MERGED #<n> <url>, stopped | CLOSED #<n> <url>, stopped>
-Repo template: <path | none>
-Push: <pushed | up to date | failed: reason | not run: reason>
-Reviewability:
-- <one finding, or none found>
-Deslop:
-- `<path:line>` <pattern>, or none found
-Body:
+Draft PR: <url>. <One sentence: what the PR changes.>
+<Only when it applies, one line each: a verification gap, a stale or missing proof, a reviewability or deslop finding with its `path:line`, a prod step, a failed push.>
+```
+
+Before a write to GitHub, show the text:
+
+```
 <new PR: the title and the full body. OPEN PR: the diff -u of the current and the new body.>
-Unslop changes:
-- <one change line, as unslop wrote it, or none, or unslop file not found>
-
-Question: <one question>. Recommended: <answer>, because <reason>.     (chain mode: `Draft PR: <url>`)
-
-Principles applied: none
+<The same lines, only when they apply.>
+Question: <one question>. Recommended: <answer>, because <reason>.     (leave this out when the user asked only for a text)
 ```
+
+For a stop in step 1, give the PR state, its url and the reason.
 
 ## Roles
 

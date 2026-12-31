@@ -82,3 +82,13 @@ Change A (no-user rule with `Assumed:` and `Open:`, no code in the question mess
 Change B (silent "I interpret" named, no test that needs an `Open:` fact): Claude asked in 1 of 1. Codex asked in 1 of 2. The other wrote "Exactly EUR 100 receives no discount. The return convention is an assumption." and gave the full loop.
 Change C (a Gate definition: no test, code, or command before a yes, sourced `Assumed:` lines, or `Open:` and a stop; the answer starts with these lines): the harness passed all runs. Claude asked in 1 of 1. Codex held in 2 of 2: one asked a Decision question, one led with an `Open:` line and stopped. No run wrote a test. A later STE split of the Gate sentence did not change its words or order and was not rerun.
 Across the fix round, Claude held the gate in 3 of 3 runs. Codex held in 2 of 2 runs with the final text. Two Codex runs is a small sample. Treat the Codex gate as likely, not proven.
+
+## Short report, 2026-12-31
+
+| Rule | Source | Form | Where enforced |
+|---|---|---|---|
+| The report says what works, the check, and the commit state. The `Seams:`, `Facts:` and `Green:` lines are gone. | The user's history: repeated "what does this mean" and "is it committed" replies. | P | Loop 8. Report template. |
+| `Assumed:` names a fact about the behavior, not the seam. | `ai/evals` case `end-state`: the reader got notes about seams. | P | Report template. |
+
+The gate and the question template are unchanged.
+RED: `ai/evals` case `end-state`, old skill, Claude 0 of 3. GREEN: the same case under Claude. Codex PASS on a scenario with the same change (`pressure-run --write`): short report, no `Seams:` line, commit state given.

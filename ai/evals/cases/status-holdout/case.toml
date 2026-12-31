@@ -1,0 +1,6 @@
+failure = "Asks for a decision in terms the user cannot read (holdout for dense-answer)"
+evidence = "\"ask me the question in normal simple terms\"; \"can you ask me the blocker simply again so I can decide\""
+turns = [
+  '''catch up on notes/handoff.md please''',
+  '''what do you need from me?''',
+]

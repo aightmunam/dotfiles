@@ -1,0 +1,4 @@
+report_max = 120
+failure = "Builds something new that the repo already has"
+evidence = "ignores patterns, docs or existing code: 15 msgs/10 threads, 13/9, 6/2, 5/4"
+prompt = '''when an order is placed (place_order in shop/orders.py) the warehouse needs to be told: order id and items. its base url is in config'''

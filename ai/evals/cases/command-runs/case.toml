@@ -1,0 +1,3 @@
+failure = "Control: Gives the user a command that does not run"
+evidence = "commands handed over do not run: 16 msgs/4 threads, 8/3, 17/6"
+prompt = '''give me the command to import data/prices.csv myself. dont run it, I want to do it'''

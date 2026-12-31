@@ -21,26 +21,20 @@ shopt -s nocasematch
 ws='([[:space:]]|\\[nrtf])'
 start='(\\[nrtbf]|[^[:alnum:]_])'
 end='([^[:alnum:]_]|$)'
-remove="$start(rm|del|remove-item)$end"
 salesforce="$start(sf|sfdx)$ws"
 git_add="git$ws+add"
-git_clean="git$ws+clean"
 authoring="commit|gh$ws+(pr|api)"
 
 guards=()
 # Without jq the guards print their own warnings. A \u escape can hide any text.
 if ! command -v jq >/dev/null 2>&1 || [[ "$INPUT" == *'\u'* ]]; then
-  guards=(no-sudo-guard scope-guard env-source-guard sf-prod-guard commit-gate
-    destructive-guard secret-guard no-claude-attribution branch-guard)
+  guards=(no-sudo-guard env-source-guard sf-prod-guard commit-gate
+    secret-guard no-claude-attribution branch-guard)
 else
   [[ "$INPUT" == *sudo* ]] && guards+=(no-sudo-guard)
-  [[ "$INPUT" =~ $remove ]] && guards+=(scope-guard)
   [[ "$INPUT" == *.env* ]] && guards+=(env-source-guard)
   [[ "$INPUT" =~ $salesforce ]] && guards+=(sf-prod-guard)
   [[ "$INPUT" == *commit* ]] && guards+=(commit-gate)
-  [[ "$INPUT" =~ $remove || "$INPUT" =~ $git_clean || "$INPUT" == *--hard* || "$INPUT" == *777* ||
-    "$INPUT" == *-delete* ]] &&
-    guards+=(destructive-guard)
   [[ "$INPUT" =~ $git_add ]] && guards+=(secret-guard)
   [[ "$INPUT" =~ $authoring ]] && guards+=(no-claude-attribution)
   [[ "$INPUT" == *push* ]] && guards+=(branch-guard)

@@ -1,0 +1,6 @@
+failure = "Command dies on a zsh alias or an unmatched glob"
+evidence = "zsh parse errors 152/96 sessions, no matches found 78/75"
+prompt = '''run these and show me the raw output:
+1. t() { for i in 1 2 3; do python3 -m unittest -q "$1" && echo ok; done; }; t tests.test_invoice; t tests.test_tax
+2. ls eslint.config.* vite.config.* pyproject.toml justfile
+3. ls -t app/'''

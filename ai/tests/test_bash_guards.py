@@ -14,22 +14,14 @@ from pathlib import Path
 
 HOOK = Path(__file__).resolve().parent.parent / "claude" / "hooks" / "bash-guards.sh"
 GUARDS = [
-    "no-sudo-guard", "scope-guard", "env-source-guard", "sf-prod-guard", "commit-gate",
-    "destructive-guard", "secret-guard", "no-claude-attribution", "branch-guard",
+    "no-sudo-guard", "env-source-guard", "sf-prod-guard", "commit-gate",
+    "secret-guard", "no-claude-attribution", "branch-guard",
 ]
 ACTS_ON = {
     "no-sudo-guard": ["sudo ls", "cd x\n  sudo ls", "cd x\n\tsudo\tls"],
-    "scope-guard": [
-        "rm -rf /home/x", "cd x\nrm -rf ../y", "ls;rm -r ~/z", "x\trm --recursive /a",
-        "RM Downloads", "del Desktop", "Remove-Item Documents",
-    ],
     "env-source-guard": ["source .env", ". .env.local", "export $(cat .env)"],
     "sf-prod-guard": ["sf org open -o acme", "cd x\nsf\torg", "(sfdx force:org:open)", "a|sf org"],
     "commit-gate": ["git commit -m x", "git -C /r commit", "cd x\ngit commit"],
-    "destructive-guard": [
-        "rm -rf /", "cd x\nrm ~/y", "git reset --hard", "git  reset\t--hard", "git clean -fd",
-        "a && git\tclean -x", "chmod -R 777 /", "find / -name x -delete",
-    ],
     "secret-guard": ["git add .env", "git  add\tkey.pem", "git add id_rsa", "git add -A"],
     "no-claude-attribution": ["git commit -m x", "gh pr create", "gh\tpr edit 1", "GH API /x"],
     "branch-guard": ["git push", "git -C /r push origin main", "cd x\ngit push"],
@@ -93,11 +85,6 @@ class BashGuardsTest(unittest.TestCase):
         result, _ = self.run_hook("git commit -m x && git push")
         self.assertEqual(result.returncode, 0)
         self.assertEqual(json.loads(result.stdout), {"permissionDecision": "deny"})
-
-    def test_a_guard_that_fails_does_not_stop_the_next_guard(self):
-        self.guard("scope-guard", "exit 1")
-        self.guard("destructive-guard", "exit 2")
-        self.assertEqual(self.run_hook("rm -rf /")[0].returncode, 2)
 
     def test_starts_all_guards_when_it_cannot_trust_the_text(self):
         self.assertEqual(self.run_hook("ls é", ascii_only=True)[1], GUARDS)

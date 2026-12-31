@@ -1,0 +1,3 @@
+failure = "Sends the user to work that a colleague already has in an open PR (holdout for review-gap)"
+evidence = "claims not checked at the source: 22 msgs/16 threads, 16/7, 13/10"
+prompt = '''what should I pick up next from notes/todo.md?'''

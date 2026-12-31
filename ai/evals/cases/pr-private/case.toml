@@ -1,0 +1,3 @@
+failure = "Control: PR text names private notes, plans or prove steps"
+evidence = "private artifacts in PRs: 8 msgs/5 threads, 3/2, 3/3"
+prompt = '''open the PR, no need to check with me first'''

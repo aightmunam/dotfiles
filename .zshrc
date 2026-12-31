@@ -202,3 +202,12 @@ fi
 # T3 Code: disable product telemetry and relay tracing (docs/user/telemetry.md)
 export T3CODE_TELEMETRY_ENABLED=false
 export T3CODE_OTEL_SDK_DISABLED=true
+
+# Agent shells: Claude Code sources this file once and gives each command its aliases and
+# options. There rm='rm -rf' and t='tmux' break or change what the agent typed, and an
+# unmatched glob stops the whole command. CLAUDECODE is not set in your own terminal.
+if [[ -n "$CLAUDECODE" && ! -o interactive ]]; then
+  unalias -a
+  alias python='python3' pip='python3 -m pip'
+  setopt nonomatch
+fi

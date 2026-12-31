@@ -23,7 +23,7 @@ description: Use when you make one change test first and no plan exists. Use whe
 5. **Green.** Write the least code that makes the test pass. Run the test, then the other touched tests.
 6. **Repeat.** Do steps 4 and 5 for the next case. One test per cycle. Leave the refactor to review. With no review step, put each refactor idea on a `Refactor:` line in the report.
 7. **Commit.** Commit only a passing tree. The receipt goes in the plan slice when a plan exists. Otherwise it goes in the report. Never commit a red tree.
-8. **Report.** Use the report template.
+8. **Report.** Use the report template. Write each line in plain words, and leave out a line that has no content. Add no text about edge cases that the change did not touch.
 
 ## Rules That Shape Tests
 
@@ -69,12 +69,11 @@ Principles applied: <name> -> <choice it changed>
 ## Report Template
 
 ```
-Seams: <each confirmed seam>
-Facts: <each fact> (source: <user, ticket, spec, or path:line>)
-Assumed: <seam or fact> (source: <file:line or spec section>)     (no-user runs only)
-Open: <question>     (one line per seam or fact with no source)
-Fail-first: <test id> expected <x> got <y>     (one line per cycle)
-Green: <command> -> <result>
+<one or two sentences: what works now, and where (path:line)>
+Checked: <command> -> <result>. <test id> failed first (expected <x>, got <y>).     (one line for each cycle)
+State: <committed or not, pushed or not>
+Assumed: <fact about the behavior> (source: <file:line or spec section>)     (only a fact that the user did not give. Not the seam. Leave the line out when there is none)
+Open: <question>     (one line for each seam or fact with no source)
 Refactor: <idea>     (only when no review step follows)
 Principles applied: <name> -> <choice it changed>
 ```
