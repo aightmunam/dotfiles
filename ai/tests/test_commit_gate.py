@@ -195,6 +195,10 @@ class CommitGateJustTest(CommitGateTest):
         self._commit_exit("just lint", "ok")
         self.assertEqual(self._commit_exit("just test", "ok"), 0)
 
+    def test_redirect_before_recipe_stamps_test(self):
+        self._commit_exit("just lint", "ok")
+        self.assertEqual(self._commit_exit("just 2>&1 test", "ok"), 0)
+
     def test_just_test_piped_does_not_stamp(self):
         self._commit_exit("just lint", "ok")
         self.assertEqual(self._commit_exit("just test | tail -5", "ok"), 2)

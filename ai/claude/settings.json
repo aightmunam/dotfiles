@@ -135,40 +135,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash $HOME/.claude/hooks/no-sudo-guard.sh"
-          },
-          {
-            "type": "command",
             "command": "python3 $HOME/.claude/hooks/delete-guard.py"
           },
           {
             "type": "command",
-            "command": "bash $HOME/.claude/hooks/env-source-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "bash $HOME/.claude/hooks/sf-prod-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/commit-gate.sh"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/branch-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/secret-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/no-claude-attribution.sh"
+            "command": "$HOME/.claude/hooks/bash-guards.sh"
           }
         ]
       }

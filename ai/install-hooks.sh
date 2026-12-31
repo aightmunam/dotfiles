@@ -13,6 +13,8 @@
 # keeping this non-interactive and leaving our versioned settings.json authoritative.
 #
 # Idempotent. Run standalone or via `make install`. Bump the *_REF pins to update.
+# claude/hooks/bash-guards.sh starts these guards only on trigger text. After a
+# bump, check that its triggers still cover all that each guard blocks.
 set -uo pipefail
 
 ok()   { echo "   ✓ $1"; }
