@@ -17,7 +17,11 @@ description: Use when the user asks you to review a colleague's PR or someone el
 
 ## The Loop
 
-If a `report_progress` tool exists, call it at the start of each step: `step` is the step number, `total` is 7, `label` is the step name. Never wait for input. With no argument, write the three argument forms and stop.
+If a `report_progress` tool exists, call it at the start of each step: `step` is the step number, `total` is 7, `label` is the step name. Never wait for input. On a follow-up, use the PR number from the previous review. With no argument and no previous review, write the three argument forms and stop.
+
+On a follow-up, check each conditional lens in `lenses.md` against the current PR diff and criteria.
+Run each newly applicable lens as in step 4 before you give a verdict.
+Update the lens table with the results.
 
 1. **PR info.** Run `gh pr view <number> --json number,title,body,headRefName,headRefOid,author,files,additions,deletions,commits`. Find a ticket key in the title, the branch name, and the body. If a ticket system is reachable, read the ticket. Do not write to it. Save the criteria from the ticket and the body to a file next to the diff. If you find no criteria, write `no criteria` in that file.
 2. **Environment.** Make a worktree under `~/wt/<repo>/review/<name>` with `git worktree add`. Replace `/` with `+` in the name. Review that worktree, not your current directory. Write one line with the branch, the repo, and the worktree path.
