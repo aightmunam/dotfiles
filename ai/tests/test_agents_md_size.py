@@ -5,6 +5,9 @@ Each byte costs context in every session. Put task-specific judgment in
 the skill or the principle file that needs it, not in AGENTS.md.
 The budget is the size after the 2026-12-19 cut plus about 5%.
 Raise it only with a reason in the commit message.
+2026-12-31: raised from 13200 for the reply limits and `## Check the source`.
+In Claude Code the output style and the repo-state hook did more for these than the
+text did (ai/evals). The text stays for Codex and Gemini, which have neither.
 """
 
 import unittest
@@ -12,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 AGENTS_MD = ROOT / "ai" / "AGENTS.md"
-BUDGET = 13200
+BUDGET = 14300
 
 
 def size_error(path, budget):

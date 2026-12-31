@@ -7,6 +7,8 @@ Repo: `git -C ~/.agents/bin rev-parse --show-toplevel` (`~/dotfiles` by default)
 `python3 -m unittest ai.tests.<module> -v`
 Modules: `test_skills_lint`, `test_plan_lint`, `test_commit_gate`, `test_rewrite_refs`.
 
+After a CLI update, run the memory probe in the rig checkout with `uv run python tools/mem_probe.py --cli <cli> --case recall`. This makes a model call.
+
 ## Full suite
 
 `python3 -m unittest discover -s ai/tests -t . -v`

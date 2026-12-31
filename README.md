@@ -34,11 +34,14 @@ Most config files are links, so an edit in this repo applies at once.
 | Skills | `ai/skills/` | `bash ai/generate.sh` |
 | MCP servers | `ai/mcp/servers.json` | `bash ai/generate.sh` |
 | Instructions for all AI tools | `ai/AGENTS.md` | nothing |
-| Claude Code settings on this machine | `~/.claude/settings.json` (a copy, not a link) | nothing |
+| Claude Code settings on this machine | `~/.claude/settings.json` (a copy, not a link) | `rig mem install` adds the memory hooks |
 | herdr version | the tag in `home-manager/flake.nix` | `nix flake update herdr` in `home-manager/`, then `make build` |
 | Upstream Claude hooks | `CCH_REF` or `CCS_REF` in `ai/install-hooks.sh` | `bash ai/install-hooks.sh` |
 
 To test the AI tooling, run `uvx pytest -q ai/tests`.
+Run `bash ai/generate.sh` to refresh the Git hooks. The commit hook uses
+Complexipy to block new or worsened scores above 15 in staged Python changes.
+Run `uvx pre-commit run complexipy` to check staged changes by hand.
 
 ## Keep private things out
 

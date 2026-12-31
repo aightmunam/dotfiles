@@ -4,29 +4,24 @@ echo "Setting up..."
 
 CWD="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Installs a file or directory from a source path to a destination path within the user's home directory.
-# This function first removes any existing item at the destination and ensures its parent directories exist.
-#
-# Arguments:
-#   $1 (source_path):       The path to the source file or directory, relative to the current working directory ($CWD).
-#   $2 (dest_path):         The desired destination path, relative to the user's home directory ($HOME).
-#   $3 (copy_mode_flag):    Optional. If '1', performs a full recursive copy (`cp -Ra`).
-#                           Otherwise (default), creates a symbolic link (`ln -s`).
+# Pass 1 as the third argument to copy instead of linking.
 install() {
-  echo "Insalling: $@"
-
-  rm -rf "$HOME/$2"
-  mkdir -p "$(dirname "$HOME/$2")"
+  local dest="$HOME/$2"
+  [[ -e "$CWD/$1" ]] || return 1
+  mkdir -p "$(dirname "$dest")" || return 1
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    if [[ -e "$dest.backup" || -L "$dest.backup" ]]; then
+      echo "Keeping $dest because $dest.backup already exists." >&2
+      return 1
+    fi
+    mv "$dest" "$dest.backup" || return 1
+  fi
 
   if ! [[ "$3" -eq 1 ]]; then
     ln -s "$CWD/$1" "$HOME/$2"
   else
     cp -Ra "$CWD/$1" "$HOME/$2"
   fi
-}
-
-uninstall() {
-  rm -rf "$HOME/$1"
 }
 
 # clone_if_empty <target_dir> <repo_url>
@@ -61,11 +56,10 @@ declare -a files=(
   .editorconfig
   .gitconfig
   .zshrc
-  .dircolors
 )
 
 for file in "${files[@]}"; do
-  if [[ -f $file ]]; then
+  if [[ -f "$CWD/$file" ]]; then
     install "$file" "$file"
   fi
 done
@@ -73,11 +67,6 @@ done
 ###############################################################################
 # vim, nvim, tmux
 ###############################################################################
-
-uninstall ".config/nvim"
-uninstall ".vim"
-uninstall ".vimrc"
-uninstall ".tmux.conf"
 
 install "nvim" ".config/nvim" 1
 install "vim" ".vim" 1
@@ -88,7 +77,6 @@ install "tmux/.tmux.conf" ".tmux.conf" 1
 # wezterm
 ###############################################################################
 
-uninstall ".config/wezterm"
 install "wezterm" ".config/wezterm" 1
 
 ###############################################################################
@@ -108,10 +96,6 @@ cd ${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/autojump-setup && python3 inst
 # zinit
 ###############################################################################
 
-rm -rf "$HOME/.zinit"
-mkdir "$HOME/.zinit"
-git clone --depth=1 https://github.com/zdharma-continuum/zinit.git "$HOME/.zinit/bin"
+clone_if_empty "$HOME/.zinit/bin" "https://github.com/zdharma-continuum/zinit.git"
 
-echo -e "Installation done for the following ${#files[*]} dotfiles: ${files[*]}"
-
-source $HOME/.zshrc
+echo "Restart Zsh to load the configuration."

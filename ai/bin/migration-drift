@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 ID_RE = re.compile(r"[A-Za-z0-9_]+")
-LOG_PREFIXES = ("INFO", "WARNING")
+LOG_LEVELS = ("INFO", "WARNING")
 
 
 def parse_alembic_heads(text):
@@ -28,7 +28,7 @@ def parse_alembic_heads(text):
     revs = set()
     for line in text.splitlines():
         words = line.split()
-        if not words or words[0].startswith(LOG_PREFIXES):
+        if not words or (words[0] in LOG_LEVELS and "(head)" not in words):
             continue
         if ID_RE.fullmatch(words[0]):
             revs.add(words[0])

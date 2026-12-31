@@ -23,9 +23,7 @@ return {
     local normalize_list = function(t)
       local normalized = {}
       for _, v in pairs(t) do
-        if v ~= nil then
-          table.insert(normalized, v)
-        end
+        table.insert(normalized, v)
       end
       return normalized
     end

@@ -8,3 +8,10 @@ repos:
       - id: check-json
       - id: trailing-whitespace
       - id: mixed-line-ending
+  - repo: https://github.com/rohaquinlop/complexipy-pre-commit
+    rev: v9.0.0
+    hooks:
+      - id: complexipy
+        types_or: [python, pyi]
+        # pre-commit supplies staged file contents, including extensionless Python scripts.
+        args: [--diff, HEAD, --failed, --no-ignore, --max-complexity-allowed=15]

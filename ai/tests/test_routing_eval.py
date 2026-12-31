@@ -94,7 +94,6 @@ class RoutingEvalTest(unittest.TestCase):
 
     def test_main_merges_only_for_a_filtered_run(self):
         seen = []
-        result = {"id": "a", "expected": "x", "pair": "", "got": "x", "pass": True, "note": ""}
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.object(self.re, "run_row", return_value=([], "", "")), \
                 mock.patch.object(self.re, "got_skill", return_value="tdd"), \
@@ -287,6 +286,21 @@ class RoutingEvalTest(unittest.TestCase):
     def test_codex_error_event_does_not_end_the_turn(self):
         self.assertFalse(self.re.turn_ended({"type": "error"}, "codex"))
         self.assertTrue(self.re.turn_ended({"type": "turn.failed"}, "codex"))
+
+    def test_routing_eval_turns_memory_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / "claude"
+            exe.write_text(
+                '#!/bin/sh\n'
+                'echo "$RIG_MEM_OFF" > "$0.result.txt"\n'
+                """echo '{"type":"result","subtype":"success"}'\n"""
+            )
+            exe.chmod(0o755)
+            args = mock.Mock(live=False, budget=0.3)
+            with mock.patch.dict(os.environ, {"PATH": tmp}):
+                os.environ.pop("RIG_MEM_OFF", None)
+                self.re.run_row("claude", self.rows[0], args)
+            self.assertEqual((Path(tmp) / "claude.result.txt").read_text().strip(), "1")
 
     def test_run_row_stops_and_kills_children(self):
         fake = textwrap.dedent("""\

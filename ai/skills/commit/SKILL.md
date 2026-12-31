@@ -5,14 +5,15 @@ description: Use when the user asks you to commit the changes of this session as
 
 # Commit Changes
 
-You are tasked with creating git commits for the changes made during this session.
+Commit the changes from this session.
 
 ## Process:
 
 1. **Think about what changed:**
-   - Review the conversation history and understand what was accomplished
+   - Review the conversation for the scope of the changes.
    - Run `git status` to see current changes
-   - Run `git diff` to understand the modifications
+   - Read `git diff` and `git diff --cached` before staging.
+   - Preserve unrelated staged edits. Stop if you cannot isolate the requested changes.
    - Consider whether changes should be one commit or multiple logical commits
 
 2. **Plan your commit(s):**
@@ -20,7 +21,7 @@ You are tasked with creating git commits for the changes made during this sessio
    - Draft clear, descriptive commit messages
    - Description should be in brief focused bullet points
    - Use imperative mood in commit messages
-   - Focus on why the changes were made, not just what
+   - Explain why you made each change.
 
 3. **State your plan:**
    - List the files you plan to add for each commit
@@ -29,7 +30,8 @@ You are tasked with creating git commits for the changes made during this sessio
 
 4. **Execute:**
    - Use `git add` with specific files (never use `-A` or `.`)
-   - Create commits with your planned messages
+   - Check the complete staged diff against the plan before each commit.
+   - Commit only the planned changes. Use `git commit --only -- <paths>` only for files with no unrelated edits.
    - Show the result with `git log --oneline -n [number]`
 
 ## Attribution

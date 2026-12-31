@@ -317,7 +317,6 @@ class DraftPrGate(unittest.TestCase):
         self.assertEqual(self.run_gate().returncode, 0)
 
     def test_proof_heading_in_command_output_is_ignored(self):
-        self.prove()
         doc = self.root / "2026-12-22-self-x.md"
         doc.write_text(doc.read_text(encoding="utf-8").replace(
             "\n# Proof", "\n```\n# Proof\nnone\n```\n\n# Proof", 1), encoding="utf-8")

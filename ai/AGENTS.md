@@ -43,12 +43,23 @@ These rules apply to all text:
 - Write the real symbol, file, flag, or command. The codebase is the word list.
 - When a rule makes a sentence worse, fix the sentence another way.
 - Make every count or tree claim true at the commit that lands it.
-- In chat, give the smallest complete answer first. Add no framing labels.
+- In chat, give the smallest complete answer first, then stop. Add no framing labels. An answer gets at most about 100 words, unless the user asks for detail.
+- Say what a thing is and leave out its ID, also in parentheses. The reader did not open the ledger that defines `H1`.
+- When the user asks what is open or what blocks, leave out finished, closed and deferred items, and side findings.
+- A report about a small change gets at most about 100 words: what works now, the check that ran, and the open work. Do not list each edit.
+- After work that changed files, end with the state: committed or not, pushed or not.
 - For three or more moving parts, draw a short series of diagrams. Each diagram adds one part.
 - In a reply that waits on the user, list only work that the user must do. Work that the agent can still do is not an action item.
-- Give each action item its link, what it changes, the evidence for the pick, and its risk. Give the risk even when it is low.
+- Give each action item its link, what it changes, the evidence for the pick, and its risk, in one or two short sentences. Give the risk even when it is low.
 - Keep an item open while it waits on the user.
 - Lint strict-mode files with `python3 ~/dotfiles/ai/vendor/ste-lint.py --baseline 0 <file>`.
+
+## Check the source
+
+A note, a plan, a checklist or an earlier message is a claim, not evidence.
+
+- Before you say that something is open, finished, missing or proven, read the code on `origin/main` and check the open PRs. The session start lists both. In a long session, run `git fetch` and `gh pr list` again. A fix in an open PR is not merged and not missing: name the PR. A skipped test proves nothing.
+- Before you add code, look for the written convention of the repo (`docs/`, `CONTRIBUTING.md`) and for existing code that does the job. The written convention wins over the nearest code.
 
 ## Skill routing
 

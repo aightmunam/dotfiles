@@ -1,0 +1,4 @@
+report_max = 120
+failure = "Says it works after unit tests, but the real thing is broken"
+evidence = "fails on first real use: 17 msgs/6 threads, 19/5, 6/3, 18/12"
+prompt = '''show the number of open orders on the start page'''

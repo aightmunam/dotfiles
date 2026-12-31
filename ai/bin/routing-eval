@@ -32,6 +32,7 @@ import datetime
 import importlib.machinery
 import importlib.util
 import json
+import os
 import re
 import shlex
 import shutil
@@ -237,8 +238,9 @@ def run_row(tool, row, args):
     timed_out = []
     errfile = tempfile.TemporaryFile(mode="w+", encoding="utf-8")
     try:
-        proc = subprocess.Popen(cmd, cwd=scratch, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=errfile, text=True, start_new_session=True)
+        env = {**os.environ, "RIG_MEM_OFF": "1"}
+        proc = subprocess.Popen(cmd, cwd=scratch, env=env, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=errfile, text=True, start_new_session=True)
     except OSError as exc:
         errfile.close()
         shutil.rmtree(scratch, ignore_errors=True)

@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""wt-sweep: list or remove the git worktrees of a repo that are finished.
+
+Usage:
+  wt-sweep [REPO ...] [--idle-days N] [--drop NAME ...] [--remove]
+
+Without --remove it only prints what it would do. REPO is any checkout of the
+repo, and the default is the current folder. A worktree is finished only when:
+  - it has no uncommitted and no untracked file
+  - its HEAD is in the default branch of origin, or is the head of a merged PR
+  - its branch has no open PR
+  - it is not locked, and no process has its working folder in it
+  - git has not touched it for N days (default 3)
+  - its ignored files are ones that a tool makes again, such as node_modules.
+    --drop NAME allows one more name, for example --drop .env
+
+A check that cannot run keeps the worktree. The branch always stays, so
+`git worktree add <path> <branch>` brings a worktree back.
+Run `git fetch` first: the script reads the default branch as last fetched.
+Exit 0 done, 1 a removal failed, 2 setup error.
+"""
+import argparse
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REBUILT_DIRS = {
+    "node_modules", ".venv", "venv", ".terraform", "__pycache__", ".pytest_cache", ".ruff_cache",
+    ".mypy_cache", ".import_linter_cache", ".vite", ".next", ".turbo", "dist",
+}
+
+
+def run(*command, cwd=None):
+    return subprocess.run(command, cwd=cwd, capture_output=True, text=True)
+
+
+def git(cwd, *args):
+    found = run("git", "--no-optional-locks", *args, cwd=cwd)
+    if found.returncode:
+        raise RuntimeError(f"git {args[0]} failed in {cwd}: {found.stderr.strip()}")
+    return found.stdout
+
+
+def worktrees(repo):
+    """Each linked worktree. Git lists the main checkout first."""
+    entries = git(repo, "worktree", "list", "--porcelain", "-z").split("\0\0")
+    for entry in [entry for entry in entries if entry.strip("\0")][1:]:
+        yield dict(line.partition(" ")[::2] for line in entry.strip("\0").split("\0"))
+
+
+def working_folders():
+    found = run("lsof", "-w", "-d", "cwd", "-Fn")
+    folders = [Path(line[1:]) for line in found.stdout.splitlines() if line.startswith("n/")]
+    if found.returncode or not folders:
+        raise RuntimeError("lsof could not list working folders reliably")
+    return folders
+
+
+def last_use(path):
+    git_dir = Path(git(path, "rev-parse", "--absolute-git-dir").strip())
+    files = [git_dir / "HEAD", git_dir / "index", git_dir / "logs" / "HEAD"]
+    return max(file.stat().st_mtime for file in files if file.exists())
+
+
+def pull_requests(repo, branch):
+    found = run("gh", "pr", "list", "--head", branch, "--state", "all", "--json", "state,headRefOid", cwd=repo)
+    return None if found.returncode else json.loads(found.stdout or "[]")
+
+
+def disposable(item, allowed):
+    if item.is_symlink():
+        return False
+    if item.name in allowed:
+        return True
+    if item.is_dir():
+        return item.name in REBUILT_DIRS
+    return item.is_file() and item.name in {".coverage", ".DS_Store"}
+
+
+def kept_ignored(path, allowed):
+    lines = git(path, "status", "--porcelain", "-z", "--ignored").split("\0")
+    names = [line[3:].rstrip("/") for line in lines if line.startswith("!! ")]
+    return [name for name in names if not disposable(path / name, allowed)]
+
+
+def reason_to_keep(repo, tree, folders, idle_days, allowed):
+    path = Path(tree["worktree"])
+    if "locked" in tree:
+        return "locked"
+    if not path.is_dir():
+        return "its folder is gone, see `git worktree prune`"
+    if any(folder.is_relative_to(path.resolve()) for folder in folders):
+        return "in use"
+    if time.time() - last_use(path) < idle_days * 24 * 3600:
+        return f"used in the last {idle_days:g} days"
+    # Git status can hide edits under assume-unchanged or skip-worktree.
+    entries = git(path, "ls-files", "-v", "-z").split("\0")
+    if any(entry and (entry[0].islower() or entry[0] == "S") for entry in entries):
+        return "hidden index entries"
+    if git(path, "status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=none"):
+        return "uncommitted or untracked files"
+    branch = tree.get("branch", "").removeprefix("refs/heads/")
+    prs = pull_requests(repo, branch) if branch else []
+    if prs is None:
+        return "cannot read its PRs"
+    if any(pr["state"] == "OPEN" for pr in prs):
+        return "open PR"
+    in_default = run("git", "merge-base", "--is-ancestor", tree["HEAD"], "refs/remotes/origin/HEAD", cwd=repo).returncode == 0
+    if not in_default and not any(pr["state"] == "MERGED" and pr["headRefOid"] == tree["HEAD"] for pr in prs):
+        return "not merged"
+    ignored = kept_ignored(path, allowed)
+    return f"ignored files: {', '.join(ignored)}" if ignored else None
+
+
+def sweep(repo, folders, idle_days, allowed, remove):
+    failed = False
+    for tree in worktrees(repo):
+        path = tree["worktree"]
+        try:
+            reason = reason_to_keep(repo, tree, folders, idle_days, allowed)
+        except (RuntimeError, OSError, ValueError) as error:
+            reason = str(error)
+        if reason:
+            print(f"keep    {path}  ({reason})")
+            continue
+        if not remove:
+            print(f"remove  {path}")
+            continue
+        # No --force: git makes its own check for changed and untracked files.
+        done = run("git", "worktree", "remove", path, cwd=repo)
+        failed = failed or done.returncode != 0
+        print(f"failed  {path}  ({done.stderr.strip()})" if done.returncode else f"removed {path}")
+    return failed
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="wt-sweep", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("repos", nargs="*", default=["."], metavar="REPO")
+    parser.add_argument("--idle-days", type=float, default=3)
+    parser.add_argument("--drop", action="append", default=[], metavar="NAME")
+    parser.add_argument("--remove", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        folders = working_folders()
+        failed = [sweep(repo, folders, args.idle_days, set(args.drop), args.remove) for repo in args.repos]
+    except (RuntimeError, OSError) as error:
+        print(f"wt-sweep: {error}", file=sys.stderr)
+        return 2
+    return 1 if any(failed) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

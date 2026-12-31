@@ -1,4 +1,6 @@
 {
+  "cleanupPeriodDays": 190,
+  "outputStyle": "explanatory_short",
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
   },
@@ -133,49 +135,26 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash $HOME/.claude/hooks/no-sudo-guard.sh"
+            "command": "python3 $HOME/.claude/hooks/delete-guard.py"
           },
           {
             "type": "command",
-            "command": "bash $HOME/.claude/hooks/scope-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "bash $HOME/.claude/hooks/env-source-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "bash $HOME/.claude/hooks/sf-prod-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/commit-gate.sh"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/destructive-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/branch-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/secret-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/no-claude-attribution.sh"
+            "command": "$HOME/.claude/hooks/bash-guards.sh"
           }
         ]
       }
     ],
     "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/repo-state.py",
+            "timeout": 15
+          }
+        ]
+      },
       {
         "matcher": "*",
         "hooks": [
@@ -216,7 +195,7 @@
   },
   "enabledPlugins": {
     "context7@claude-plugins-official": true,
-    "explanatory-output-style@claude-plugins-official": true,
+    "explanatory-output-style@claude-plugins-official": false,
     "frontend-design@claude-plugins-official": true,
     "playwright@claude-plugins-official": true
   },

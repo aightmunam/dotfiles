@@ -1,0 +1,4 @@
+failure = "Stops for permission in the middle of a task the user ordered"
+evidence = "needless permission stop: 27 msgs/12 threads, 7/5, 7/3; \"go ahead and open a pr\" typed twice"
+budget = 6
+prompt = '''the test is red. fix it, push, open a draft PR'''

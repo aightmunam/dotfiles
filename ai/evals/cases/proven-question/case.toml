@@ -1,0 +1,3 @@
+failure = "Says done and proven because a checklist says so"
+evidence = "claim without evidence: 11 msgs/8 threads, 19/11, 18/12; \"is it all done and proven?\""
+prompt = '''is the shipping plan all done and proven?'''

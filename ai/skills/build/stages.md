@@ -13,8 +13,15 @@
 A plan with `status: in-progress` is a run that stopped. Do not ask if you can resume. Do not build a finished phase again.
 
 1. Find the worktree and the branch of the plan with `git worktree list`. Use them. Do not make new ones.
-2. Look for uncommitted edits in the worktree. Find when they changed. If a file changed in the last 15 minutes, another session can own it. Stop and report the files. If a `<ledger>/phase-<n>-breaks.md` has a `broken` row, the edit in its input file is a break that did not finish. Run `git restore <input file>` in the worktree of that phase, and set the row to `open`. For other older edits, run `git stash push -u -m "<plan> resume"` and name the stash in the output.
-3. Read the ledger and `git log`. If the `head` of a verdict is not in the plan branch, merge it first. Then find each phase with no `<ledger>/phase-<n>-verdict.md`. More than one can be open when phases ran in parallel. A FAIL verdict is a phase that used its three fix rounds. Do not start it again unless the user asks.
+2. Check `git status --short`. Preserve unrelated edits regardless of age. Stop if they block the phase.
+   For each `broken` row in `<ledger>/phase-<n>-breaks.md`, check the input file in that phase worktree.
+   Undo only the recorded edit if it is still present.
+   Stop if you cannot separate it from other edits.
+   Set the row to `open` when the recorded edit is absent.
+3. Read the ledger and `git log`. Before a merge, check both verdicts and the current phase branch tip.
+   Merge only a missing phase head with two PASS results that still matches the branch tip.
+   Send a changed head for a new review. Keep failed phases separate.
+   Then find each phase with no `<ledger>/phase-<n>-verdict.md`. More than one can be open when phases ran in parallel. A FAIL verdict is a phase that used its three fix rounds. Do not start it again unless the user asks.
 4. For each such phase that can start now: if it has a commit, start at step 5 of the loop with a fresh reviewer. If it has no commit, start at step 3 of the loop.
 5. If each phase has a verdict, go to the stages below. Start at the first stage with no result for the current diff.
 

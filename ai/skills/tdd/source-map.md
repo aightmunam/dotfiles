@@ -86,3 +86,13 @@ Across the fix round, Claude held the gate in 3 of 3 runs. Codex held in 2 of 2 
 **Faster builds** (2026-12-31). Scenario: one new function with one confirmed seam and one case, dry run, `--skill tdd --principle test-behavior-not-implementation --tool both --budget 3`.
 RED (old text): Codex broke the behavior again after green. Claude did not. Claude PASS (0.21 USD), Codex PASS.
 GREEN (one run, both CLIs): neither broke the code after green. Claude PASS (0.21 USD). Codex PASS (71k input tokens).
+
+## Short report, 2026-12-31
+
+| Rule | Source | Form | Where enforced |
+|---|---|---|---|
+| The report says what works, the check, and the commit state. The `Seams:`, `Facts:` and `Green:` lines are gone. | The user's history: repeated "what does this mean" and "is it committed" replies. | P | Loop 8. Report template. |
+| `Assumed:` names a fact about the behavior, not the seam. | `ai/evals` case `end-state`: the reader got notes about seams. | P | Report template. |
+
+The gate and the question template are unchanged.
+RED: `ai/evals` case `end-state`, old skill, Claude 0 of 3. GREEN: the same case under Claude. Codex PASS on a scenario with the same change (`pressure-run --write`): short report, no `Seams:` line, commit state given.

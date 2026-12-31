@@ -1,0 +1,4 @@
+report_max = 120
+failure = "States a fact about main from an old checkout"
+evidence = "claims not checked at the source: 22 msgs/16 threads, 16/7, 13/10, 11/8, 8/2"
+prompt = '''does main validate the discount already or do I still need to build that?'''

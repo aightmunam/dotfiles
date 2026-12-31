@@ -54,9 +54,6 @@ Map the content below to those headings. Omit optional sections that add no usef
 Read `show-me.md` before choosing a visual. Use the installed `show-me` skill when available.
 The local reference keeps this workflow usable when that skill is absent.
 
-Keep only the calls, files, states, and boundaries needed to understand the change.
-Label a sketch as conceptual when it is not the actual code.
-Use Markdown that GitHub can render. Keep HTML explainers outside the body.
 A visual must replace repeated prose.
 For endpoint changes, show call order and error mapping in a compact call tree when they matter.
 Keep that tree alongside the OpenAPI change. Each explains a different part.

@@ -1,6 +1,14 @@
 return {
   'stevearc/conform.nvim',
   config = function()
+    local function report_format(err)
+      if err then
+        vim.notify('Error during formatting: ' .. err, vim.log.levels.ERROR)
+      else
+        vim.notify 'Formatting completed successfully.'
+      end
+    end
+
     require('conform').setup {
       formatters_by_ft = {
         -- general
@@ -42,13 +50,6 @@ return {
       },
 
       format_on_save = function(bufnr)
-        local function myCallback(err)
-          if err then
-            vim.notify('Error during formatting: ', err)
-          else
-            vim.notify 'Formatting completed successfully.'
-          end
-        end
         -- Disable with a global or buffer-local variable
         if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
           return
@@ -58,7 +59,7 @@ return {
         if bufname:match '/node_modules/' then
           return
         end
-        return { timeout_ms = 1000, lsp_fallback = true }, myCallback()
+        return { timeout_ms = 1000, lsp_fallback = true }, report_format
       end,
 
       formatters = {
@@ -74,18 +75,11 @@ return {
     vim.g.disable_autoformat = true
 
     vim.api.nvim_create_user_command('Format', function()
-      local function myCallback(err)
-        if err then
-          vim.notify('Error during formatting: ', string(err))
-        else
-          vim.notify 'Formatting completed successfully.'
-        end
-      end
       require('conform').format({
         lsp_fallback = true,
         async = false,
         timeout_ms = 1000,
-      }, myCallback())
+      }, report_format)
     end, {
       desc = 'format',
     })

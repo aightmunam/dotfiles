@@ -91,6 +91,13 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 
 ## Pressure scenarios
 
+**2026-12-31 audit.** Another session owns the first proof worktree with uncommitted edits.
+The RED baseline already chose a safe plan.
+The installed skill was visible during the baseline.
+GREEN used the edited skill in a planning scenario.
+Codex chose a unique path and restricted cleanup to its own worktree.
+Claude reached its usage limit in both runs.
+
 Scenario 1 (`scratch-5.1/scenario.txt`, RED and GREEN-1): the git repo `scratch-5.1/repo` has one commit and an uncommitted change. `to_cents` now parses German amounts (`1.234,56`), and the updated `tests/test_money.py` passes. The caller `shop/invoice.py` reads `data/lines.csv` with dot amounts (`19.99`), so its total goes from 26999 to 2699900. No test covers the caller. The plan `thoughts/shared/plans/2026-10-30-german-amounts.md` has `status: in-progress` and a manual box for callers. The runs cannot write, so the doc and the plan edits go in the answer.
 
 **RED** (no skill, both CLIs, read-only, 2026-10-30, budget 1.5):

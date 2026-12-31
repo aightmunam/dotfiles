@@ -21,7 +21,7 @@ cport() {
   fi
 
   local count=$(echo "$pids" | wc -l | tr -d ' ')
-  echo "$pids" | xargs kill -9 2>/dev/null
+  echo "$pids" | xargs kill -9 || return 1
   echo "Killed $count process(es) on port $port: $(echo $pids | tr '\n' ' ')"
 }
 
@@ -54,7 +54,6 @@ th() {
         --bind "change:reload:rg --files-with-matches --no-messages {q} $searchdir 2>/dev/null | sed 's|^$searchdir/||' || find $searchdir -type f -name '*.md' -not -path '*/.git/*' | sed 's|^$searchdir/||'" \
         --bind "ctrl-e:execute(nvim $searchdir/{})")
 
-  # Enter = view with glow, ctrl-e = edit in nvim
   if [[ -n "$result" ]]; then
     glow -p "$searchdir/$result"
   fi
