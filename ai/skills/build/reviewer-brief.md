@@ -40,6 +40,10 @@ Compare the diff with the phase text, line by line.
 - A `# noqa` or `# type: ignore`. Look up the rule. If the rule protects correctness, report the code under the suppression.
 - Business logic is in pure functions. Input checks are at the system boundary.
 - Give each finding `file:line`, a severity (Critical, High, Medium, Low), and one sentence for the fix.
+- Read each test. Report a test that passes when its behavior breaks. Do not run it.
+- A bug that a user can find, a wrong result, or a test that cannot fail is Medium or higher.
+- Quality is FAIL only with a finding of Medium or higher. With only Low findings, write PASS and list them.
+- Each Missing, Extra, or Wrong line makes Spec FAIL.
 
 ## Repo rules
 
@@ -58,5 +62,5 @@ Quality: <PASS or FAIL>
 Read outside the diff: <risk and file, or "none">
 ```
 
-Write "none" under a verdict with no findings.
+Write "none" under a verdict with no findings. A PASS for quality can have Low findings under it.
 ````

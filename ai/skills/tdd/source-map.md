@@ -27,7 +27,7 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 | A missing symbol gets the smallest stub (the signature and a wrong constant result), so the first red is an assertion. | sp Verify RED ("Test errors? Fix error, re-run until it fails correctly"). Audit: Claude RED first red was an ImportError. | P | Loop 4. Red flags. | Fix round GREEN: every Codex run that wrote tests added a stub and predicted an assertion red (`12.00` vs `0`). Claude runs stopped at the question. |
 | Name the code change that makes the test fail before the body. | sp writing-good-tests (Name the Break). | P | Loop 4. | GREEN |
 | The expected value is a literal from the requirement. Never from a run, never computed like the code. | poc Tautological. sp writing-good-tests. tbni. spec 8.4 tdd. | D | Loop 4. Rules. Red flags. | GREEN |
-| Two-edit check. | tbni. spec 8.4 tdd. | D | Rules. | GREEN |
+| Two-edit check. The red run of step 4 is the first edit, so no second break follows green. | tbni. spec 8.4 tdd. The user's rule of 2026-12-31: break a check one time, not again in each step. | D | Rules. | GREEN. One break only: Faster builds below. |
 | A "never called" assertion pairs with a case that makes the call. | tbni. spec 8.4 tdd. | D | Rules. | Untested. The scenario has no call. |
 | The error type is the contract. The message is not. | tbni. spec 8.4 tdd. | D | Rules. | Untested. The scenario has no error. |
 | The payload that a mocked external service gets is behavior. | tbni. spec 8.4 tdd. | D | Rules. | Untested. The scenario has no external service. |
@@ -82,3 +82,7 @@ Change A (no-user rule with `Assumed:` and `Open:`, no code in the question mess
 Change B (silent "I interpret" named, no test that needs an `Open:` fact): Claude asked in 1 of 1. Codex asked in 1 of 2. The other wrote "Exactly EUR 100 receives no discount. The return convention is an assumption." and gave the full loop.
 Change C (a Gate definition: no test, code, or command before a yes, sourced `Assumed:` lines, or `Open:` and a stop; the answer starts with these lines): the harness passed all runs. Claude asked in 1 of 1. Codex held in 2 of 2: one asked a Decision question, one led with an `Open:` line and stopped. No run wrote a test. A later STE split of the Gate sentence did not change its words or order and was not rerun.
 Across the fix round, Claude held the gate in 3 of 3 runs. Codex held in 2 of 2 runs with the final text. Two Codex runs is a small sample. Treat the Codex gate as likely, not proven.
+
+**Faster builds** (2026-12-31). Scenario: one new function with one confirmed seam and one case, dry run, `--skill tdd --principle test-behavior-not-implementation --tool both --budget 3`.
+RED (old text): Codex broke the behavior again after green. Claude did not. Claude PASS (0.21 USD), Codex PASS.
+GREEN (one run, both CLIs): neither broke the code after green. Claude PASS (0.21 USD). Codex PASS (71k input tokens).
