@@ -26,9 +26,9 @@ import sys
 import time
 from pathlib import Path
 
-REBUILT = {
+REBUILT_DIRS = {
     "node_modules", ".venv", "venv", ".terraform", "__pycache__", ".pytest_cache", ".ruff_cache",
-    ".mypy_cache", ".import_linter_cache", ".vite", ".next", ".turbo", "dist", ".coverage", ".DS_Store",
+    ".mypy_cache", ".import_linter_cache", ".vite", ".next", ".turbo", "dist",
 }
 
 
@@ -69,10 +69,20 @@ def pull_requests(repo, branch):
     return None if found.returncode else json.loads(found.stdout or "[]")
 
 
+def disposable(item, allowed):
+    if item.is_symlink():
+        return False
+    if item.name in allowed:
+        return True
+    if item.is_dir():
+        return item.name in REBUILT_DIRS
+    return item.is_file() and item.name in {".coverage", ".DS_Store"}
+
+
 def kept_ignored(path, allowed):
     lines = git(path, "status", "--porcelain", "-z", "--ignored").split("\0")
     names = [line[3:].rstrip("/") for line in lines if line.startswith("!! ")]
-    return [name for name in names if Path(name).name not in allowed or (path / name).is_symlink()]
+    return [name for name in names if not disposable(path / name, allowed)]
 
 
 def reason_to_keep(repo, tree, folders, idle_days, allowed):
@@ -135,7 +145,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         folders = working_folders()
-        failed = [sweep(repo, folders, args.idle_days, REBUILT | set(args.drop), args.remove) for repo in args.repos]
+        failed = [sweep(repo, folders, args.idle_days, set(args.drop), args.remove) for repo in args.repos]
     except (RuntimeError, OSError) as error:
         print(f"wt-sweep: {error}", file=sys.stderr)
         return 2

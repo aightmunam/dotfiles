@@ -120,6 +120,11 @@ class WtSweep(unittest.TestCase):
                 self.age(path, FOUR_DAYS)
                 self.assert_kept(path, "hidden index entries")
 
+    def test_a_regular_file_named_like_a_cache_directory_is_kept(self):
+        path = self.worktree("ordinary")
+        (path / "node_modules").write_text("handwritten", encoding="utf-8")
+        self.assert_kept(path, "ignored files: node_modules")
+
     def test_an_ignored_symlink_keeps_the_worktree(self):
         path = self.worktree("links")
         (path / "node_modules").symlink_to("../private")
