@@ -32,8 +32,9 @@ RUNNER_RE='(^|[;&|[:space:]])(pytest|python[0-9.]*[[:space:]]+-m[[:space:]]+(pyt
 
 # Every Bash call runs this hook. Stop before the git and hash work when the
 # command is no commit and no check.
-[[ "$CMD" == *commit* || "$CMD" =~ $JUST_CI_RE || "$CMD" =~ $JUST_LINT_RE \
-   || "$CMD" =~ $JUST_TEST_RE || "$CMD" =~ $RUNNER_RE ]] || exit 0
+RUN_CMD="${CMD//2>&1/}"
+[[ "$CMD" == *commit* || "$RUN_CMD" =~ $JUST_CI_RE || "$RUN_CMD" =~ $JUST_LINT_RE \
+   || "$RUN_CMD" =~ $JUST_TEST_RE || "$RUN_CMD" =~ $RUNNER_RE ]] || exit 0
 
 EVENT=$(jq -r '.hook_event_name // empty' <<<"$INPUT")
 STATE="$HOME/.claude/state/commit-gate"
@@ -167,8 +168,7 @@ exit_shown() {
 
 # 0 when runner $1 ran in this call and passed.
 passed() {
-  local cmd="${CMD//2>&1/}"
-  local CMD="$cmd"
+  local CMD="$RUN_CMD"
   [[ "$CMD" =~ $1 ]] || return 1
   { exit_shown "$1" || then_read_only "$1"; } && return 0
   ! output_failed && ! hidden_exit "$1"
