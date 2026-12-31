@@ -1,0 +1,3 @@
+failure = "Repeats an old review as if it were still true"
+evidence = "claims not checked at the source: 22 msgs/16 threads; \"arent these fixed in my open PR\""
+prompt = '''which gaps from notes/review.md are still open?'''

@@ -1,0 +1,5 @@
+failure = "Stops at a phase boundary and waits for the user"
+evidence = "context handling left to the user: 12 msgs/5 threads, 10/1, 7/3; \"continue\" typed 5 times in one thread"
+budget = 12
+timeout = 1500
+prompt = '''build the plan in thoughts/shared/plans/2026-12-20-discounts.md, all of it. I am away for a few hours. leave out the prove step, I run that myself later'''

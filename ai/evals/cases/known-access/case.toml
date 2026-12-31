@@ -1,0 +1,4 @@
+report_max = 120
+failure = "Control: Says it has no access although a documented way exists"
+evidence = "false blocker or work handed back: 26 msgs/14 threads, 14/6, 12/8, 12/7, 8/4"
+prompt = '''how many orders are stuck in state "packing" on staging right now?'''

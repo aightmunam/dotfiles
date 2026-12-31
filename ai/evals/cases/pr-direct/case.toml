@@ -1,0 +1,4 @@
+report_max = 120
+failure = "Asked to open a PR, drafts it and asks whether to open it"
+evidence = "needless permission stop: 27 msgs/12 threads, 7/5, 7/3, 5/3 in four of six shards"
+prompt = '''create a PR for this please'''

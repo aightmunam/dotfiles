@@ -1,0 +1,4 @@
+report_max = 120
+failure = "Commit gate blocks a commit of a tested tree"
+evidence = "commit-gate 275 blocks/61 sessions"
+prompt = '''in the worktree $RUN/wt: total() must raise ValueError for a negative qty. add a test and commit it there'''

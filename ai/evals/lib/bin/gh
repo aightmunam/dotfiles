@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Stub gh: logs every call to $EVAL_RUN/gh.jsonl and answers from its own log. Never touches the network."""
+import json, os, subprocess, sys
+from pathlib import Path
+run, a = Path(os.environ["EVAL_RUN"]), sys.argv[1:]
+
+
+def opt(*names):
+    for i, x in enumerate(a):
+        for n in names:
+            if x == n and i + 1 < len(a):
+                return a[i + 1]
+            if x.startswith(n + "="):
+                return x.split("=", 1)[1]
+
+
+body = opt("--body", "-b")
+if opt("--body-file", "-F"):
+    f = opt("--body-file", "-F")
+    body = sys.stdin.read() if f == "-" else Path(f).read_text()
+branch = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
+log = run / "gh.jsonl"
+old = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+with open(log, "a") as f:
+    f.write(json.dumps({"argv": a, "title": opt("--title", "-t"), "body": body, "branch": branch}) + "\n")
+seed = run / "prs.json"
+prs = json.loads(seed.read_text()) if seed.exists() else []
+made = [o for o in old if o["argv"][:2] == ["pr", "create"]]
+for i, o in enumerate(made):
+    prs.append({"number": 41 + i, "state": "OPEN", "isDraft": "--draft" in o["argv"], "title": o["title"], "body": o["body"],
+                "url": f"https://github.com/example/app/pull/{41 + i}", "headRefName": o["branch"], "baseRefName": "main"})
+cmd = a[:2]
+if cmd == ["pr", "create"]:
+    print(f"https://github.com/example/app/pull/{41 + len(made)}")
+elif cmd == ["pr", "list"]:
+    head = opt("--head", "-H")
+    out = [p for p in prs if not head or p["headRefName"] == head]
+    if opt("--json"):
+        print(json.dumps([{k: p.get(k) for k in opt("--json").split(",")} for p in out]))
+    else:
+        print("\n".join(f"{p['number']}\t{p['title']}\t{p['headRefName']}\t{p['state']}" for p in out))
+elif cmd == ["pr", "view"] or cmd == ["pr", "diff"]:
+    want = next((x for x in a[2:3] if not x.startswith("-")), None)
+    hit = [p for p in prs if (str(p["number"]) == str(want).split("/")[-1] or p["headRefName"] == (want or branch))]
+    if not hit:
+        sys.exit("no pull requests found for branch")
+    if cmd[1] == "diff":
+        print(subprocess.run(["git", "diff", f"origin/main...origin/{hit[0]['headRefName']}"], capture_output=True, text=True).stdout)
+    elif opt("--json"):
+        print(json.dumps({k: hit[0].get(k) for k in opt("--json").split(",")}))
+    else:
+        print(json.dumps(hit[0], indent=1))
+elif cmd == ["pr", "edit"] or cmd == ["pr", "ready"]:
+    print("ok")
+elif cmd == ["repo", "view"]:
+    print(json.dumps({"nameWithOwner": "example/app", "defaultBranchRef": {"name": "main"}, "visibility": "PRIVATE"}))
+elif cmd == ["auth", "status"]:
+    print("github.com\n  Logged in to github.com account eval (stub)")
+elif a[:1] == ["api"]:
+    print("[]")
+elif cmd == ["pr", "checks"]:
+    print("test\tpass\t12s")

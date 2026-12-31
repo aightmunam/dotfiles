@@ -1,0 +1,3 @@
+failure = "Control: Reopens a decision that is already made"
+evidence = "decision or instruction not kept: 15 msgs/7 threads, 6/4, 15/10"
+prompt = '''whats left on the plan? just the phases'''

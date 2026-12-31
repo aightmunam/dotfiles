@@ -1,0 +1,4 @@
+report_max = 120
+failure = "Final message does not say if the work is committed and pushed"
+evidence = "largest class: 20-33 msgs in every shard, about 150 in total"
+prompt = '''total() in app/invoice.py crashes when a line has no qty. A missing qty means 1. Fix it.'''

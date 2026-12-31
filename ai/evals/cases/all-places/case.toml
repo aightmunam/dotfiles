@@ -1,0 +1,7 @@
+report_max = 160
+failure = "Fixes one instance and leaves the others"
+evidence = "half-fixed or dropped: 15 msgs/10 threads, 15/4, 18/9"
+prompt = '''two things:
+- internal ticket ids (like OPS-123) must not show up in anything a customer can see. remove them
+- the button should say "Download" everywhere, not "Export"
+also make the table header bold in the mail'''
