@@ -17,10 +17,21 @@
 set -uo pipefail
 
 INPUT=$(cat)
-EVENT=$(jq -r '.hook_event_name // empty' <<<"$INPUT")
 CMD=$(jq -r '.tool_input.command // empty' <<<"$INPUT")
 [ -z "$CMD" ] && exit 0
 
+JUST_CI_RE='(^|[;&|[:space:]])just[[:space:]]+(check|ci)([^[:alnum:]_]|$)'
+JUST_LINT_RE='(^|[;&|[:space:]])just[[:space:]]+lint([^[:alnum:]_]|$)'
+JUST_TEST_RE='(^|[;&|[:space:]])just[[:space:]]+test([^[:alnum:]_]|$)'
+# Bare test runners that stamp `test`.
+RUNNER_RE='(^|[;&|[:space:]])(pytest|python[0-9.]*[[:space:]]+-m[[:space:]]+(pytest|unittest)|uv[[:space:]]+run[[:space:]]+pytest|tox|(npm|yarn|pnpm|bun)[[:space:]]+(run[[:space:]]+)?test|go[[:space:]]+test|cargo[[:space:]]+test)([^[:alnum:]_]|$)'
+
+# Every Bash call runs this hook. Stop before the git and hash work when the
+# command is no commit and no check.
+[[ "$CMD" == *commit* || "$CMD" =~ $JUST_CI_RE || "$CMD" =~ $JUST_LINT_RE \
+   || "$CMD" =~ $JUST_TEST_RE || "$CMD" =~ $RUNNER_RE ]] || exit 0
+
+EVENT=$(jq -r '.hook_event_name // empty' <<<"$INPUT")
 STATE="$HOME/.claude/state/commit-gate"
 
 # Resolve the directory the command runs in: hook cwd, or a leading `cd X &&`.
@@ -50,12 +61,6 @@ has_recipe() {
   local s; s=$(cd "$ROOT" && just --summary 2>/dev/null) || return 1
   grep -qxF -- "$1" <<<"${s// /$'\n'}"
 }
-
-JUST_CI_RE='(^|[;&|[:space:]])just[[:space:]]+(check|ci)([^[:alnum:]_]|$)'
-JUST_LINT_RE='(^|[;&|[:space:]])just[[:space:]]+lint([^[:alnum:]_]|$)'
-JUST_TEST_RE='(^|[;&|[:space:]])just[[:space:]]+test([^[:alnum:]_]|$)'
-# Bare test runners that stamp `test`.
-RUNNER_RE='(^|[;&|[:space:]])(pytest|python[0-9.]*[[:space:]]+-m[[:space:]]+(pytest|unittest)|uv[[:space:]]+run[[:space:]]+pytest|tox|(npm|yarn|pnpm|bun)[[:space:]]+(run[[:space:]]+)?test|go[[:space:]]+test|cargo[[:space:]]+test)([^[:alnum:]_]|$)'
 
 # 0 when the exit code of the test runner in $CMD is hidden: between the runner
 # and the next `&&` there is a `|` (without pipefail), a `;`, or a `||`.
