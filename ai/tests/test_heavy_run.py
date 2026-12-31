@@ -15,6 +15,13 @@ HOLD = ("sh", "-c", "echo ready; read line")
 WAITING = "heavy-run: waiting for one of 2 slots\n"
 
 
+def exit_9_on(name):
+    return ("import signal, sys\n"
+            f"signal.signal(signal.{name}, lambda *_: sys.exit(9))\n"
+            "print('ready', flush=True)\n"
+            "signal.pause()\n")
+
+
 def end_group(process):
     try:
         os.killpg(process.pid, signal.SIGKILL)
@@ -123,15 +130,23 @@ class HeavyRun(unittest.TestCase):
         self.assert_runs_at_once()
         self.assertEqual(self.heavy_run("sh", "-c", "yes | head -n 1").stderr, "")
 
+    def test_command_gets_its_slot_number(self):
+        self.assertEqual(self.heavy_run("sh", "-c", 'echo "$HEAVY_RUN_SLOT"').stdout, "1\n")
+
     def test_term_reaches_the_command(self):
-        program = ("import signal, sys\n"
-                   "signal.signal(signal.SIGTERM, lambda *_: sys.exit(9))\n"
-                   "print('ready', flush=True)\n"
-                   "signal.pause()\n")
-        process = self.start("python3", "-c", program)
+        process = self.start("python3", "-c", exit_9_on("SIGTERM"))
         self.assertEqual(self.line(process.stdout), "ready\n")
 
         process.send_signal(signal.SIGTERM)
+
+        self.assertEqual(process.wait(timeout=TIMEOUT), 9)
+
+    def test_interrupt_waits_for_the_command(self):
+        process = self.start("python3", "-c", exit_9_on("SIGINT"),
+                             preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+        self.assertEqual(self.line(process.stdout), "ready\n")
+
+        os.killpg(process.pid, signal.SIGINT)
 
         self.assertEqual(process.wait(timeout=TIMEOUT), 9)
 
