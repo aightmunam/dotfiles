@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""heavy-run: let at most two heavy commands of one user run at the same time.
+
+Usage:
+  heavy-run <command> [args...]
+
+The slots are shared by all repos and sessions. They are two lock files in
+~/.local/state/heavy-run, or in HEAVY_RUN_DIR. A third call waits for a free slot.
+The command gets HEAVY_RUN_SLOT. A call that has it in its environment is nested
+and runs the command at once.
+
+The slot is free when the command itself exits or heavy-run is killed. Child
+processes that the command leaves behind run on without a slot, and heavy-run does
+not kill them. SIGTERM and SIGHUP go to the command.
+
+Exit codes:
+  the code of the command
+  128+n  signal n ended the command
+  125    no command, or no usable slot folder
+  126    the command cannot be executed
+  127    the command is not found
+"""
+import fcntl
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+def take_slot(folder: Path) -> int:
+    folder.mkdir(parents=True, exist_ok=True)
+    slots = {number: os.open(folder / str(number), os.O_RDONLY | os.O_CREAT, 0o644)
+             for number in (1, 2)}
+    waiting = False
+    while True:
+        for number, descriptor in slots.items():
+            try:
+                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return number
+            except BlockingIOError:
+                pass
+        if not waiting:
+            print(f"heavy-run: waiting for one of {len(slots)} slots", file=sys.stderr, flush=True)
+            waiting = True
+        time.sleep(1)
+
+
+def run(command: list[str], slot: int) -> int:
+    child = None
+    early = []
+
+    def forward(number, _frame):
+        if child:
+            child.send_signal(number)
+        else:
+            early.append(number)
+
+    def interrupt(number, _frame):
+        if not child:
+            early.append(number)
+
+    signal.signal(signal.SIGTERM, forward)
+    signal.signal(signal.SIGHUP, forward)
+    signal.signal(signal.SIGINT, interrupt)
+    child = subprocess.Popen(command, env={**os.environ, "HEAVY_RUN_SLOT": str(slot)})
+    for number in early:
+        child.send_signal(number)
+    code = child.wait()
+    return code if code >= 0 else 128 - code
+
+
+def main(command: list[str]) -> int:
+    if not command:
+        print("usage: heavy-run <command> [args...]", file=sys.stderr)
+        return 125
+    try:
+        if "HEAVY_RUN_SLOT" in os.environ:
+            signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+            os.execvp(command[0], command)
+        folder = os.environ.get("HEAVY_RUN_DIR") or Path.home() / ".local" / "state" / "heavy-run"
+        try:
+            slot = take_slot(Path(folder))
+        except OSError as error:
+            print(f"heavy-run: cannot use slot folder {folder}: {error.strerror}", file=sys.stderr)
+            return 125
+        return run(command, slot)
+    except OSError as error:
+        print(f"heavy-run: cannot run {command[0]}: {error.strerror}", file=sys.stderr)
+        return 127 if isinstance(error, FileNotFoundError) else 126
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

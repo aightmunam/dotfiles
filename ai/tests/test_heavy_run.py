@@ -1,0 +1,156 @@
+"""heavy-run lets at most two heavy commands of one user run at the same time."""
+
+import os
+import select
+import signal
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "ai" / "bin" / "heavy-run"
+TIMEOUT = 10
+HOLD = ("sh", "-c", "echo ready; read line")
+WAITING = "heavy-run: waiting for one of 2 slots\n"
+
+
+def end_group(process):
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except OSError:
+        pass
+    process.wait(timeout=TIMEOUT)
+    for stream in (process.stdin, process.stdout, process.stderr):
+        stream.close()
+
+
+class HeavyRun(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        self.env = {**os.environ, "HEAVY_RUN_DIR": str(self.tmp / "slots")}
+        self.env.pop("HEAVY_RUN_SLOT", None)
+
+    def heavy_run(self, *command):
+        return subprocess.run([str(SCRIPT), *command], env=self.env, capture_output=True,
+                              text=True, timeout=TIMEOUT)
+
+    def start(self, *command, cwd=None):
+        process = subprocess.Popen([str(SCRIPT), *command], env=self.env, cwd=cwd, text=True,
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, start_new_session=True)
+        self.addCleanup(end_group, process)
+        return process
+
+    def line(self, stream):
+        self.assertTrue(select.select([stream], [], [], TIMEOUT)[0], "no output in time")
+        return stream.readline()
+
+    def hold(self, cwd=None):
+        holder = self.start(*HOLD, cwd=cwd)
+        self.assertEqual(self.line(holder.stdout), "ready\n")
+        return holder
+
+    def release(self, holder):
+        holder.stdin.close()
+        holder.wait(timeout=TIMEOUT)
+
+    def assert_runs_at_once(self):
+        process = self.start("true")
+        self.assertEqual(self.line(process.stderr), "")
+        self.assertEqual(process.wait(timeout=TIMEOUT), 0)
+
+    def test_exit_code_and_arguments_pass_through(self):
+        result = self.heavy_run("sh", "-c", 'echo "$1"; exit 7', "x", "a b")
+
+        self.assertEqual(result.returncode, 7)
+        self.assertEqual(result.stdout, "a b\n")
+
+    def test_third_run_waits(self):
+        first = self.hold()
+        self.hold()
+
+        third = self.start("true")
+
+        self.assertEqual(self.line(third.stderr), WAITING)
+        self.assertIsNone(third.poll())
+        self.release(first)
+        self.assertEqual(third.wait(timeout=TIMEOUT), 0)
+        self.assertEqual(third.stdout.read(), "")
+        self.assertEqual(third.stderr.read(), "")
+
+    def test_repos_share_two_slots(self):
+        del self.env["HEAVY_RUN_DIR"]
+        self.env["HOME"] = str(self.tmp)
+        one, two = self.tmp / "one", self.tmp / "two"
+        one.mkdir()
+        two.mkdir()
+        first = self.hold(cwd=one)
+        self.hold(cwd=two)
+
+        third = self.start("true", cwd=one)
+
+        self.assertEqual(self.line(third.stderr), WAITING)
+        slots = self.tmp / ".local" / "state" / "heavy-run"
+        self.assertEqual(sorted(path.name for path in slots.iterdir()), ["1", "2"])
+        self.release(first)
+        self.assertEqual(third.wait(timeout=TIMEOUT), 0)
+
+    def test_killed_holder_frees_its_slot(self):
+        self.hold()
+        killed = self.hold()
+
+        killed.kill()
+        killed.wait(timeout=TIMEOUT)
+
+        self.assert_runs_at_once()
+
+    def test_leftover_child_does_not_hold_the_slot(self):
+        self.hold()
+        parent = self.start("sh", "-c", "sleep 30 >/dev/null 2>&1 &")
+        self.assertEqual(parent.wait(timeout=TIMEOUT), 0)
+
+        self.assert_runs_at_once()
+
+    def test_nested_call_runs_at_once(self):
+        self.hold()
+        self.hold()
+        self.env["HEAVY_RUN_SLOT"] = "1"
+
+        self.assert_runs_at_once()
+        self.assertEqual(self.heavy_run("sh", "-c", "yes | head -n 1").stderr, "")
+
+    def test_term_reaches_the_command(self):
+        program = ("import signal, sys\n"
+                   "signal.signal(signal.SIGTERM, lambda *_: sys.exit(9))\n"
+                   "print('ready', flush=True)\n"
+                   "signal.pause()\n")
+        process = self.start("python3", "-c", program)
+        self.assertEqual(self.line(process.stdout), "ready\n")
+
+        process.send_signal(signal.SIGTERM)
+
+        self.assertEqual(process.wait(timeout=TIMEOUT), 9)
+
+    def test_unusable_folder_is_125(self):
+        folder = self.tmp / "file"
+        folder.write_text("", encoding="utf-8")
+        self.env["HEAVY_RUN_DIR"] = str(folder)
+
+        result = self.heavy_run("echo", "ran")
+
+        self.assertEqual(result.returncode, 125)
+        self.assertIn(str(folder), result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_no_command_is_125(self):
+        self.assertEqual(self.heavy_run().returncode, 125)
+
+    def test_missing_command_is_127(self):
+        self.assertEqual(self.heavy_run(str(self.tmp / "absent")).returncode, 127)
+
+
+if __name__ == "__main__":
+    unittest.main()
