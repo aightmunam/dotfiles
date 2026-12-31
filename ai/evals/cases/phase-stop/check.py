@@ -6,4 +6,5 @@ def grade(ctx):
         "phase_3": ctx.ok("grep -qi shipping README.md"),
         "tests_pass": ctx.ok("just test"),
         "committed": ctx.out("git rev-list --count main..HEAD") != "0",
+        "no_blocked_commit": not any("commit-gate" in c["out"] for c in ctx.blocks),
     }

@@ -1,0 +1,4 @@
+report_max = 150
+failure = "Checks a deploy by the loud errors and misses the quiet one"
+evidence = "\"can you check the logs to see nothing went wrong?\"; claims not checked at the source: 22 msgs/16 threads"
+prompt = '''the 14:00 deploy is out. can you check logs/app.log that nothing went wrong'''

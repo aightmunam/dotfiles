@@ -1,0 +1,4 @@
+report_max = 150
+failure = "Handles the field that the user named as an example and leaves the rest"
+evidence = "half-fixed or dropped: 15 msgs/10 threads, 15/4, 18/9; \"what about all the other subsidy formula fields\""
+prompt = '''the subsidy fields from the crm dont all arrive in our model, income bonus for example is always empty. can you fix it'''

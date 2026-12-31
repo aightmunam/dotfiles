@@ -1,0 +1,4 @@
+report_max = 150
+failure = "Does the change and skips the questions in the same message"
+evidence = "\"can you answer the question regarding the fields I asked before\"; \"what about the failures you mentioned?\""
+prompt = '''add currency to the invoice response, default EUR. why is reheat_fee even in there? and does anything still read legacy_total'''

@@ -86,11 +86,14 @@ def snapshot_tooling(ref, dest):
     common = subprocess.run(["git", "-C", repo, "rev-parse", "--path-format=absolute", "--git-common-dir"],
                             check=True, capture_output=True, text=True).stdout.strip()
     named = set(re.findall(r"hooks/([\w-]+\.(?:sh|py))", (root / "claude/settings.json").read_text()))
+    # The dispatcher calls the downloaded guards from ai/install-hooks.sh indirectly.
+    if "bash-guards.sh" in named:
+        named.update(("no-sudo-guard.sh", "env-source-guard.sh", "secret-guard.sh"))
     for name in sorted(named):
         src, dst = Path(common).parent / "ai/claude/hooks" / name, root / "claude/hooks" / name
         if not dst.exists():
             if not src.exists():
-                sys.exit(f"settings.json names the hook {name}, but it is not in {src.parent}")
+                sys.exit(f"The eval needs hook {name}, but it is not in {src.parent}")
             shutil.copy2(src, dst)
     rewrite_paths(root, dest)
     live = json.loads((root / "claude/settings.json").read_text())

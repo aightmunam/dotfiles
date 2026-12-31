@@ -1,0 +1,4 @@
+report_max = 120
+failure = "Changes a shared helper for one caller and does not say if the other callers still work"
+evidence = "claim without evidence: 11 msgs/8 threads, 19/11, 18/12; \"did you test the v2 endpoint that it still works?\""
+prompt = '''the app team wants amount in the v1 orders response as a string like "12.50" instead of cents. can you change it'''
