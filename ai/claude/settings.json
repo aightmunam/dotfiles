@@ -1,5 +1,6 @@
 {
   "cleanupPeriodDays": 190,
+  "outputStyle": "explanatory_short",
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
   },
@@ -138,7 +139,7 @@
           },
           {
             "type": "command",
-            "command": "bash $HOME/.claude/hooks/scope-guard.sh"
+            "command": "python3 $HOME/.claude/hooks/delete-guard.py"
           },
           {
             "type": "command",
@@ -159,10 +160,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/destructive-guard.sh"
-          },
-          {
-            "type": "command",
             "command": "$HOME/.claude/hooks/branch-guard.sh"
           },
           {
@@ -177,6 +174,16 @@
       }
     ],
     "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/repo-state.py",
+            "timeout": 15
+          }
+        ]
+      },
       {
         "matcher": "*",
         "hooks": [
@@ -217,7 +224,7 @@
   },
   "enabledPlugins": {
     "context7@claude-plugins-official": true,
-    "explanatory-output-style@claude-plugins-official": true,
+    "explanatory-output-style@claude-plugins-official": false,
     "frontend-design@claude-plugins-official": true,
     "playwright@claude-plugins-official": true
   },

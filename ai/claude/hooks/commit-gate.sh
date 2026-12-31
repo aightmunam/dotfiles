@@ -13,6 +13,10 @@
 #
 # Required checks: `just lint` / `just test` when the justfile has those recipes
 # (`just check` / `just ci` count as both); otherwise any test runner below.
+# A run whose exit code is hidden still counts when its output proves the pass: a
+# pass summary through `| tail` or before read-only git steps, or a printed exit
+# code of 0 (`; echo $?`).
+# `just lint && just test && git commit` in one command counts too.
 # Repos with neither a justfile nor a recognisable test setup are not gated.
 set -uo pipefail
 
@@ -23,10 +27,15 @@ CMD=$(jq -r '.tool_input.command // empty' <<<"$INPUT")
 
 STATE="$HOME/.claude/state/commit-gate"
 
-# Resolve the directory the command runs in: hook cwd, or a leading `cd X &&`.
+# Resolve the directory the command runs in: hook cwd, or a leading `cd X` (then && ; or newline).
 DIR=$(jq -r '.cwd // empty' <<<"$INPUT"); [ -z "$DIR" ] && DIR=$PWD
-if [[ "$CMD" =~ ^[[:space:]]*cd[[:space:]]+([^[:space:];&|]+)[[:space:]]*\&\& ]]; then
-  target="${BASH_REMATCH[1]/#\~/$HOME}"
+if [[ "$CMD" =~ ^[[:space:]]*cd[[:space:]]+([^[:space:];&|]+)[[:blank:]]*(\&\&|\;|$'\n') ]]; then
+  target="${BASH_REMATCH[1]//[\"\']/}"; target="${target/#\~/$HOME}"
+  [[ "$target" = /* ]] || target="$DIR/$target"
+  DIR="$target"
+fi
+if [ "$EVENT" = PreToolUse ] && [[ "$CMD" =~ (^|[;\&|[:space:]])git[[:space:]]+-C[[:space:]]+([^[:space:]]+)[[:space:]]+commit ]]; then
+  target="${BASH_REMATCH[2]//[\"\']/}"; target="${target/#\~/$HOME}"
   [[ "$target" = /* ]] || target="$DIR/$target"
   DIR="$target"
 fi
@@ -68,16 +77,96 @@ hidden_exit() {
   rest="${rest%%&&*}"
   # Quoted strings may hold | or ; (pytest -k "a|b"); drop them first.
   rest=$(sed -E "s/\"[^\"]*\"//g; s/'[^']*'//g" <<<"$rest")
-  [[ "$rest" == *"||"* || "$rest" == *";"* ]] && return 0
-  if [[ "$rest" == *"|"* ]] && ! grep -q 'pipefail' <<<"$CMD"; then return 0; fi
+  rest="${rest//2>&1/}"
+  if [[ "$rest" == *"||"* || "$rest" == *";"* ]] || { [[ "$rest" == *"|"* ]] && ! grep -q 'pipefail' <<<"$CMD"; }; then
+    proven_pass "$rest" && return 1
+    return 0
+  fi
   return 1
+}
+
+# The line that a runner prints for a pass.
+SUMMARY_RE='(^|[^[:alnum:]_])[1-9][0-9]* passed|^OK( \(.*\))?$|^test result: ok|^(# |ℹ )fail 0$|^All checks passed!$'
+
+# 0 when the output proves the pass that the command line hides. $1 is the text after the runner.
+proven_pass() {
+  local rest="$1" out
+  out=$(jq -r '.tool_response.stdout // empty' <<<"$INPUT")
+  # `pytest | tail -5`: the end of the output holds the summary of the runner.
+  [[ "$rest" =~ ^[^\|\;]*\|[[:space:]]*tail([[:space:]]+-[^[:space:]\|\;]+|[[:space:]]+[0-9]+)*[[:space:]]*$ ]] || return 1
+  grep -qE "$SUMMARY_RE" <<<"$out"
+}
+
+# 0 when the text before `git commit` runs check $1, and only `&&` and harmless steps come after it.
+runs_first() {
+  local pre re part last seen=1
+  pre=$(sed -E "s/\"[^\"]*\"/Q/g; s/'[^']*'/Q/g; s/2>&1//g" <<<"$CMD" | tr '\n' ';' \
+    | sed -E 's/(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+commit.*/\1/')
+  [[ "$pre" == *"||"* ]] && return 1
+  case "$1" in lint) re="$JUST_LINT_RE" ;; *) re="$JUST_TEST_RE" ;; esac
+  while IFS= read -r part; do
+    last="${part##*[;&|]} "
+    if [[ "$last" =~ $JUST_CI_RE || "$last" =~ $re ]] || { [ "$1" = test ] && [[ "$last" =~ $RUNNER_RE ]]; }; then
+      seen=0
+    elif [ $seen = 0 ] && ! [[ "$part" =~ ^[[:space:]]*((git[[:space:]]+(add|status|diff|log|branch)|echo|just[[:space:]]+(lint|test)|cd)([[:space:]][^\;\&\|]*)?)?$ ]]; then
+      return 1
+    fi
+  done < <(awk '{gsub(/&&/, "\n"); print}' <<<"$pre")
+  return $seen
 }
 
 # 0 when the captured output shows a failing run, whatever the exit code was.
 output_failed() {
   # Capture first: under pipefail, grep -q closing the pipe early would fail the pipeline.
   local out; out=$(jq -r '.tool_response.stdout // empty, .tool_response.stderr // empty' <<<"$INPUT")
-  grep -qE '(^|[^[:alnum:]_])[1-9][0-9]* (failed|errors?)([^[:alnum:]_]|$)|^FAILED \(|test result: FAILED|^--- FAIL' <<<"$out"
+  grep -qE '(^|[^[:alnum:]_])[1-9][0-9]* (failed|errors?)([^[:alnum:]_]|$)|^(# |ℹ )fail [1-9]|^FAILED \(|test result: FAILED|^--- FAIL' <<<"$out"
+}
+
+# 0 when each step in $1 only reads. A redirect or a `$(...)` can write, so it does not count.
+read_only() {
+  local step
+  [[ "$1" == *'$('* || "$1" == *'`'* ]] && return 1
+  sed -E "s/\"[^\"]*\"//g; s/'[^']*'//g; s,2>[[:space:]]*/dev/null,,g" <<<"$1" | grep -q '[<>]' && return 1
+  while IFS= read -r step; do
+    [[ "$step" =~ ^[[:space:]]*((git[[:space:]]+(add|status|diff|log|branch|show)|echo)([[:space:]].*)?)?$ ]] || return 1
+  done < <(sed -E "s/\"[^\"]*\"/Q/g; s/'[^']*'/Q/g" <<<"$1" | tr ';&|' '\n\n\n')
+}
+
+# 0 when runner $1 ran once, `;` or a newline and only read-only steps follow it, and the output
+# has a pass summary (`just test; git status; git diff`). Diff lines do not count as a summary.
+then_read_only() {
+  local after m
+  [[ "$CMD" =~ $1 ]] || return 1
+  m="${BASH_REMATCH[0]}"; after="${BASH_REMATCH[${#BASH_REMATCH[@]}-1]}${CMD#*"$m"}"
+  [[ "$after" =~ $1 ]] && return 1
+  [[ "$after" =~ ^[^\;\|\&$'\n'\)]*(\|[[:blank:]]*tail[[:blank:]0-9n-]*)?[\;$'\n'](.*)$ ]] || return 1
+  read_only "${BASH_REMATCH[2]}" || return 1
+  output_failed && return 1
+  jq -r '.tool_response.stdout // empty, .tool_response.stderr // empty' <<<"$INPUT" | grep -v '^[-+ ]' | grep -E "$SUMMARY_RE" >/dev/null
+}
+
+# 0 when the last run of runner $1 is followed by `; echo $?`, that line shows 0, and only
+# read-only steps come after it. Earlier runs may fail: red, edit, green in one command.
+exit_shown() {
+  local after="$CMD" m label found=1 out
+  while [[ "$after" =~ $1 ]]; do
+    m="${BASH_REMATCH[0]}"; after="${BASH_REMATCH[${#BASH_REMATCH[@]}-1]}${after#*"$m"}"; found=0
+  done
+  [ $found = 0 ] || return 1
+  [[ "$after" =~ ^[^\;\|\&$'\n']*[\;$'\n'][[:space:]]*echo[[:space:]]+\"?([A-Za-z_:=\ -]*)\$\?\"?(.*)$ ]] || return 1
+  label="${BASH_REMATCH[1]}"
+  read_only "${BASH_REMATCH[2]}" || return 1
+  out=$(jq -r '.tool_response.stdout // empty' <<<"$INPUT" | grep -E "^[[:space:]]*${label}[0-9]+[[:space:]]*$" | tail -1)
+  [[ "$out" =~ ^[^0-9]*0[[:space:]]*$ ]]
+}
+
+# 0 when runner $1 ran in this call and passed.
+passed() {
+  local cmd="${CMD//2>&1/}"
+  local CMD="$cmd"
+  [[ "$CMD" =~ $1 ]] || return 1
+  { exit_shown "$1" || then_read_only "$1"; } && return 0
+  ! output_failed && ! hidden_exit "$1"
 }
 
 stamp() { mkdir -p "$STATE" && fingerprint >"$STATE/$KEY-$1"; }
@@ -86,13 +175,10 @@ case "$EVENT" in
 PostToolUse)
   # Only successful runs reach PostToolUse; skip interrupted ones defensively.
   [ "$(jq -r '.tool_response.interrupted // false' <<<"$INPUT")" = "true" ] && exit 0
-  output_failed && exit 0
-  if hidden_exit "$JUST_CI_RE"; then :; elif [[ "$CMD" =~ $JUST_CI_RE ]]; then
-    stamp lint; stamp test
-  fi
-  if ! hidden_exit "$JUST_LINT_RE" && [[ "$CMD" =~ $JUST_LINT_RE ]]; then stamp lint; fi
-  if ! hidden_exit "$JUST_TEST_RE" && [[ "$CMD" =~ $JUST_TEST_RE ]]; then stamp test; fi
-  if ! hidden_exit "$RUNNER_RE" && [[ "$CMD" =~ $RUNNER_RE ]]; then stamp test; fi
+  passed "$JUST_CI_RE" && { stamp lint; stamp test; }
+  passed "$JUST_LINT_RE" && stamp lint
+  passed "$JUST_TEST_RE" && stamp test
+  passed "$RUNNER_RE" && stamp test
   exit 0
   ;;
 PreToolUse)
@@ -112,13 +198,13 @@ PreToolUse)
 
   now=$(fingerprint) missing=()
   for n in "${need[@]}"; do
-    [ "$(cat "$STATE/$KEY-$n" 2>/dev/null)" = "$now" ] || missing+=("$n")
+    [ "$(cat "$STATE/$KEY-$n" 2>/dev/null)" = "$now" ] || runs_first "$n" || missing+=("$n")
   done
   [ ${#missing[@]} -eq 0 ] && exit 0
 
   {
     echo "BLOCKED by commit-gate: no passing ${missing[*]} for the current working tree of $ROOT."
-    echo "Run them (e.g. 'just ${missing[0]}') and commit again; any edit after a run invalidates it."
+    echo "Run them (e.g. 'just ${missing[0]}') with nothing after them that hides the exit code, then commit. Any edit after a run invalidates it."
     echo "If they cannot run here (missing services, known-red suite), stop and ask the user instead of retrying."
   } >&2
   exit 2

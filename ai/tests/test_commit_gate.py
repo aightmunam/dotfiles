@@ -58,8 +58,86 @@ class CommitGateTest(unittest.TestCase):
             self._commit_exit("pytest -q | tail -5", "1 failed, 2 passed"), 2
         )
 
-    def test_piped_without_failure_text_does_not_stamp(self):
-        self.assertEqual(self._commit_exit("pytest -q | tail -5", "3 passed"), 2)
+    def test_pipe_to_tail_stamps_on_a_pass_summary(self):
+        for cmd in ("pytest -q | tail -5", "pytest -q 2>&1 | tail -n 3"):
+            with self.subTest(cmd):
+                self.assertEqual(self._commit_exit(cmd, "3 passed in 0.1s"), 0)
+
+    def test_pipe_without_a_pass_summary_does_not_stamp(self):
+        for cmd, out in (
+            ("pytest -q | tail -5", ""),
+            ("pytest -q | tail -5", "no tests ran"),
+            ("pytest -q | tail -5; true", "3 passed"),
+            ("pytest -q | grep passed", "3 passed"),
+            ("npm test | tail -5", "# pass 3\n# fail 1"),
+        ):
+            with self.subTest(cmd=cmd, out=out):
+                self.assertEqual(self._commit_exit(cmd, out), 2)
+
+    def test_printed_exit_code_counts(self):
+        cmd = 'pytest -q; echo "exit=$?"'
+        self.assertEqual(self._commit_exit(cmd, "..\nexit=1"), 2)
+        self.assertEqual(self._commit_exit("pytest -q | tail -1; echo $?", "x\n0"), 2)
+        self.assertEqual(self._commit_exit(cmd + "; sed -i s/a/b/ f", "..\nexit=0"), 2)
+        self.assertEqual(self._commit_exit(cmd, "..\nexit=0"), 0)
+
+    def test_read_only_steps_after_the_run(self):
+        ok = "3 passed in 0.1s\n M f\n+x"
+        self.assertEqual(self._commit_exit("pytest -q; git status -s; git diff", ok), 0)
+        self.assertEqual(self._commit_exit("sed -i s/a/b/ f && pytest -q\ngit diff", ok), 0)
+        (self.repo / "n").write_text("piped")
+        self.assertEqual(self._commit_exit("pytest -q 2>&1 | tail -15; git status -s; git diff 2>/dev/null", ok), 0)
+        for cmd, out in (
+            ("pytest -q; git status -s; git diff", "1 failed, 2 passed"),
+            ("pytest -q; git status -s; git diff", "ImportError: x\n+3 passed"),
+            ("pytest -q; sed -i s/a/b/ f; git diff", ok),
+            ("pytest -q; git checkout f; git diff", ok),
+            ("pytest -q; echo x > f; git diff", ok),
+            ("pytest -q | tail -5; git show HEAD:f >f", ok),
+            ("pytest -q | grep passed; git diff", ok),
+            ("pytest -q; echo $(rm f)", ok),
+            ("pytest -q; echo \"$(rm f)\"", ok),
+            ("pytest -q a; pytest -q b; git diff", ok),
+            ("(cd x && pytest -q); git diff", ok),
+        ):
+            with self.subTest(cmd=cmd, out=out):
+                (self.repo / "n").write_text(cmd + out)
+                self.assertEqual(self._commit_exit(cmd, out), 2)
+
+    def test_red_edit_green_in_one_command(self):
+        cmd = 'pytest -q 2>&1\nsed -i s/a/b/ f\npytest -q 2>&1; echo "exit $?"; git status -sb; git diff'
+        self.assertEqual(self._commit_exit(cmd, "1 failed\n1 failed\nexit 1"), 2)
+        self.assertEqual(self._commit_exit(cmd, "1 failed\n1 passed\nexit 0"), 0)
+
+    def _pre(self, command, cwd=None):
+        return self._run({"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": str(cwd or self.repo),
+                          "tool_input": {"command": command}}).returncode
+
+    def test_tests_joined_to_the_commit(self):
+        for cmd in (
+            "pytest -q && git commit -m x",
+            "pytest -q 2>&1 && git add -A && git commit -m 'a; b | c'",
+            "echo hi; pytest -q && git commit -m x",
+        ):
+            with self.subTest(cmd):
+                self.assertEqual(self._pre(cmd), 0)
+        for cmd in (
+            "pytest -q; git commit -m x",
+            "pytest -q\ngit commit -m x",
+            "pytest -q | tail -3 && git commit -m x",
+            "pytest -q || true && git commit -m x",
+            "pytest -q && sed -i s/a/b/ f && git commit -m x",
+            "git commit -m x && pytest -q",
+            "git commit -m 'pytest -q && y'",
+        ):
+            with self.subTest(cmd):
+                self.assertEqual(self._pre(cmd), 2)
+
+    def test_repo_is_taken_from_the_command(self):
+        other = self.repo.parent
+        for cmd in ("cd {r}; git commit -m x", "cd {r}\ngit commit -m x", 'cd "{r}" && git commit -m x', "git -C {r} commit -m x"):
+            with self.subTest(cmd):
+                self.assertEqual(self._pre(cmd.format(r=self.repo), cwd=other), 2)
 
     def test_piped_with_pipefail_stamps_when_output_clean(self):
         self.assertEqual(
@@ -131,6 +209,11 @@ class CommitGateJustTest(CommitGateTest):
 
     def test_just_check_semicolon_true_stamps_nothing(self):
         self.assertEqual(self._commit_exit("just check; true", "ok"), 2)
+
+    def test_lint_and_test_joined_to_the_commit(self):
+        self.assertEqual(self._pre("just test && git commit -m x"), 2)
+        self.assertEqual(self._pre("just lint && just test && git commit -m x"), 0)
+        self.assertEqual(self._pre("just check && git add a && git commit -m x"), 0)
 
     def test_just_check_clean_stamps_both(self):
         self.assertEqual(self._commit_exit("just check", "ok"), 0)
