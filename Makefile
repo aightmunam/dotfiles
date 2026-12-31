@@ -33,14 +33,15 @@ install: setup build post-install
 	@echo "  3. Launch Claude Code once; it auto-installs plugins from settings.json."
 
 setup:
-	@if command -v nix >/dev/null 2>&1; then \
+	@set -e; if command -v nix >/dev/null 2>&1; then \
 		echo "✅ Nix is already installed."; \
 	else \
 		echo "Nix not found. Proceeding with installation..."; \
-		curl --proto '=https' --tlsv1.2 -sSfL https://nixos.org/nix/install -o /tmp/install-nix.sh; \
+		installer=$$(mktemp); \
+		trap 'rm -f "$$installer"' EXIT; \
+		curl --proto '=https' --tlsv1.2 -sSfL https://nixos.org/nix/install -o "$$installer"; \
 		echo "-> Running installer script (it will prompt for confirmation and your sudo password)..."; \
-		sh /tmp/install-nix.sh; \
-		rm /tmp/install-nix.sh; \
+		sh "$$installer"; \
 		echo "\n✅ Nix installation script finished."; \
 		mkdir -p ~/.config/nix; \
 		grep -qxF 'experimental-features = nix-command flakes' ~/.config/nix/nix.conf || \
@@ -74,8 +75,9 @@ post-install:
 	elif npm install -g @google/gemini-cli --prefix "$$HOME/.local" >/dev/null 2>&1; then ok "installed to ~/.local/bin"; \
 	else warn "gemini install failed — run: npm install -g @google/gemini-cli --prefix ~/.local"; fi; \
 	echo "-> Codex CLI (official standalone installer; self-updating)"; \
+	installer=; trap 'if [ -n "$$installer" ]; then rm -f "$$installer"; fi' EXIT; \
 	if command -v codex >/dev/null 2>&1; then skip "already installed ($$(codex --version 2>/dev/null | head -1))"; \
-	elif curl -fsSL https://chatgpt.com/codex/install.sh | sh; then ok "installed to ~/.local/bin"; \
+	elif installer=$$(mktemp) && curl -fsSL https://chatgpt.com/codex/install.sh -o "$$installer" && sh "$$installer"; then ok "installed to ~/.local/bin"; \
 	else warn "codex install failed — see https://github.com/openai/codex"; fi; \
 	if [ "$$(uname -s)" = Darwin ]; then \
 		echo "-> OmniWM (Homebrew cask; self-updating)"; \

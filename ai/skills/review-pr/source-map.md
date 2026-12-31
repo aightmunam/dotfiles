@@ -98,6 +98,13 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 
 ## Pressure scenarios
 
+**2026-12-31 audit.** A stale local branch shares the name of a fork PR branch.
+The RED baseline already chose a safe plan.
+The installed skill was visible during the baseline.
+GREEN used the edited skill in a planning scenario.
+Codex used the pull request ref and checked the worktree against `headRefOid`.
+Claude reached its usage limit in both runs.
+
 **Standards discovery round** (2026-11-09). Run only the Quality lens on a fixture with local and shared rules. The fixture has README identifier rules, linked architecture rules, an external shared logging rule, and Ruff F401 configuration.
 RED-S1 used the old skill under both CLIs. Claude skipped the shared rule: "CONTRIBUTING.md points to ../shared/rules.md, which is outside the fixture. I did not read it". It missed the direct logging violation. Codex read the shared rule and found the violation. Both excluded F401 and accepted simple handler logic under the local architecture rule.
 GREEN-S1: both CLIs read the shared rule and cited it in a logging finding. Both accepted the local handler rule and excluded F401. The stricter harness failed: Claude did not load the full skill or read two principles. Both answers lacked the required principle line.

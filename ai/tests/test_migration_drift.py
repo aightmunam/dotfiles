@@ -106,6 +106,10 @@ class MigrationDriftTest(unittest.TestCase):
         r = self.run_script("dap_tables_001 (head)", "dap_tables_001")
         self.assertEqual(r.stdout.strip(), "in sync")
 
+    def test_revision_names_starting_with_a_log_level_still_count(self):
+        r = self.run_script("INFO_001 (head)\nWARNING_002 (head)\nabc123 (head)", "abc123")
+        self.assertEqual((r.returncode, r.stdout.strip()), (1, "staging behind: INFO_001 WARNING_002"))
+
     def test_alembic_log_lines_ignored(self):
         out = "INFO  [alembic.runtime.migration] Context impl\nWARNING deadbeef\nabc123 (head)"
         r = self.run_script(out, "abc123")

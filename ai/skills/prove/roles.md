@@ -7,11 +7,16 @@ Two blind adversaries try to break the change: one Claude, one Codex. Each gets 
 For adversary `<n>` (1 is Claude, 2 is Codex), run from the repo root:
 
 ```
-git worktree add --detach ~/wt/<repo>/prove-<n> <base_sha>
-git diff --binary <base_sha> | git -C ~/wt/<repo>/prove-<n> apply
-git -C ~/wt/<repo>/prove-<n> add -N .
-git -C ~/wt/<repo>/prove-<n> diff | shasum
+mkdir -p "$HOME/wt/<repo>"
+wt=$(mktemp -d "$HOME/wt/<repo>/prove-<n>.XXXXXXXX") || exit 1
+git worktree add --detach "$wt" <base_sha> || exit 1
+git diff --binary <base_sha> | git -C "$wt" apply
+git -C "$wt" add -N .
+git -C "$wt" diff | shasum
 ```
+
+Stop on any error.
+Record the absolute path for each successful worktree creation.
 
 The worktree then holds the same change as `git diff <base_sha>`. The `add -N` line makes the diff show new files. The last hash must equal `diff_hash`. If it differs, the worktree is wrong. Fix it before the dispatch.
 
@@ -19,8 +24,8 @@ The worktree then holds the same change as `git diff <base_sha>`. The `add -N` l
 
 Send both in one message.
 
-- **Claude:** a general-purpose agent. On Codex, run `claude -p "<brief>" </dev/null` from `~/wt/<repo>/prove-1`.
-- **Codex:** run `codex exec -C ~/wt/<repo>/prove-2 -s workspace-write "<brief>" </dev/null`. On Codex, spawn an agent in that worktree.
+- **Claude:** a general-purpose agent. On Codex, run `claude -p "<brief>" </dev/null` from the first recorded worktree.
+- **Codex:** run `codex exec -C "<second recorded path>" -s workspace-write "<brief>" </dev/null`. On Codex, spawn an agent in that worktree.
 
 Keep `</dev/null` on both. A tool shell leaves stdin open and not a terminal. Without it, `codex exec` prints `Reading additional input from stdin...` and waits forever.
 
@@ -41,4 +46,7 @@ One adversary fails or gives no result: go on with the other. Write `adversary: 
 
 ## Cleanup
 
-After step 5, run `git worktree remove --force ~/wt/<repo>/prove-<n>` for each worktree. Keep each repro that a finding uses: copy it into the doc first.
+After step 5, copy each repro for a finding into the doc.
+Check each recorded path against `git worktree list`.
+Keep the worktree if its owner or the source of any edit is unclear.
+Run `git worktree remove --force "<recorded path>"` only for disposable worktrees that this run created.

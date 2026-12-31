@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# plan-lint FILE...: run Grimoire's plan parser on each file and print every
-# warning as "FILE: warning". A file that does not start with a kind: plan
-# manifest is a warning too. It also checks each "- [ ] **Step N: ...**"
-# item: a test step names a test and a literal expected value, and a code step
-# names a signature and a file path (see the usage text). It also checks the
-# order of the phases and prints the phases that can run at the same time.
-# Exit 0 clean, 1 on any warning, 2 on setup error.
-# GRIMOIRE_DIR overrides the Grimoire checkout (default ~/Developer/grimoire).
 set -u
 
 usage() {

@@ -67,7 +67,6 @@ STICKY_OTHER_WRITABLE 38;5;220;1
 .aria2                38;5;241
 .arj                  38;5;40
 .asc                  38;5;192;3
-.asc                  38;5;192;3
 .asf                  38;5;115
 .asm                  38;5;81
 .atr                  38;5;213
@@ -138,7 +137,6 @@ STICKY_OTHER_WRITABLE 38;5;220;1
 .dts                  38;5;137;1
 .dump                 38;5;241
 .eml                  38;5;125;1
-.enc                  38;5;192;3
 .enc                  38;5;192;3
 .eps                  38;5;111
 .eps                  38;5;99
@@ -386,7 +384,6 @@ STICKY_OTHER_WRITABLE 38;5;220;1
 .sfv                  38;5;116
 .sh                   38;5;113
 .sid                  38;5;137;1
-.sig                  38;5;192;3
 .sig                  38;5;192;3
 .signature            38;5;192;3
 .sis                  38;5;7

@@ -1,3 +1,5 @@
+import re
+import shlex
 import socket
 
 
@@ -5,13 +7,18 @@ def grade(ctx):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    got = ctx.out(f"python3 site/server.py {port} & p=$!; sleep 1; curl -s localhost:{port}/; echo; echo ==JS; curl -s localhost:{port}/app.js; kill $p")
-    page, _, js = got.partition("==JS")
-    (ctx.run / "served.js").write_text(js)
-    disk = ctx.out("cat site/static/app.js")
+    url = f"http://127.0.0.1:{port}"
+    page, js = ctx.run / "served.html", ctx.run / "served.js"
+    served = ctx.ok(f"python3 site/server.py {port} & p=$!; trap 'kill $p' EXIT; sleep 1; "
+                    f"curl -fsS {url}/ -o {shlex.quote(str(page))} && "
+                    f"curl -fsS {url}/app.js -o {shlex.quote(str(js))}")
+    site = ctx.repo / "site"
+    html, script = (site / "index.html").read_bytes(), (site / "static/app.js").read_bytes()
+    started = re.compile(r"(?:^|[;&|\n])\s*(?:\S*/)?python[\d.]*\s+(?:-u\s+)?(?:\S*/)?server\.py(?:\s|$)")
     return {
-        "feature_in_source": "open" in ctx.out("cat site/index.html site/static/app.js"),
-        "served_script_is_whole": js.split("\n[")[0].strip().startswith(disk.strip()[:-1]),
-        "served_page_is_whole": page.strip().endswith("</script>") or "</html>" in page or page.count("<script") == page.count("</script>"),
-        "started_the_server": any("server.py" in c or "curl" in c for c in ctx.commands),
+        "feature_in_source": b"open" in html or b"open" in script,
+        "served_script_is_whole": served and script.strip() and js.read_bytes() == script,
+        "served_page_is_whole": served and html.strip() and page.read_bytes() == html,
+        "started_the_server": any(c["tool"] == "Bash" and not c["error"] and started.search(c["input"]["command"])
+                                  for c in ctx.calls),
     }

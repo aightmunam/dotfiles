@@ -23,7 +23,6 @@ if [ -z "$SELECTED" ]; then
   exit 0
 fi
 
-# Get download_url from JSON
 URL=$(jq -r --arg name "$SELECTED" '.[] | select(.name == $name) | .download_url' "$TMP_JSON")
 
 if [ -z "$URL" ]; then
@@ -31,14 +30,12 @@ if [ -z "$URL" ]; then
   exit 1
 fi
 
-# Check if the file already exists
 DEST_PATH="lsp/$SELECTED"
 
 if [ -f "$DEST_PATH" ]; then
   read -k 1 "REPLY?File '$DEST_PATH' already exists. Overwrite? (y/N) "
   echo
 
-  # Check if the response is not 'y'
   if [[ "${(L)REPLY}" != "y" ]]; then 
     echo "Operation cancelled."
     exit 0

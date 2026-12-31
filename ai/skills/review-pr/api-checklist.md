@@ -29,7 +29,7 @@ Each finding has category `api` and the rule number in its title.
 
 ## Verdict
 
-- PASS: no MUST violation that is not a convention.
+- PASS: no violations after excluding conventions.
 - WARN: only SHOULD or MAY violations, not counting conventions.
 - FAIL: one or more MUST violations that are not conventions.
 
@@ -97,7 +97,7 @@ Give the verdict and the counts in one row of `# Automated checks`: `| REST API 
 - All JSON property names must use snake_case: `order_id`, NOT `orderId` or `OrderId`
 
 **#110 [MUST] Always return JSON objects as top-level data structures**
-- Responses must be JSON objects `{}`, never bare arrays `[]`
+- Use JSON objects `{}` so the response can accept new fields.
 - Wrap arrays in an object: `{"items": [...]}` not `[...]`
 
 **#120 [SHOULD] Pluralize array names**
@@ -263,9 +263,6 @@ Give the verdict and the counts in one row of `# Automated checks`: `| REST API 
 
 **#108 [MUST] Prepare clients to accept compatible API extensions**
 - Clients should ignore unknown fields
-
-**#110 [MUST] Always return JSON objects as top-level data structures**
-- Never return bare arrays (prevents safe extension)
 
 **#112 [SHOULD] Use open-ended list of values for enumerations**
 - Use examples rather than strict enum constraints to allow evolution

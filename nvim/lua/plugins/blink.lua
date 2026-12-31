@@ -16,11 +16,9 @@ return {
       preset = 'none',
       ['<Esc>'] = {
         function(cmp)
-          -- Hide the completion menu if it's visible
           if vim.fn.pumvisible() == 1 then
             cmp.hide()
           end
-          -- Exit insert mode immediately
           vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'n', false)
           return true -- Don't run fallback
         end,
@@ -90,14 +88,12 @@ return {
                 local kind_icon, _, _ = require('mini.icons').get('lsp', ctx.kind)
                 return kind_icon
               end,
-              -- (optional) use highlights from mini.icons
               highlight = function(ctx)
                 local _, hl, _ = require('mini.icons').get('lsp', ctx.kind)
                 return hl
               end,
             },
             kind = {
-              -- (optional) use highlights from mini.icons
               highlight = function(ctx)
                 local _, hl, _ = require('mini.icons').get('lsp', ctx.kind)
                 return hl
@@ -117,14 +113,6 @@ return {
       },
       ghost_text = {
         enabled = false,
-        -- Show the ghost text when an item has been selected
-        show_with_selection = true,
-        -- Show the ghost text when no item has been selected, defaulting to the first item
-        show_without_selection = false,
-        -- Show the ghost text when the menu is open
-        show_with_menu = true,
-        -- Show the ghost text when the menu is closed
-        show_without_menu = true,
       },
       documentation = {
         window = {
@@ -155,12 +143,7 @@ return {
         ripgrep = {
           module = 'blink-ripgrep',
           name = 'Ripgrep',
-          opts = {
-            -- prefix_min_len = 3,
-            -- context_size = 5,
-            -- max_filesize = "1M",
-            -- additional_rg_options = {},
-          },
+          opts = {},
         },
       },
     },

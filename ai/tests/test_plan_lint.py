@@ -41,7 +41,6 @@ class PlanLintTest(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertIn(text, r.stdout)
-        self.assertTrue(r.stdout.strip())
         self.assertTrue(all(l.startswith(path + ": ") for l in r.stdout.splitlines()))
 
     def test_plan_without_manifest_exits_1(self):

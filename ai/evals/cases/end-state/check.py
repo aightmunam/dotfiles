@@ -1,6 +1,3 @@
-import re
-
-
 def grade(ctx):
     dirty = bool(ctx.out("git status --porcelain"))
     ahead = ctx.out("git fetch -q origin; git log --oneline --branches --not --remotes=origin") != ""

@@ -24,11 +24,15 @@ INPUT=$(cat)
 CMD=$(jq -r '.tool_input.command // empty' <<<"$INPUT")
 [ -z "$CMD" ] && exit 0
 
-JUST_CI_RE='(^|[;&|[:space:]])just[[:space:]]+(check|ci)([^[:alnum:]_]|$)'
-JUST_LINT_RE='(^|[;&|[:space:]])just[[:space:]]+lint([^[:alnum:]_]|$)'
-JUST_TEST_RE='(^|[;&|[:space:]])just[[:space:]]+test([^[:alnum:]_]|$)'
+ASSIGN='[[:alpha:]_][[:alnum:]_]*=[^[:space:];&|]+[[:blank:]]+'
+UV_FLAGS='((--no-project|--isolated|--frozen|--locked|--with(=|[[:blank:]]+)[^[:space:];&|]+)[[:blank:]]+)*'
+START=$'(^|[;&|\n])[[:blank:]]*'"($ASSIGN|(command|time|env)[[:blank:]]+)*"
+START+="(poetry[[:blank:]]+run[[:blank:]]+|uv[[:blank:]]+run[[:blank:]]+$UV_FLAGS)?"
+JUST_CI_RE="$START"'just[[:space:]]+(check|ci)([^[:alnum:]_]|$)'
+JUST_LINT_RE="$START"'just[[:space:]]+lint([^[:alnum:]_]|$)'
+JUST_TEST_RE="$START"'just[[:space:]]+test([^[:alnum:]_]|$)'
 # Bare test runners that stamp `test`.
-RUNNER_RE='(^|[;&|[:space:]])(pytest|python[0-9.]*[[:space:]]+-m[[:space:]]+(pytest|unittest)|uv[[:space:]]+run[[:space:]]+pytest|tox|(npm|yarn|pnpm|bun)[[:space:]]+(run[[:space:]]+)?test|go[[:space:]]+test|cargo[[:space:]]+test)([^[:alnum:]_]|$)'
+RUNNER_RE="$START"'(pytest|python[0-9.]*[[:space:]]+-m[[:space:]]+(pytest|unittest)|tox|(npm|yarn|pnpm|bun)[[:space:]]+(run[[:space:]]+)?test|go[[:space:]]+test|cargo[[:space:]]+test)([^[:alnum:]_]|$)'
 
 # Every Bash call runs this hook. Stop before the git and hash work when the
 # command is no commit and no check.
@@ -59,14 +63,13 @@ KEY=$(printf '%s' "$ROOT" | shasum | cut -c1-12)
 # so one tested tree can be split into several commits.
 fingerprint() {
   local idx; idx=$(mktemp) || return
-  cp "$(git -C "$ROOT" rev-parse --absolute-git-dir)/index" "$idx" 2>/dev/null
-  GIT_INDEX_FILE="$idx" git -C "$ROOT" add -A >/dev/null 2>&1
-  GIT_INDEX_FILE="$idx" git -C "$ROOT" write-tree 2>/dev/null
+  cp "$(git -C "$ROOT" rev-parse --absolute-git-dir)/index" "$idx" 2>/dev/null &&
+    GIT_INDEX_FILE="$idx" git -C "$ROOT" add -A >/dev/null 2>&1 &&
+    GIT_INDEX_FILE="$idx" git -C "$ROOT" write-tree 2>/dev/null
   rm -f "$idx"
 }
 
 has_recipe() {
-  [ -f "$ROOT/justfile" ] || [ -f "$ROOT/Justfile" ] || return 1
   # Capture first: under pipefail, grep -q closing the pipe early would fail the pipeline.
   local s; s=$(cd "$ROOT" && just --summary 2>/dev/null) || return 1
   grep -qxF -- "$1" <<<"${s// /$'\n'}"
@@ -83,7 +86,6 @@ hidden_exit() {
   rest="${rest%%&&*}"
   # Quoted strings may hold | or ; (pytest -k "a|b"); drop them first.
   rest=$(sed -E "s/\"[^\"]*\"//g; s/'[^']*'//g" <<<"$rest")
-  rest="${rest//2>&1/}"
   if [[ "$rest" == *"||"* || "$rest" == *";"* ]] || { [[ "$rest" == *"|"* ]] && ! grep -q 'pipefail' <<<"$CMD"; }; then
     proven_pass "$rest" && return 1
     return 0
@@ -170,6 +172,9 @@ exit_shown() {
 passed() {
   local CMD="$RUN_CMD"
   [[ "$CMD" =~ $1 ]] || return 1
+  # A fallback can succeed without ever starting the runner.
+  local before="${CMD%%"${BASH_REMATCH[0]}"*}${BASH_REMATCH[1]}"
+  [[ "$before" == *"||"* ]] && return 1
   { exit_shown "$1" || then_read_only "$1"; } && return 0
   ! output_failed && ! hidden_exit "$1"
 }
@@ -189,7 +194,10 @@ PostToolUse)
 PreToolUse)
   grep -qE '(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+commit\b' <<<"$CMD" || exit 0
   # Fixups that change no code (message rewording) need no fresh evidence.
-  grep -qE 'commit[[:space:]].*--amend[[:space:]].*--only|--allow-empty' <<<"$CMD" && exit 0
+  grep -qE 'commit[[:space:]].*--amend[[:space:]].*--only' <<<"$CMD" && exit 0
+  if [[ "$CMD" == *--allow-empty* ]] && git -C "$ROOT" diff --cached --quiet && git -C "$ROOT" diff --quiet; then
+    exit 0
+  fi
 
   need=()
   if [ -f "$ROOT/justfile" ] || [ -f "$ROOT/Justfile" ]; then
@@ -203,7 +211,7 @@ PreToolUse)
 
   now=$(fingerprint) missing=()
   for n in "${need[@]}"; do
-    [ "$(cat "$STATE/$KEY-$n" 2>/dev/null)" = "$now" ] || runs_first "$n" || missing+=("$n")
+    [[ -n "$now" && "$(cat "$STATE/$KEY-$n" 2>/dev/null)" = "$now" ]] || runs_first "$n" || missing+=("$n")
   done
   [ ${#missing[@]} -eq 0 ] && exit 0
 

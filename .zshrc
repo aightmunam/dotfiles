@@ -85,7 +85,6 @@ bindkey '^p' history-search-backward
 HISTSIZE=50000
 HISTFILE=~/.zsh_history
 SAVEHIST=$HISTSIZE
-HISTDUP=erase
 setopt appendhistory
 setopt sharehistory
 setopt hist_ignore_space
@@ -160,15 +159,7 @@ if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
    . '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh'
 fi
 
-#######################################################
-# source .zsh_functions
-#######################################################
-
 if [ -f "$HOME/.zsh_functions" ]; then source "$HOME/.zsh_functions"; fi
-
-#######################################################
-# source .zshrc.local
-#######################################################
 
 if [ -f "$HOME/.zshrc.local" ]; then source "$HOME/.zshrc.local"; fi
 

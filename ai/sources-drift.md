@@ -55,5 +55,4 @@ Upstream deleted the pstack Orchestrate playbook and `check-plan.mjs` in e36d113
 | pocock | 1f, 2+, 2- | `skills/productivity/grilling/SKILL.md` | brainstorm |
 | pstack | GONE | `how/references/explorer-prompt.md`, `explainer-prompt.md` | explain-code, research |
 | pstack | GONE | `why/references/epistemics.md`, `investigator-prompt.md`, `synthesizer-prompt.md` | explain-code, research |
-| pstack | GONE | `poteto-mode/scripts/check-plan.mjs` | make-plan |
 | pstack | GONE | `reflect/references/synthesizer.md`, `judgment-reviewer.md`, `tooling-reviewer.md`, `divergent-reviewer.md` | new-skill, reflect |

@@ -59,10 +59,6 @@ function M.config()
     purple = hl.cat5,
     violet = hl.cat5,
   }
-  local filename_with_icon = require('lualine.components.filename'):extend()
-  filename_with_icon.apply_icon = require('lualine.components.filetype').apply_icon
-  filename_with_icon.icon_hl_cache = {}
-
   local function shorten_path(path, sep)
     -- ('([^/])[^/]+%/', '%1/', 1)
     return path:gsub(string.format('([^%s])[^%s]+%%%s', sep, sep, sep), '%1' .. sep, 1)
@@ -73,23 +69,12 @@ function M.config()
   end
 
   local default_options = {
-    symbols = { modified = '', readonly = '󰌾', unnamed = '[No Name]' },
-    file_status = true,
-    path = 0,
     shorting_target = 40,
   }
 
   local conditions = {
     buffer_not_empty = function()
       return vim.fn.empty(vim.fn.expand '%:t') ~= 1
-    end,
-    hide_in_width = function()
-      return vim.fn.winwidth(0) > 80
-    end,
-    check_git_workspace = function()
-      local filepath = vim.fn.expand '%:p:h'
-      local gitdir = vim.fn.finddir('.git', filepath .. ';')
-      return gitdir and #gitdir > 0 and #gitdir < #filepath
     end,
   }
 
@@ -142,15 +127,6 @@ function M.config()
         tabline = 1000,
         winbar = 1000,
       },
-    },
-    extension = {
-      'mason',
-      'lazy',
-      -- "neo-tree",
-      -- "oil",
-      'quickfix',
-      'toggleterm',
-      'trouble',
     },
     sections = {
       lualine_a = {

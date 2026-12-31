@@ -46,10 +46,6 @@ return {
     'nvim-treesitter/nvim-treesitter-context',
   },
   {
-    -- figure out tab/space number automatically
-    'tpope/vim-sleuth',
-  },
-  {
     -- Start up screen
     'nvimdev/dashboard-nvim',
     event = 'VimEnter',

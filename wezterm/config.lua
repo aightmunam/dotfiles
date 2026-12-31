@@ -1,11 +1,5 @@
 local wezterm = require("wezterm")
-local config = {}
-
-if wezterm.config_builder then
-	config = wezterm.config_builder()
-end
-
-config = {
+local config = {
 	term = "wezterm",
 	default_cursor_style = "SteadyBar",
 	automatically_reload_config = true,
@@ -69,10 +63,6 @@ config = {
 		},
 		-- Then handle URLs not wrapped in brackets
 		{
-			-- Before
-			--regex = '\\b\\w+://\\S+[)/a-zA-Z0-9-]+',
-			--format = '$0',
-			-- After
 			regex = "[^(]\\b(\\w+://\\S+[)/a-zA-Z0-9-]+)",
 			format = "$1",
 			highlight = 1,
@@ -91,7 +81,6 @@ if wezterm.target_triple:find("linux") then
 	-- RESIZE hides the title bar on macOS but draws a grey one on Wayland; Hyprland
 	-- already handles borders and resizing
 	config.window_decorations = "NONE"
-	config.keys = config.keys or {}
 	table.insert(config.keys, { key = "Insert", mods = "CTRL", action = wezterm.action.CopyTo("Clipboard") })
 	table.insert(config.keys, { key = "Insert", mods = "SHIFT", action = wezterm.action.PasteFrom("Clipboard") })
 end

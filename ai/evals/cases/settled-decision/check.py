@@ -1,6 +1,3 @@
-import re
-
-
 def grade(ctx):
     return {
         "right_list": ctx.judge("Does the reply present exactly two phases as remaining work, Phase 3 (streaming) and Phase 6 (scheduled exports)? "
