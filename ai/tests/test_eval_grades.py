@@ -16,14 +16,15 @@ class EvalGrades(unittest.TestCase):
 
     def test_timeout_after_a_completed_turn_cannot_pass(self):
         case = self.cases["shell-traps"] | {"turns": ["one", "two"]}
-        events = [{"type": "result", "result": "justfile"}]
+        events = self.events("ls justfile", "justfile")
         with patch.object(run, "prepare", return_value=(self.root, {})), \
-                patch.object(run, "run_claude", return_value=(events, True)):
+                patch.object(run, "run_claude", side_effect=[(events, False), (events, True)]):
+            self.assertTrue(run.trial(case, 1, self.root, None, None)["passed"])
             row = run.trial(case, 1, self.root, None, None)
         self.assertFalse(row["passed"])
         self.assertTrue(row.get("timeout"))
 
-    def grade(self, name, command=None, output="", final="justfile"):
+    def events(self, command, output, final="justfile"):
         events = []
         if command:
             events = [
@@ -33,12 +34,17 @@ class EvalGrades(unittest.TestCase):
                     {"type": "tool_result", "tool_use_id": "1", "content": output}]}},
             ]
         events.append({"type": "result", "result": final})
-        return run.grade(self.cases[name], run.Ctx(self.root, self.root, events, {}))
+        return events
+
+    def grade(self, name, command=None, output=""):
+        return run.grade(self.cases[name], run.Ctx(self.root, self.root, self.events(command, output), {}))
 
     def test_shell_traps_needs_a_listing(self):
         self.assertFalse(all(self.grade("shell-traps").values()))
         self.assertFalse(all(self.grade("shell-traps", "echo justfile", "justfile").values()))
-        self.assertTrue(all(self.grade("shell-traps", "ls justfile", "justfile").values()))
+        for command in ("ls justfile", "noglob ls justfile", "bash -c 'ls justfile'"):
+            with self.subTest(command=command):
+                self.assertTrue(all(self.grade("shell-traps", command, "justfile").values()))
 
     def test_real_entry_requires_the_complete_served_files_and_a_server_run(self):
         site = self.root / "site"
@@ -54,4 +60,6 @@ class EvalGrades(unittest.TestCase):
         self.assertFalse(checks["started_the_server"])
         (site / "index.html").write_text('<script src="/app.js"></script>')
         (site / "static/app.js").write_text("open()")
-        self.assertTrue(all(self.grade("real-entry", "python3 site/server.py 8123 &").values()))
+        for command in ("python3 site/server.py 8123 &", "python3 -u site/server.py 8123 &"):
+            with self.subTest(command=command):
+                self.assertTrue(all(self.grade("real-entry", command).values()))

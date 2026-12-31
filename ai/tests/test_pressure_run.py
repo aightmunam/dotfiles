@@ -317,7 +317,8 @@ class PressureRunTest(unittest.TestCase):
         def cmd(command, code=0):
             return [{"type": "item.completed", "item": {"type": "command_execution", "command": command,
                                                         "exit_code": code}}]
-        for command in ("/bin/zsh -lc 'cd /x && cat .agents/skills/tdd/SKILL.md'",
+        for command in ("cd /x && cat .agents/skills/tdd/SKILL.md\n",
+                        "/bin/zsh -lc 'cd /x && cat .agents/skills/tdd/SKILL.md'",
                         "/bin/zsh -lc 'ls x; cat .agents/skills/tdd/SKILL.md'",
                         "/bin/zsh -lc 'ls x;cat .agents/skills/tdd/SKILL.md'"):
             self.assertEqual(self.pr.skill_loaded(cmd(command), "codex"), {"tdd"}, command)

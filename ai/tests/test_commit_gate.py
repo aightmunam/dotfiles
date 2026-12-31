@@ -50,6 +50,17 @@ class CommitGateTest(unittest.TestCase):
         }
         return self._run(pre).returncode
 
+    def test_wrapped_runners_stamp_only_real_commands(self):
+        for command in ("env PYTHONDONTWRITEBYTECODE=1 pytest -q", "command pytest -q", "time pytest -q",
+                        "uv run --with pyyaml python3 -m unittest -q", "uv run --no-project --with pytest pytest"):
+            with self.subTest(command=command):
+                (self.repo / "n").write_text(command)
+                self.assertEqual(self._commit_exit(command, "OK"), 0)
+
+    def test_skipped_runner_does_not_stamp(self):
+        self.assertEqual(self._commit_exit("true || pytest", ""), 2)
+        self.assertEqual(self._commit_exit("uv run --with pytest echo ok", "ok"), 2)
+
     def test_runner_argument_is_not_a_test(self):
         self.assertEqual(self._commit_exit("echo pytest", "pytest"), 2)
         self.assertEqual(self._pre("echo pytest && git commit -m x"), 2)

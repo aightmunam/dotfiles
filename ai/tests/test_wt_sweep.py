@@ -74,21 +74,50 @@ class WtSweep(unittest.TestCase):
         self.assertIn(f"keep    {path}  ({reason}", run.stdout, run.stderr)
         self.assertTrue(path.is_dir())
 
-    def test_remove_hook_preserves_dirty_tree_then_removes_clean_tree(self):
-        path = self.worktree("hook")
-        hook = SCRIPT.parents[1] / "claude/hooks/worktree-remove.sh"
+    def hook(self, action, **payload):
+        hook = SCRIPT.parents[1] / f"claude/hooks/worktree-{action}.sh"
+        return subprocess.run(["bash", hook], input=json.dumps(payload),
+                              env={**self.env, "HOME": str(self.tmp)}, text=True, capture_output=True)
 
-        def remove():
-            return subprocess.run(["bash", hook], input=json.dumps({"worktree_path": str(path)}),
-                                  env=self.env, text=True, capture_output=True).returncode
-
+    def test_paired_hooks_remove_only_the_shared_thoughts_link(self):
+        thoughts = self.repo / "thoughts"
+        thoughts.mkdir()
+        note = thoughts / "note"
+        note.write_text("shared")
+        created = self.hook("create", cwd=str(self.repo), name="paired")
+        self.assertEqual(created.returncode, 0, created.stderr)
+        path = Path(created.stdout.strip())
+        link = path / "thoughts"
+        self.assertTrue(link.is_symlink())
         draft = path / "draft"
         draft.write_text("unsaved")
-        self.assertNotEqual(remove(), 0)
+        self.assertNotEqual(self.hook("remove", worktree_path=str(path)).returncode, 0)
         self.assertEqual(draft.read_text(), "unsaved")
+        self.assertEqual(link.readlink(), thoughts)
         draft.unlink()
-        self.assertEqual(remove(), 0)
+        removed = self.hook("remove", worktree_path=str(path))
+        self.assertEqual(removed.returncode, 0, removed.stderr)
         self.assertFalse(path.exists())
+        self.assertEqual(note.read_text(), "shared")
+
+    def test_remove_hook_preserves_unrelated_thoughts_link(self):
+        path = self.worktree("hook")
+        link = path / "thoughts"
+        link.symlink_to(self.tmp / "private")
+        self.assertNotEqual(self.hook("remove", worktree_path=str(path)).returncode, 0)
+        self.assertEqual(link.readlink(), self.tmp / "private")
+        link.unlink()
+        self.assertEqual(self.hook("remove", worktree_path=str(path)).returncode, 0)
+        self.assertFalse(path.exists())
+
+    def test_remove_hook_keeps_shared_link_when_locked(self):
+        path = self.worktree("locked-hook")
+        thoughts = self.repo / "thoughts"
+        thoughts.mkdir()
+        (path / "thoughts").symlink_to(thoughts)
+        self.git("worktree", "lock", str(path))
+        self.assertNotEqual(self.hook("remove", worktree_path=str(path)).returncode, 0)
+        self.assertEqual((path / "thoughts").readlink(), thoughts)
 
     def test_a_dry_run_names_a_merged_worktree_and_removes_nothing(self):
         path = self.worktree("done")

@@ -24,7 +24,10 @@ INPUT=$(cat)
 CMD=$(jq -r '.tool_input.command // empty' <<<"$INPUT")
 [ -z "$CMD" ] && exit 0
 
-START=$'(^|[;&|\n])[[:blank:]]*([[:alpha:]_][[:alnum:]_]*=[^[:space:];&|]+[[:blank:]]+)*((poetry|uv)[[:blank:]]+run[[:blank:]]+)?'
+ASSIGN='[[:alpha:]_][[:alnum:]_]*=[^[:space:];&|]+[[:blank:]]+'
+UV_FLAGS='((--no-project|--isolated|--frozen|--locked|--with(=|[[:blank:]]+)[^[:space:];&|]+)[[:blank:]]+)*'
+START=$'(^|[;&|\n])[[:blank:]]*'"($ASSIGN|(command|time|env)[[:blank:]]+)*"
+START+="(poetry[[:blank:]]+run[[:blank:]]+|uv[[:blank:]]+run[[:blank:]]+$UV_FLAGS)?"
 JUST_CI_RE="$START"'just[[:space:]]+(check|ci)([^[:alnum:]_]|$)'
 JUST_LINT_RE="$START"'just[[:space:]]+lint([^[:alnum:]_]|$)'
 JUST_TEST_RE="$START"'just[[:space:]]+test([^[:alnum:]_]|$)'
@@ -169,6 +172,9 @@ exit_shown() {
 passed() {
   local CMD="$RUN_CMD"
   [[ "$CMD" =~ $1 ]] || return 1
+  # A fallback can succeed without ever starting the runner.
+  local before="${CMD%%"${BASH_REMATCH[0]}"*}${BASH_REMATCH[1]}"
+  [[ "$before" == *"||"* ]] && return 1
   { exit_shown "$1" || then_read_only "$1"; } && return 0
   ! output_failed && ! hidden_exit "$1"
 }

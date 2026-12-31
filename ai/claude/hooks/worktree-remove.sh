@@ -10,7 +10,16 @@ dir=$(jq -r '.worktree_path')
 
 common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 if [ -n "$common" ]; then
-  git -C "$(dirname "$common")" worktree remove "$dir" >&2
+  main=$(dirname "$common")
+  link="$dir/thoughts"
+  if [ -L "$link" ] && [ "$(readlink "$link")" = "$main/thoughts" ] &&
+      [ "$(git -C "$dir" status --porcelain --untracked-files=all)" = "?? thoughts" ]; then
+    unlink "$link" || exit 1
+    # Git can still reject removal, for example when the worktree is locked.
+    git -C "$main" worktree remove "$dir" >&2 || ln -s "$main/thoughts" "$link"
+  else
+    git -C "$main" worktree remove "$dir" >&2
+  fi
 fi
 
 if [ -e "$dir" ]; then

@@ -123,7 +123,7 @@ def _codex_read_paths(command, successful=True):
     # Split into segments on && || ; | and newlines (punctuation_chars splits them
     # when glued to a word; newline is removed from whitespace so it separates).
     try:
-        lex = shlex.shlex(payload, posix=True, punctuation_chars=";&|\n")
+        lex = shlex.shlex(payload.rstrip(), posix=True, punctuation_chars=";&|\n")
         lex.whitespace = " \t\r"
         lex.whitespace_split = True
         words = list(lex)
