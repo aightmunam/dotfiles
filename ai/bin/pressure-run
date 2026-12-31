@@ -449,8 +449,9 @@ def run_tool(tool, prompt, args):
         # Own session: a timeout or exit kills the whole group, so no child
         # (shell command, node worker) lives on as an orphan.
         try:
-            proc = subprocess.Popen(cmd, cwd=scratch, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                    stderr=subprocess.PIPE, text=True, start_new_session=True)
+            env = {**os.environ, "RIG_MEM_OFF": "1"}
+            proc = subprocess.Popen(cmd, cwd=scratch, env=env, stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
         except OSError as exc:
             raise SetupError(f"{tool} did not start: {exc}") from exc
         try:

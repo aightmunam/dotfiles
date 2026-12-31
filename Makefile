@@ -90,6 +90,7 @@ post-install:
 	echo "-> Claude settings.json (machine-local; template only if missing)"; \
 	if [ -f "$$HOME/.claude/settings.json" ]; then skip "exists — left as is (machine-local; may hold confidential/env config)"; \
 	else mkdir -p "$$HOME/.claude"; cp ai/claude/settings.json "$$HOME/.claude/settings.json"; ok "created from sanitized template"; fi; \
+	rig mem install || warn "memory hook installation failed. Retry with rig mem install"; \
 	echo "-> secrets scaffold (~/.zshenv.local)"; \
 	if [ -f "$$HOME/.zshenv.local" ]; then skip "exists — left untouched"; \
 	else cp zshenv.local.example "$$HOME/.zshenv.local"; ok "created from template — fill in real secrets"; fi; \

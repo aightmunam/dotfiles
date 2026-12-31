@@ -34,5 +34,20 @@ in
         StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/rig-thoughts-sync.launchd.log";
       };
     };
+
+    launchd.agents.rig-mem-sync = {
+      enable = true;
+      config = {
+        ProgramArguments = [
+          "${inputs.rig.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/rig"
+          "mem"
+          "sync"
+        ];
+        StartInterval = 3600;
+        RunAtLoad = true;
+        StandardOutPath = "${config.home.homeDirectory}/Library/Logs/rig-mem-sync.launchd.log";
+        StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/rig-mem-sync.launchd.log";
+      };
+    };
   };
 }

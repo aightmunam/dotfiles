@@ -288,6 +288,21 @@ class RoutingEvalTest(unittest.TestCase):
         self.assertFalse(self.re.turn_ended({"type": "error"}, "codex"))
         self.assertTrue(self.re.turn_ended({"type": "turn.failed"}, "codex"))
 
+    def test_routing_eval_turns_memory_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / "claude"
+            exe.write_text(
+                '#!/bin/sh\n'
+                'echo "$RIG_MEM_OFF" > "$0.result.txt"\n'
+                """echo '{"type":"result","subtype":"success"}'\n"""
+            )
+            exe.chmod(0o755)
+            args = mock.Mock(live=False, budget=0.3)
+            with mock.patch.dict(os.environ, {"PATH": tmp}):
+                os.environ.pop("RIG_MEM_OFF", None)
+                self.re.run_row("claude", self.rows[0], args)
+            self.assertEqual((Path(tmp) / "claude.result.txt").read_text().strip(), "1")
+
     def test_run_row_stops_and_kills_children(self):
         fake = textwrap.dedent("""\
             #!/usr/bin/env python3

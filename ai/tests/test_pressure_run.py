@@ -426,6 +426,24 @@ class PressureRunTest(unittest.TestCase):
             time.sleep(0.1)
         return False
 
+    def test_pressure_run_turns_memory_off(self):
+        import os
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / "claude"
+            exe.write_text(
+                '#!/bin/sh\n'
+                'echo "$RIG_MEM_OFF" > "$0.result.txt"\n'
+                """echo '{"type":"result","subtype":"success"}'\n"""
+            )
+            exe.chmod(0o755)
+            args = self.pr.parse_args(["--scenario", "unused", "--red", "--out", tmp])
+            with mock.patch.dict(os.environ, {"PATH": tmp}):
+                os.environ.pop("RIG_MEM_OFF", None)
+                self.pr.run_tool("claude", "p", args)
+            self.assertEqual((Path(tmp) / "claude.result.txt").read_text().strip(), "1")
+
     def test_normal_exit_kills_child_processes(self):
         import contextlib, io, os, textwrap
         from unittest import mock
