@@ -22,6 +22,9 @@
 
 - Run the smallest test set that can fail. Give the file and the test name.
 - `build` runs each whole file of browser tests one time for each phase. It does this in the first review, after the named tests pass. The implementer runs only named browser tests.
+- After each whole file, record its path, exit code and failed test names in `<ledger>/phase-<n>-browser.md`.
+- On resume, run a whole file only if it has no result in that record.
+- Use the recorded failures for the next fix.
 - After each change that can affect browser behavior or appearance, check the affected behavior or appearance in a browser.
 - Run the affected browser tests by name.
 - If no test covers the change, check it directly in the browser and record the result.
