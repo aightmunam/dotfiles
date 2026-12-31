@@ -22,7 +22,11 @@
 
 - Run the smallest test set that can fail. Give the file and the test name.
 - `build` runs each whole file of browser tests one time for each phase. It does this in the first review, after the named tests pass. The implementer runs only named browser tests.
-- After a fix round, a merge, or the Low round, run only the named browser tests that the change can affect. The full suite runs the rest. If the whole file fails, run only the failed tests by name after the fix.
+- After each change that can affect browser behavior or appearance, check the affected behavior or appearance in a browser.
+- Run the affected browser tests by name.
+- If no test covers the change, check it directly in the browser and record the result.
+- After a fix round, a merge, or the Low round, also run each failed browser test by name.
+- Leave the other tests for the full suite.
 - Put `~/.agents/bin/heavy-run` before the full suite, before one or more whole files of browser tests, and before a picture run. Do not use it for a named test, a type check, or lint.
 - `heavy-run` waits for one of two slots. All repos share the slots. The wait counts toward the time limit of your tool. Exit 125 is an error of `heavy-run` itself. Report it.
 - Do not poll a command with `sleep`.
