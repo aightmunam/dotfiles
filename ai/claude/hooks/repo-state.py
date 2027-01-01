@@ -71,7 +71,7 @@ def report(cwd):
 def main():
     try:
         text = report(json.load(sys.stdin).get("cwd") or os.getcwd())
-    except Exception:  # a session start must not fail on this hook
+    except Exception:  # noqa: BLE001 (a session start must not fail on this hook)
         return
     if text:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))

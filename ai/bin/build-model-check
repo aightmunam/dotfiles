@@ -18,7 +18,14 @@ one phase). Baseline = runs before --cutover. Trial = runs from --cutover.
 Verdict: WORSE when trial rework is more than 1.5 times baseline rework,
 with at least --min-runs Sonnet first dispatches. Exit 1 on WORSE.
 """
-import argparse, collections, datetime as dt, glob, json, os, re, sys
+import argparse
+import collections
+import datetime as dt
+import glob
+import json
+import os
+import re
+import sys
 
 ROOT = os.path.expanduser("~/.claude/projects")
 SKILLS = {os.path.basename(p.rstrip("/")) for p in glob.glob(os.path.expanduser("~/.claude/skills/*/"))}

@@ -180,7 +180,8 @@ class PressureRunTest(unittest.TestCase):
         self.assertIsNone(self.pr.run_error(fixture("codex_message.jsonl") + [{"type": "turn.completed"}], "codex"))
 
     def _run_main_with_fake_cli(self, stdout, returncode, tool="claude"):
-        import contextlib, io
+        import contextlib
+        import io
         from unittest import mock
 
         class FakePopen:
@@ -386,7 +387,8 @@ class PressureRunTest(unittest.TestCase):
             self.assertIn("bad --expect-command", run.stderr)
 
     def test_one_setup_error_keeps_other_line(self):
-        import contextlib, io
+        import contextlib
+        import io
         from unittest import mock
         ok = fixture("claude_skill_tool.jsonl") + [claude_text("done")]
 
@@ -409,7 +411,8 @@ class PressureRunTest(unittest.TestCase):
         self.assertIn("codex not found on PATH", err.getvalue())
 
     def test_other_exception_keeps_other_line(self):
-        import contextlib, io
+        import contextlib
+        import io
         from unittest import mock
         ok = fixture("claude_skill_tool.jsonl") + [claude_text("done")]
 
@@ -432,7 +435,8 @@ class PressureRunTest(unittest.TestCase):
         self.assertIn("disk full", out.getvalue())
 
     def _child_is_gone(self, pid):
-        import os, time
+        import os
+        import time
         for _ in range(30):
             try:
                 os.kill(pid, 0)
@@ -460,7 +464,10 @@ class PressureRunTest(unittest.TestCase):
             self.assertEqual((Path(tmp) / "claude.result.txt").read_text().strip(), "1")
 
     def test_normal_exit_kills_child_processes(self):
-        import contextlib, io, os, textwrap
+        import contextlib
+        import io
+        import os
+        import textwrap
         from unittest import mock
         fake = textwrap.dedent(f"""\
             #!{sys.executable}
@@ -499,7 +506,11 @@ class PressureRunTest(unittest.TestCase):
             killpg.assert_called_once_with(done.pid, self.pr.signal.SIGTERM)
 
     def test_timeout_kills_child_processes(self):
-        import contextlib, io, os, textwrap, time
+        import contextlib
+        import io
+        import os
+        import textwrap
+        import time
         from unittest import mock
         fake = textwrap.dedent(f"""\
             #!{sys.executable}

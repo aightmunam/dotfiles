@@ -27,7 +27,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 AI = HERE.parent
-LIVE = set()  # process groups of running agents
+LIVE: set[int] = set()  # process groups of running agents
 CACHE = Path(os.environ.get("AGENT_EVAL_HOME", Path.home() / ".cache/agent-eval"))
 PARTS = ["AGENTS.md", "claude/CLAUDE.md", "claude/settings.json", "claude/hooks", "claude/output-styles",
          "skills", "principles", "agents", "bin", "test-cards", "vendor"]

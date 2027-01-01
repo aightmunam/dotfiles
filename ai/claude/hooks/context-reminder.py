@@ -58,5 +58,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
+    except Exception:  # noqa: BLE001, S110 (a reminder must not fail the session)
         pass

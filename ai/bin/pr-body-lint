@@ -89,7 +89,7 @@ def lint(lines):
             close()
             seen_lead = False
             continue
-        if stripped.startswith("<!--") or stripped.startswith("|"):
+        if stripped.startswith(("<!--", "|")):
             close()
             continue
         if BULLET.match(line):

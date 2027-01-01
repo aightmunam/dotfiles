@@ -209,7 +209,7 @@ def build_command(tool, prompt, cwd, budget, live):
     return PR.build_command(tool, prompt, cwd, False, budget, "user,project" if live else "project")
 
 
-RUNNING = set()
+RUNNING: set[subprocess.Popen] = set()
 RUNNING_LOCK = threading.Lock()
 
 
@@ -359,8 +359,8 @@ def main(argv=None):
                 (out / "raw" / f"{row['id']}-{tool}.jsonl").write_text(raw, encoding="utf-8")
             except SetupError:
                 raise
-            except Exception as exc:
-                raise SetupError(f"{row['id']} {tool}: {exc!r}")
+            except Exception as exc:  # noqa: BLE001 (any failure stops the run and names its row)
+                raise SetupError(f"{row['id']} {tool}: {exc!r}") from exc
             got = "error" if note else got_skill(events, tool, row["expected"])
             return {"id": row["id"], "expected": row["expected"], "pair": row["pair"],
                     "got": got, "pass": got == row["expected"], "note": note}

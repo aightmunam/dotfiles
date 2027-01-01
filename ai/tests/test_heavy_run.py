@@ -147,7 +147,7 @@ class HeavyRun(unittest.TestCase):
         for number in (signal.SIGTERM, signal.SIGHUP):
             with self.subTest(number.name):
                 process = self.start("python3", "-c", exit_9_on(number.name),
-                                     preexec_fn=lambda: signal.signal(number, signal.SIG_DFL))
+                                     preexec_fn=lambda number=number: signal.signal(number, signal.SIG_DFL))
                 self.assertEqual(self.line(process.stdout), "ready\n")
                 process.send_signal(number)
                 self.assertEqual(process.wait(timeout=TIMEOUT), 9)
@@ -181,7 +181,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         for number in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
             with self.subTest(number.name):
                 process = self.start("sh", "-c", "echo ready; read line; exit 7",
-                                     preexec_fn=lambda: signal.signal(number, signal.SIG_IGN))
+                                     preexec_fn=lambda number=number: signal.signal(number, signal.SIG_IGN))
                 self.assertEqual(self.line(process.stdout), "ready\n")
 
                 os.killpg(process.pid, number)

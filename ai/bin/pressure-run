@@ -471,12 +471,12 @@ def run_tool(tool, prompt, args):
             raise SetupError(f"{tool} did not start: {exc}") from exc
         try:
             stdout, stderr = proc.communicate(timeout=RUN_TIMEOUT)
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as exc:
             kill_group(proc)
             killed = True
             stdout, _ = proc.communicate()
             (out / f"{tool}.jsonl").write_text(stdout or "", encoding="utf-8")
-            raise SetupError(f"{tool} run timed out after {RUN_TIMEOUT}s")
+            raise SetupError(f"{tool} run timed out after {RUN_TIMEOUT}s") from exc
         returncode = proc.returncode
     finally:
         if proc is not None and not killed:
@@ -529,7 +529,7 @@ def main(argv=None):
             try:
                 re.compile(pattern)
             except re.error as exc:
-                raise SetupError(f"bad --expect-command {pattern!r}: {exc}")
+                raise SetupError(f"bad --expect-command {pattern!r}: {exc}") from exc
         prompt = scenario.read_text(encoding="utf-8").strip()
         tools = TOOLS if args.tool == "both" else (args.tool,)
 
