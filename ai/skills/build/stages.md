@@ -14,6 +14,10 @@ A plan with `status: in-progress` is a run that stopped. Do not ask if you can r
 
 1. Find the worktree and the branch of the plan with `git worktree list`. Use them. Do not make new ones.
 2. Check `git status --short`. Preserve unrelated edits regardless of age. Stop if they block the phase.
+   For each `broken` row in `<ledger>/phase-<n>-breaks.md`, check the input file in that phase worktree.
+   Undo only the recorded edit if it is still present.
+   Stop if you cannot separate it from other edits.
+   Set the row to `open` when the recorded edit is absent.
 3. Read the ledger and `git log`. Before a merge, check both verdicts and the current phase branch tip.
    Merge only a missing phase head with two PASS results that still matches the branch tip.
    Send a changed head for a new review. Keep failed phases separate.

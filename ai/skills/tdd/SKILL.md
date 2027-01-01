@@ -29,7 +29,7 @@ description: Use when you make one change test first and no plan exists. Use whe
 
 - **DB seams are normal tests.** A test that reads and writes the test database is not an integration test. At an external boundary, assert the row that the code wrote or the message that it sent. Do not mock the database when the repo has a test database fixture. If the repo has no fixture, propose one in step 3. The repo CLAUDE.md wins for calls to external services.
 - **Mock only what you do not own.** Mock an external service, time, or randomness. The payload that a mocked external service gets is behavior. Never assert that a mock exists.
-- **Two edits.** Break the behavior: the test must fail. Change the internals and keep each result: the test must pass.
+- **Two edits.** Break the behavior: the test must fail. The red run in step 4 shows this, so do not break the code again after green. Change the internals and keep each result: the test must pass.
 - **Write the expected value as a literal.** Never take it from a run. Never compute it the way the code does.
 - **A "never called" assertion has a pair.** Add a case where the call happens.
 - **The error type is the contract.** Do not assert the exact message.
