@@ -26,6 +26,10 @@ class LeanSettingsTest(unittest.TestCase):
     def test_skills_that_stop_loading_without_a_description_keep_it(self):
         self.assertEqual({"loop", "anthropic-skills:pdf"} & set(self.lean["skillOverrides"]), set())
 
+    def test_docs_and_data_connectors_stay_available(self):
+        denied = {s["serverName"] for s in self.lean["deniedMcpServers"]}
+        self.assertEqual(denied, {"claude.ai Shopify", "claude.ai Google Calendar", "claude.ai Meetings"})
+
     def test_off_by_default(self):
         self.assertEqual(set(self.lean) & set(json.loads(TEMPLATE.read_text())), set())
 
