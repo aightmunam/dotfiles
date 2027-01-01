@@ -70,6 +70,46 @@ class BranchGuardTest(unittest.TestCase):
         git(self.repo, "checkout", "-q", "-b", "feat/x")
         self.assertEqual(self._decision("git push origin main"), "ask")
 
+    def test_asks_for_a_push_inside_shell_syntax(self):
+        git(self.repo, "checkout", "-q", "-b", "feat/x")
+        for command in [
+            "(git push origin main)",
+            "( (git push origin main) )",
+            "out=$(git push origin main 2>&1)",
+            'echo "$(git push origin main)"',
+            "git push $(echo origin) main",
+            "cd $(pwd) && git push origin main",
+            "cd $(pwd) && git push origin HEAD:main",
+            "{ git push origin main; }",
+            "if ! git push origin main; then echo no; fi",
+            "for i in 1 2; do git push origin main; done",
+            "case $x in a) git push origin main;; esac",
+            "time git push origin main",
+            "sleep 1 & git push origin main",
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(self._decision(command), "ask")
+
+    def test_a_subshell_cd_ends_with_the_subshell(self):
+        other = self.root / "other"
+        other.mkdir()
+        git(other, "init", "-q", "-b", "feat/x")
+        git(other, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
+        for command, cwd, decision in [
+            (f"(cd {self.repo} && git push)", other, "ask"),
+            (f"cd {self.repo} && (git push)", other, "ask"),
+            (f"(cd {other} && git push)", self.repo, "allow"),
+            (f"(cd {other} && ls); git push", self.repo, "ask"),
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(self._decision(command, cwd=cwd), decision)
+
+    def test_allows_a_feature_push_inside_shell_syntax(self):
+        git(self.repo, "checkout", "-q", "-b", "feat/x")
+        for command in ["(git push -u origin feat/x)", "if git push; then echo ok; fi", "git push 2>&1 & wait"]:
+            with self.subTest(command=command):
+                self.assertEqual(self._decision(command), "allow")
+
     def test_ignores_other_commands(self):
         for command in ["git status", "git pull", "ls push", "git commit -m push"]:
             self.assertEqual(self._decision(command), "allow", command)
