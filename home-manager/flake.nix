@@ -13,7 +13,7 @@
     herdr.inputs.nixpkgs.follows = "nixpkgs";
 
     # Bump the tag, then run `nix flake update rig`.
-    rig.url = "git+ssh://git@github.com/aightmunam/rig?ref=refs/tags/v0.5.0";
+    rig.url = "git+ssh://git@github.com/aightmunam/rig?ref=refs/tags/v0.6.0";
     rig.inputs.nixpkgs.follows = "nixpkgs";
   };
 
