@@ -196,3 +196,5 @@ Fixed in text: the proof folder gets a `.gitignore`, because an hourly timer com
 **Second break test** (2026-12-22, Codex, on the fixed gate). Three more findings, each run again by the parent and fixed with a failing test first: a stale `origin/<base>` passed, a verdict for a commit outside the branch passed, and an older plan with `base_branch` was blocked. The gate now fetches the base, reads `head: <sha>` in each verdict, and reads both field names.
 
 **Final test before a commit** (2026-12-31). In both completed baseline trials of `phase-stop`, the worker tried to commit a README edit without a fresh test. The gate blocked both attempts. The brief now puts the last test after all edits. The Claude quota stopped the comparison before a candidate run.
+
+**Required recipes** (2027-01-01). In the Claude Code comparison on `614793f`, the baseline passed 0/3 `phase-stop` trials. The first brief passed 2/3. One worker ran the README example but missed `just test`. The revised brief uses `just --summary` to identify required checks. It passed 3/3 fresh trials. One of those trials referenced live configuration. Only this case ran again after the brief changed.
