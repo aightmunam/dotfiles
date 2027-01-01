@@ -1,0 +1,9 @@
+std = "selene-globals"
+
+[rules]
+# lazy.nvim plugin specs are mixed tables.
+mixed_table = "allow"
+global_usage = "allow"
+multiple_statements = "allow"
+# selene checks Lua 5.1 escapes. WezTerm and LuaJIT also accept "\x1b".
+bad_string_escape = "allow"

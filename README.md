@@ -44,9 +44,10 @@ Complexipy to block new or worsened scores above 15 in staged Python changes.
 Run `uvx pre-commit run complexipy` to check staged changes by hand.
 
 CI runs ruff, mypy, shellcheck, a slop check, and complexity checks for Python, Lua
-and shell on each pull request. These are hooks in `.pre-commit-config.yaml`. Run one
+and shell on each pull request. It runs selene only when a `.lua` file changes. These are hooks in `.pre-commit-config.yaml`. Run one
 with `uvx pre-commit run <id> --all-files`. `complexity-shell` needs
-[shellmetrics](https://github.com/shellspec/shellmetrics) on your PATH.
+[shellmetrics](https://github.com/shellspec/shellmetrics) on your PATH, and `selene` needs
+[selene](https://github.com/Kampfkarren/selene).
 CI also runs `ai/tests` and scans the git history for secrets.
 
 ## Keep private things out

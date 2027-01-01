@@ -294,13 +294,7 @@ function M.config()
     },
     tabline = {},
     winbar = {
-      lualine_a = {
-        {
-          function()
-            return dropbar()
-          end,
-        },
-      },
+      lualine_a = {},
       lualine_b = {},
       lualine_c = {
         {

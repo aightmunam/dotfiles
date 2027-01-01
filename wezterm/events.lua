@@ -11,6 +11,7 @@ end)
 -- end)
 
 -- Readjust font size on window resize to get rid of the padding at the bottom
+-- selene: allow(unused_variable)
 function readjust_font_size(window, pane)
   local window_dims = window:get_dimensions()
   local pane_dims = pane:get_dimensions()
