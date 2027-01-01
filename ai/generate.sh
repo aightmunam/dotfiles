@@ -165,6 +165,17 @@ add_mcp_server() { # $1=tool. Reads n, cmd, url, args and envs from the loop bel
       else codex mcp add "$n" "${eflags[@]}" -- "$cmd" "${args[@]}" >/dev/null 2>&1; fi ;;
   esac
 }
+# A re-add starts a new OAuth login in Codex, so an unchanged remote server stays as it is.
+has_mcp_url() { # $1=tool. Reads n and url from the loop below.
+  local have
+  [ -n "$url" ] || return 1
+  case "$1" in
+    claude) have="$(jq -r --arg n "$n" '.mcpServers[$n].url // empty' "$HOME/.claude.json" 2>/dev/null)" ;;
+    gemini) have="$(jq -r --arg n "$n" '.mcpServers[$n].url // empty' "$HOME/.gemini/settings.json" 2>/dev/null)" ;;
+    codex) have="$(codex mcp get "$n" --json 2>/dev/null | jq -r '.transport.url // empty' 2>/dev/null)" ;;
+  esac
+  [ "$have" = "$url" ]
+}
 servers="$AI/mcp/servers.json"
 set +u  # macOS bash 3.2 treats an empty array as unset.
 if [ -f "$servers" ] && command -v jq >/dev/null 2>&1; then
@@ -177,6 +188,7 @@ if [ -f "$servers" ] && command -v jq >/dev/null 2>&1; then
     envs=(); while IFS= read -r pair; do envs+=( "$pair" ); done < <(jq -r ".servers[\"$n\"].env // {} | to_entries[] | \"\(.key)=\(.value)\"" "$servers")
     for tool in claude gemini codex; do
       command -v "$tool" >/dev/null 2>&1 || { log "• $n -> $tool (not installed, skipped)"; continue; }
+      if has_mcp_url "$tool"; then log "✓ $n -> $tool (unchanged)"; continue; fi
       "$tool" mcp remove "$n" >/dev/null 2>&1 || true
       if add_mcp_server "$tool"; then log "✓ $n -> $tool"; else log "⚠️  $n -> $tool (add failed)"; fi
     done

@@ -55,6 +55,30 @@ class GenerateCleanupTest(unittest.TestCase):
         self.assertIn("✓ local -> codex", log)
         self.assertIn("remote -> codex (add failed)", log)
 
+    def test_keeps_a_remote_server_that_is_registered_at_the_same_url(self):
+        servers = {"same": {"url": "https://example.test/mcp"}, "moved": {"url": "https://new.test/mcp"}}
+        (self.ai / "mcp" / "servers.json").write_text(json.dumps({"servers": servers}))
+        old = {"same": {"url": "https://example.test/mcp"}, "moved": {"url": "https://old.test/mcp"}}
+        (self.home / ".claude.json").write_text(json.dumps({"mcpServers": old}))
+        (self.home / ".gemini").mkdir()
+        (self.home / ".gemini" / "settings.json").write_text(json.dumps({"mcpServers": old}))
+        bin_dir = self.home / "bin"
+        bin_dir.mkdir()
+        calls = self.home / "calls"
+        for tool in ("claude", "gemini", "codex"):
+            fake = bin_dir / tool
+            fake.write_text(f'#!/bin/sh\necho "{tool} $2 $*" >> "{calls}"\n'
+                            'case "$*" in\n'
+                            '"mcp get same --json") echo \'{"transport":{"url":"https://example.test/mcp"}}\' ;;\n'
+                            '"mcp get moved --json") echo \'{"transport":{"url":"https://old.test/mcp"}}\' ;;\n'
+                            'esac\n')
+            fake.chmod(0o755)
+        self.generate(f"{bin_dir}:/usr/bin:/bin")
+        changes = [c for c in calls.read_text().splitlines() if c.split()[1] in ("add", "remove")]
+        self.assertEqual([c for c in changes if "same" in c], [])
+        self.assertEqual([" ".join(c.split()[:2]) for c in changes if "moved" in c], [
+            "claude remove", "claude add", "gemini remove", "gemini add", "codex remove", "codex add"])
+
     def test_a_renamed_skill_leaves_no_old_link_or_command(self):
         self.generate()
         (self.ai / "skills" / "catch-up").rename(self.ai / "skills" / "old-name-test")

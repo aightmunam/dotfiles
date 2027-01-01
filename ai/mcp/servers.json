@@ -1,6 +1,11 @@
 {
   "_comment": "Canonical, tool-neutral MCP server list. generate.sh fans these into Claude/Gemini/Codex via each tool's native `mcp add`. Secrets go in env values as ${VAR} placeholders (expanded by each tool at runtime), never literal.",
-  "servers": {},
+  "servers": {
+    "t3-code": {
+      "transport": "http",
+      "url": "http://127.0.0.1:3773/mcp"
+    }
+  },
   "_disabled_comment": "generate.sh reads only .servers. To turn a server back on, move it from _disabled into servers and run ai/generate.sh. Sentry was disabled 2026-12-19: the mcp-remote stdio proxy opened a login tab for each session.",
   "_disabled": {
     "sentry": {
