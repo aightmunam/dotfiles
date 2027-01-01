@@ -47,7 +47,7 @@ def replacement_present(text: str, old: str, new: str, observed: set[str]) -> bo
     tokens = re.compile(r"\\(?:0[0-7]{0,2}|[0-7]{3}|(g<[^>]+>|[1-9][0-9]?)|[\s\S])")
     if any(token[1] is not None for token in tokens.finditer(new)):
         return any(expansion in text for expansion in observed)
-    return re.match("", "").expand(new) in text  # type: ignore[union-attr]  # an empty pattern always matches
+    return re.sub("", new, "") in text
 
 
 def atomic_write(path: Path, text: str) -> None:
