@@ -14,6 +14,7 @@ INPUT=$(cat)
 export INPUT
 exec python3 - <<'PY'
 import json, os, re, shlex, subprocess
+from itertools import chain
 
 try:
     data = json.loads(os.environ.get("INPUT") or "{}")
@@ -24,7 +25,10 @@ if "push" not in command:
     raise SystemExit(0)
 protected = set(filter(None, os.environ.get("CC_PROTECT_BRANCHES", "main:master").split(":")))
 cwd = data.get("cwd") or os.getcwd()
-PREFIXES = {"{", "!", "if", "then", "elif", "else", "while", "until", "do", "time", "command", "env", "exec"}
+PREFIXES = {"!", "if", "then", "elif", "else", "while", "until", "do", "time", "command", "env", "exec", "nohup"}
+LINES = r"&&|\|\||[;|\n]"
+# The last two parts split after "{" and after a (pattern) of a case.
+SYNTAX = LINES + r"|[()]|(?<![<>])&(?!>)|(?<!\$)\{\s|(?<=\x01)\s+(?=git\b)"
 groups = []
 
 
@@ -38,12 +42,13 @@ def current_branch(path):
     return out.stdout.strip() if out.returncode == 0 else ""
 
 
-def words(segment):
+def words(segment, syntax):
     try:
         toks = shlex.split(segment)
     except ValueError:
         toks = segment.split()
-    while toks and (toks[0] in PREFIXES or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", toks[0])):
+    while toks and (re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", toks[0])
+                    or syntax and (toks[0] in PREFIXES or toks[0].startswith("-"))):
         toks.pop(0)
     return [t for t in toks if not re.search(r"[<>]", t)]
 
@@ -91,16 +96,16 @@ def git_args(here, toks):
     return here, toks[i:]
 
 
-def pushes(text, here):
-    """Yield the directory and arguments of each git push, also inside parentheses."""
-    found = 1
+def pushes(text, here, syntax):
+    """Yield the directory and arguments of each git push, with syntax also inside parentheses."""
+    found = syntax
     while found:
         text, found = re.subn(r"\$?\(([^()]*)\)", stash, text)
-    for segment in re.split(r"&&|\|\||[;|\n()]|(?<![<>])&(?!>)", text):
+    for segment in re.split(SYNTAX if syntax else LINES, text):
         # A cd in parentheses ends with them, so each group gets its own copy of here.
         for index in re.findall(r"\x01(\d+)\x01", segment):
-            yield from pushes(groups[int(index)], here)
-        toks = words(segment)
+            yield from pushes(groups[int(index)], here, syntax)
+        toks = words(segment, syntax)
         if toks[:1] == ["cd"] and len(toks) > 1:
             here = resolve(here, toks[1])
         elif toks[:1] == ["git"]:
@@ -109,7 +114,9 @@ def pushes(text, here):
                 yield path, args[1:]
 
 
-for path, args in pushes(command.replace("\1", ""), cwd):
+command = command.replace("\1", "")
+# SYNTAX also splits quoted text, so the plain reading runs too. Either one can ask.
+for path, args in chain(pushes(command, cwd, False), pushes(command, cwd, True)):
     target = push_target(path, args)
     if target:
         reason = f"git push to protected branch {target} in {path}. Confirm this push."

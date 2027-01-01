@@ -86,6 +86,40 @@ class BranchGuardTest(unittest.TestCase):
             "case $x in a) git push origin main;; esac",
             "time git push origin main",
             "sleep 1 & git push origin main",
+            "nohup git push origin main &",
+            "time -p git push origin main",
+            "deploy() { git push origin main; }; deploy",
+            "function deploy { git push origin main; }; deploy",
+            "case $x in (a) git push origin main;; esac",
+            "(case $x in a) git push origin main;; esac)",
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(self._decision(command), "ask")
+
+    def test_quoted_shell_characters_do_not_hide_a_push(self):
+        git(self.repo, "checkout", "-q", "-b", "feat/x")
+        for command in [
+            'git push -o "title=Fix A & B" origin main',
+            'git push -o "title=Fix a) and b)" origin main',
+            'git -c user.name="A & B" push origin main',
+            "echo '" + "(" * 1100 + ")" * 1100 + "'; git push origin main",
+        ]:
+            with self.subTest(command=command[:60]):
+                self.assertEqual(self._decision(command), "ask")
+
+    def test_asks_in_a_repo_path_with_shell_characters(self):
+        for name in ["app (old)", "R&D"]:
+            path = self.root / name
+            self.repo.rename(path)
+            self.repo = path
+            for command in [f'cd "{path}" && git push', f'git -C "{path}" push']:
+                with self.subTest(command=command):
+                    self.assertEqual(self._decision(command, cwd=self.root), "ask")
+
+    def test_a_cd_that_may_not_run_does_not_hide_a_push(self):
+        for command in [
+            "if [ -d missing ]; then cd missing; fi; git push",
+            "for d in a b; do cd $d && git push; done",
         ]:
             with self.subTest(command=command):
                 self.assertEqual(self._decision(command), "ask")
