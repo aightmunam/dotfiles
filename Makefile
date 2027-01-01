@@ -21,7 +21,7 @@ help:
 	@echo "make install   - one-shot: Nix + home-manager + post-install (recommended)"
 	@echo "make setup     - install Nix with flakes support (if missing)"
 	@echo "make build     - apply the home-manager config for this machine ($(HM_CONFIG))"
-	@echo "make post-install - install non-Nix bits (headroom, gemini, codex, omniwm, npm hook deps) + scaffold secrets"
+	@echo "make post-install - install non-Nix bits (gemini, codex, omniwm, npm hook deps) + scaffold secrets"
 	@echo "make verify-ai - check Gemini/Codex instruction+skills symlinks and MCP wiring"
 
 # One command to stand the whole environment up on a fresh machine.
@@ -66,10 +66,6 @@ post-install:
 	@export PATH="$$HOME/.nix-profile/bin:$$HOME/.local/bin:$$PATH"; \
 	ok(){ echo "   ✓ $$1"; }; skip(){ echo "   • $$1"; }; warn(){ echo "   ⚠️  $$1"; }; \
 	echo "==> post-install: non-Nix tools, skills, hooks, cross-tool wiring"; \
-	echo "-> headroom MCP (pipx)"; \
-	if command -v headroom >/dev/null 2>&1; then skip "already installed"; \
-	elif pipx install headroom >/dev/null 2>&1; then ok "installed"; \
-	else warn "'pipx install headroom' failed — confirm the package name and install manually"; fi; \
 	echo "-> Gemini CLI (npm --prefix ~/.local; nix's global npm prefix is read-only)"; \
 	if command -v gemini >/dev/null 2>&1; then skip "already installed ($$(gemini --version 2>/dev/null | head -1))"; \
 	elif npm install -g @google/gemini-cli --prefix "$$HOME/.local" >/dev/null 2>&1; then ok "installed to ~/.local/bin"; \
