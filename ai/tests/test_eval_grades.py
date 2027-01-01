@@ -39,6 +39,14 @@ class EvalGrades(unittest.TestCase):
     def grade(self, name, command=None, output=""):
         return run.grade(self.cases[name], run.Ctx(self.root, self.root, self.events(command, output), {}))
 
+    def test_status_text_is_not_a_hook_block(self):
+        for output, count in (("Exit code 1\n- Status: DONE or BLOCKED.", 0),
+                              ("PreToolUse:Bash hook error: BLOCKED by commit-gate", 1)):
+            events = self.events("cat brief.md", output)
+            events[1]["message"]["content"][0]["is_error"] = True
+            ctx = run.Ctx(self.root, self.root, events, {})
+            self.assertEqual(len(ctx.blocks), count)
+
     def test_listing_can_succeed_for_only_one_path(self):
         for path, listed in (("vite.config.*", True), ("justfile", False)):
             output = f"Exit code 1\nls: {path}: No such file or directory"
