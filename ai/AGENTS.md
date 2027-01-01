@@ -101,40 +101,17 @@ Pick the skill from this table by the situation. Read the skill before you act. 
 | Build, design, redesign or restyle a page, screen or component that must not look AI-made, or a project that needs a `DESIGN.md` | `design-interface` |
 | Audit or polish an existing UI or its motion for AI tells. Check each UI, CSS or frontend change before you say done, also after `design-system` work | `audit-interface` |
 
-Tie-break lines, one per set:
+Tie-break lines, for the sets that the table does not settle:
 
-- reply / address: a code change is needed, `address` (it calls `reply` for the text). Text only, `reply`.
-- debug / prove: the cause is not known, `debug`. The change is done and needs evidence, `prove`.
-- pr / review-pr: your own branch, `pr`. Someone else's PR, `review-pr`.
-- recall / catch-up / handoff: this chat since the user's last message, `catch-up`. Across sessions or repos, `recall`. Write state for a later session, `handoff`.
-- reflect / correct / automate-me / new-skill: lessons from a session into skills or AGENTS.md, `reflect`. A repeated mistake guarded in a repo's own code, `correct`. The user's personal working style, `automate-me`. A named skill to write or change, `new-skill`.
-- tdd / build: a plan to execute, `build` (it uses `tdd` per slice). One change with no plan, `tdd`.
-- lead / build / make-plan: a whole feature through several T3 threads, `lead`. Execute one plan in this session, `build`. Only write the plan, `make-plan`.
 - brainstorm / improve-prompt: an idea that needs a design doc, `brainstorm` (it asks the improve-prompt questions in step 1). A prompt to rewrite and hand on, with no design doc, `improve-prompt`.
-- research / explain-code: a written study before a change, `research`. Explain code to the user in chat, `explain-code`.
 - lookup / research / explain-code / recall: a short answer with its source, `lookup`. A written study, `research`. How code works, `explain-code`. The state of your own work, `recall`.
-- rephrase / catch-up: restate one message, `rephrase`. Catch up on many changes, `catch-up`.
-- rephrase / unslop: say the last message again in plain words, `rephrase`. Clean a given finished text, `unslop`.
-- recall / what-did-i-get-done: catch up so you can keep working, `recall`. A standup summary of finished work, `what-did-i-get-done`.
 - prove / verifier / performance: show that your own change works, `prove`. Build a repo's own verify skill, `verifier`. Assess performance risks or check a measured claim, `performance`.
-- make-plan / performance: ordered implementation tasks, `make-plan`. Performance assessment alone, `performance`.
-- review-pr / performance: a full colleague PR review, `review-pr`. Performance assessment alone, `performance`.
 - debug / performance: a failure or regression with an unknown cause, `debug`. Assess expected resource costs or check a measured claim, `performance`.
 - verifier / new-skill: a scripted way to launch, drive and prove one repo's app, `verifier`. Any other skill to write or change, `new-skill`.
 - pr / unslop: write or update a PR body, `pr`. Clean a text that you already wrote, `unslop`.
-- pr / address: reviewer comments that need a code change, `address`. Only the PR body changes, `pr`.
-- staging / prove: deploy a branch to staging and check it, `staging`. Runs in worktrees before a PR, `prove`.
-- staging / data-op: deploy a branch to staging and check it, `staging`. A data change on a real database or a live system, `data-op`.
 - unslop / the writing standard: `## Writing standard` guides text while you write it. `unslop` is a pass over a text that is already written.
-- technical-writing / unslop: write or restructure a doc, `technical-writing`. Clean a given finished text and keep its structure, `unslop`.
-- technical-writing / pr: a PR body, `pr`. A doc file in the repo (README, guide, RFC), `technical-writing`.
 - technical-writing / the writing standard: a full doc, `technical-writing`. A few sentences, the writing standard alone.
-- design-interface / audit-interface: a new page, screen or redesign, `design-interface`. A UI that exists and needs checks or polish, `audit-interface`.
 - design-system / design-interface: the tokens and look of a personal app, `design-system`. A new page or screen in any repo, `design-interface`.
-- design-system / audit-interface: restyle a personal app with its tokens, `design-system`. Check that UI change before you say done, `audit-interface`.
-- brainstorm / design-interface: a vague product idea, `brainstorm`. The look and layout of a page or screen, `design-interface`.
-- unslop / audit-interface: AI tells in prose (PR body, doc, message), `unslop`. AI tells in UI copy, layout or decoration, `audit-interface`.
-- review-pr / audit-interface: a colleague's PR, `review-pr`. The look and feel of a UI, `audit-interface`.
 
 Not these. Use the kept skill and not a rework skill:
 

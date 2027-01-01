@@ -41,21 +41,15 @@ def planned_skills():
 
 
 def tie_break_sets():
-    """Return {set name: [expected skill per side]} from the router's tie-break lines."""
-    text = AGENTS.read_text()
-    section = text.split("Tie-break lines", 1)[1].split("Not these", 1)[0]
-    sets = {}
-    for line in section.splitlines():
-        match = re.match(r"- ([^:]+): ", line)
-        if not match:
-            continue
-        keys = []
-        for part in match.group(1).split("/"):
-            key = re.sub(r"^the-", "", part.strip().lower().replace(" ", "-"))
-            keys.append(key)
-        sides = ["none" if key == "writing-standard" else key for key in keys]
-        sets["/".join(keys)] = sides
-    return sets
+    """Return the set names of the router's tie-break lines, spelled as in prompts.tsv."""
+    section = AGENTS.read_text().split("Tie-break lines", 1)[1].split("Not these", 1)[0]
+    names = re.findall(r"^- ([^:]+): ", section, re.MULTILINE)
+    return {"/".join(re.sub(r"^the-", "", k.strip().lower().replace(" ", "-")) for k in n.split("/")) for n in names}
+
+
+def pair_sides(name):
+    """Return the expected skill for each side of a pair."""
+    return ["none" if key == "writing-standard" else key for key in name.split("/")]
 
 
 class RoutingEvalTest(unittest.TestCase):
@@ -120,17 +114,17 @@ class RoutingEvalTest(unittest.TestCase):
         plain = {r["expected"] for r in self.rows if not r["pair"] and r["id"].startswith("skill-")}
         self.assertEqual(planned - plain, set())
 
-    def test_tsv_covers_each_pair_side(self):
+    def test_each_pair_has_a_prompt_for_each_side(self):
+        pairs = {r["pair"] for r in self.rows if r["pair"]}
+        self.assertEqual(len(pairs), 32)
+        for name in pairs:
+            expected = {r["expected"] for r in self.rows if r["pair"] == name}
+            self.assertEqual(expected, set(pair_sides(name)), name)
+
+    def test_each_tie_break_line_has_prompts(self):
         sets = tie_break_sets()
-        self.assertEqual(len(sets), 32)
-        for name, sides in sets.items():
-            for side in sides:
-                hits = [r for r in self.rows if r["pair"] == name and r["expected"] == side]
-                self.assertTrue(hits, f"no row for side {side} of {name}")
-        known = set(sets)
-        for r in self.rows:
-            if r["pair"]:
-                self.assertIn(r["pair"], known, r["id"])
+        self.assertTrue(sets)
+        self.assertEqual(sets - {r["pair"] for r in self.rows}, set())
 
     def test_tsv_has_one_distractor_per_kept_skill(self):
         dist = [r for r in self.rows if r["id"].startswith("distract-")]
