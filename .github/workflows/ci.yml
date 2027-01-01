@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        hook: [ruff-check, mypy, complexipy, complexity-lua, complexity-shell, slop]
+    name: ${{ matrix.hook }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install shellmetrics
+        if: matrix.hook == 'complexity-shell'
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/shellspec/shellmetrics/b3bfff2af6880443112cdbf2ea449440b30ab9b0/shellmetrics -o "$RUNNER_TEMP/shellmetrics"
+          echo "1aab5caf551811a506f11e569a1c4cf00ddd960d9212428531efb075f45d0a5d  $RUNNER_TEMP/shellmetrics" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/shellmetrics"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # complexipy compares with HEAD, so HEAD must be the base and not the change itself.
+      - name: Point HEAD at the base commit
+        run: git reset --soft HEAD^1
+      - run: uvx pre-commit run ${{ matrix.hook }} --all-files --show-diff-on-failure
