@@ -6,6 +6,7 @@ At 150k+ it tells the user through `systemMessage`. Some harnesses also pass tha
 text to the model (seen in T3 Code). It fires once per 25k band, and a compaction
 resets the count. Any error exits 0 with no output.
 """
+import contextlib
 import json
 import os
 import sys
@@ -56,7 +57,6 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
+    # A reminder must not fail the session.
+    with contextlib.suppress(Exception):
         main()
-    except Exception:
-        pass

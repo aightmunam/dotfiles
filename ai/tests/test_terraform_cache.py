@@ -1,9 +1,9 @@
 """Exercise the zsh entry point with a provider installer that detects overlap."""
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 
 class TerraformCache(unittest.TestCase):

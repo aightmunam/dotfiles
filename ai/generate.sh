@@ -139,7 +139,8 @@ if [ -d "$AI/skills" ]; then
     [ -f "$toml" ] || continue
     name="$(basename "$toml" .toml)"
     [ -d "$AI/skills/$name" ] && continue
-    head -1 "$toml" | grep -qF "$GEN_MARK" && rm -f "$toml" && log "removed stale /$name wrapper"
+    # Not a pipe: under pipefail, grep -q closing it early would skip the cleanup.
+    grep -qF "$GEN_MARK" < <(head -1 "$toml") && rm -f "$toml" && log "removed stale /$name wrapper"
   done
   log "rendered $(find "$HOME/.gemini/commands" -maxdepth 1 -name '*.toml' 2>/dev/null | wc -l | tr -d ' ') /name wrappers into ~/.gemini/commands"
 fi

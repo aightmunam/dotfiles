@@ -1,0 +1,16 @@
+base: lua51
+name: selene-globals
+globals:
+  vim:
+    any: true
+  Snacks:
+    any: true
+  # Hyprland's config API.
+  hl:
+    any: true
+  # Lua does not need the message. selene's own definition does.
+  assert:
+    args:
+      - type: any
+      - type: string
+        required: false

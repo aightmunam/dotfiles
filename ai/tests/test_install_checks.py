@@ -16,7 +16,7 @@ class InstallChecks(unittest.TestCase):
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.env = {"HOME": str(self.root), "PATH": str(self.bin), "TMPDIR": str(self.root)}
-        for name in "sh bash mkdir rm mv chmod cp mktemp grep sed awk dirname jq".split():
+        for name in ["sh", "bash", "mkdir", "rm", "mv", "chmod", "cp", "mktemp", "grep", "sed", "awk", "dirname", "jq"]:
             (self.bin / name).symlink_to(shutil.which(name))
         self.stub("uname", "echo Linux")
         self.stub("rig", "exit 0")

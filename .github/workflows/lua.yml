@@ -1,0 +1,33 @@
+name: Lua
+
+on:
+  pull_request:
+    paths: ['**.lua', selene.toml, selene-globals.yml, .github/workflows/lua.yml]
+  push:
+    branches: [master]
+    paths: ['**.lua', selene.toml, selene-globals.yml, .github/workflows/lua.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  selene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install selene
+        run: |
+          curl -fsSL https://github.com/Kampfkarren/selene/releases/download/0.33.0/selene-light-0.33.0-linux.zip -o "$RUNNER_TEMP/selene.zip"
+          echo "1c635dbe8fa039b703d0d4e1bd8e57e156cfd09a9785cdcbcda8f7be8648936d  $RUNNER_TEMP/selene.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/selene.zip" -d "$RUNNER_TEMP/selene"
+          chmod +x "$RUNNER_TEMP/selene/selene"
+          echo "$RUNNER_TEMP/selene" >> "$GITHUB_PATH"
+      - run: uvx pre-commit@4.7.0 run selene --all-files

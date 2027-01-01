@@ -8,12 +8,18 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = str(HERE.parent / "bin" / "atl")
 CONFLUENCE = "/ex/confluence/cloud-1/wiki"
 JIRA = "/ex/jira/cloud-1/rest/api/3"
+
+
+class Server(HTTPServer):
+    # HTTPServer also looks up the host name, which takes 35 s on GitHub's macOS.
+    server_bind = TCPServer.server_bind
 
 
 class AtlTest(unittest.TestCase):
@@ -39,7 +45,7 @@ class AtlTest(unittest.TestCase):
             def log_message(self, *args):
                 pass
 
-        server = HTTPServer(("127.0.0.1", 0), Handler)
+        server = Server(("127.0.0.1", 0), Handler)
         threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
@@ -47,7 +53,7 @@ class AtlTest(unittest.TestCase):
         local.mkdir(parents=True)
         (local / "atl.json").write_text(json.dumps({
             "email": "me@example.com", "cloud_id": "cloud-1", "site": "https://acme.example.com",
-            "api": f"http://127.0.0.1:{server.server_port}"}))
+            "api": f"http://127.0.0.1:{server.server_address[1]}"}))
         self.keychain('echo "token-$5"')
 
     def keychain(self, script):

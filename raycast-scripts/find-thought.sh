@@ -28,8 +28,8 @@ echo "---"
 if [[ -n "$query" ]]; then
   results=$(rg --files-with-matches --no-messages "$query" "$thoughts_repo" 2>/dev/null | head -15)
 else
-  results=$(find "$thoughts_repo" -type f -name "*.md" -not -path "*/\.*" 2>/dev/null | \
-    xargs ls -t 2>/dev/null | head -15)
+  results=$(find "$thoughts_repo" -type f -name "*.md" -not -path "*/\.*" -print0 2>/dev/null | \
+    xargs -0 ls -t 2>/dev/null | head -15)
 fi
 
 if [[ -z "$results" ]]; then

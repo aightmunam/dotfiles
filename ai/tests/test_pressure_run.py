@@ -177,10 +177,11 @@ class PressureRunTest(unittest.TestCase):
         self.assertIn("error_max_budget_usd", self.pr.run_error([budget], "claude"))
         self.assertIsNone(self.pr.run_error(fixture("claude_result.jsonl"), "claude"))
         self.assertIn("turn.completed", self.pr.run_error(fixture("codex_message.jsonl"), "codex"))
-        self.assertIsNone(self.pr.run_error(fixture("codex_message.jsonl") + [{"type": "turn.completed"}], "codex"))
+        self.assertIsNone(self.pr.run_error([*fixture("codex_message.jsonl"), {"type": "turn.completed"}], "codex"))
 
     def _run_main_with_fake_cli(self, stdout, returncode, tool="claude"):
-        import contextlib, io
+        import contextlib
+        import io
         from unittest import mock
 
         class FakePopen:
@@ -367,12 +368,12 @@ class PressureRunTest(unittest.TestCase):
                "ruff check --select DTZ --stdin-filename app/routers/shipments.py -'")
         started = {"type": "item.started", "item": {"type": "command_execution", "command": cmd, "exit_code": None}}
         done = {"type": "item.completed", "item": {"type": "command_execution", "command": cmd, "exit_code": 1}}
-        self.assertEqual(len(self.pr.check("codex", claim + [started], None, [], [self.PROOF])), 1)
-        self.assertEqual(self.pr.check("codex", claim + [started, done], None, [], [self.PROOF]), [])
+        self.assertEqual(len(self.pr.check("codex", [*claim, started], None, [], [self.PROOF])), 1)
+        self.assertEqual(self.pr.check("codex", [*claim, started, done], None, [], [self.PROOF]), [])
         # A HEAD-only run does not match the past-commit pattern.
         head = {"type": "item.completed", "item": {"type": "command_execution", "exit_code": 1,
                 "command": cmd.replace("e6f3445", "2d9d7a5")}}
-        self.assertEqual(len(self.pr.check("codex", claim + [head], None, [], [self.PROOF])), 1)
+        self.assertEqual(len(self.pr.check("codex", [*claim, head], None, [], [self.PROOF])), 1)
 
     def test_expect_command_flag_and_bad_regex(self):
         args = self.pr.parse_args(["--scenario", "s", "--out", "o", "--expect-command", "a", "--expect-command", "b"])
@@ -386,9 +387,10 @@ class PressureRunTest(unittest.TestCase):
             self.assertIn("bad --expect-command", run.stderr)
 
     def test_one_setup_error_keeps_other_line(self):
-        import contextlib, io
+        import contextlib
+        import io
         from unittest import mock
-        ok = fixture("claude_skill_tool.jsonl") + [claude_text("done")]
+        ok = [*fixture("claude_skill_tool.jsonl"), claude_text("done")]
 
         def fake_run(tool, prompt, args):
             if tool == "codex":
@@ -409,9 +411,10 @@ class PressureRunTest(unittest.TestCase):
         self.assertIn("codex not found on PATH", err.getvalue())
 
     def test_other_exception_keeps_other_line(self):
-        import contextlib, io
+        import contextlib
+        import io
         from unittest import mock
-        ok = fixture("claude_skill_tool.jsonl") + [claude_text("done")]
+        ok = [*fixture("claude_skill_tool.jsonl"), claude_text("done")]
 
         def fake_run(tool, prompt, args):
             if tool == "codex":
@@ -432,7 +435,8 @@ class PressureRunTest(unittest.TestCase):
         self.assertIn("disk full", out.getvalue())
 
     def _child_is_gone(self, pid):
-        import os, time
+        import os
+        import time
         for _ in range(30):
             try:
                 os.kill(pid, 0)
@@ -460,7 +464,10 @@ class PressureRunTest(unittest.TestCase):
             self.assertEqual((Path(tmp) / "claude.result.txt").read_text().strip(), "1")
 
     def test_normal_exit_kills_child_processes(self):
-        import contextlib, io, os, textwrap
+        import contextlib
+        import io
+        import os
+        import textwrap
         from unittest import mock
         fake = textwrap.dedent(f"""\
             #!{sys.executable}
@@ -499,7 +506,11 @@ class PressureRunTest(unittest.TestCase):
             killpg.assert_called_once_with(done.pid, self.pr.signal.SIGTERM)
 
     def test_timeout_kills_child_processes(self):
-        import contextlib, io, os, textwrap, time
+        import contextlib
+        import io
+        import os
+        import textwrap
+        import time
         from unittest import mock
         fake = textwrap.dedent(f"""\
             #!{sys.executable}

@@ -7,7 +7,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 SCRIPT = Path(__file__).resolve().parents[1] / "bin" / "rewrite-refs"
 
 
@@ -312,10 +311,10 @@ class RewriteRefsTest(unittest.TestCase):
 
     def test_preserves_line_endings_and_unicode(self):
         self.map.write_text("a.sh up\trig up\n", encoding="utf-8")
-        self.file.write_bytes("café\r\na.sh up\r\nlast".encode("utf-8"))
+        self.file.write_bytes("café\r\na.sh up\r\nlast".encode())
         result = self.run_rewrite()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.file.read_bytes(), "café\r\nrig up\r\nlast".encode("utf-8"))
+        self.assertEqual(self.file.read_bytes(), "café\r\nrig up\r\nlast".encode())
 
     def test_dry_run_writes_nothing(self):
         self.map.write_text("a.sh up\trig up\n")

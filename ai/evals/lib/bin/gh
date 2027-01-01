@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Stub gh: logs every call to $EVAL_RUN/gh.jsonl and answers from its own log. Never touches the network."""
-import json, os, subprocess, sys
+import json
+import os
+import subprocess
+import sys
 from pathlib import Path
+
 run, a = Path(os.environ["EVAL_RUN"]), sys.argv[1:]
 
 
@@ -12,6 +16,7 @@ def opt(*names):
                 return a[i + 1]
             if x.startswith(n + "="):
                 return x.split("=", 1)[1]
+    return None
 
 
 body = opt("--body", "-b")

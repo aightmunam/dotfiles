@@ -15,3 +15,50 @@ repos:
         types_or: [python, pyi]
         # pre-commit supplies staged file contents, including extensionless Python scripts.
         args: [--diff, HEAD, --failed, --no-ignore, --max-complexity-allowed=15]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v2.5.0
+    hooks:
+      - id: mypy
+        # Each eval case has its own check.py, and mypy rejects duplicate module names.
+        exclude: ^ai/(vendor|evals/cases)/
+        additional_dependencies: [types-PyYAML]
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+        # Eval setup scripts have no shebang. run.py runs them with bash.
+        args: [--severity=warning, --shell=bash]
+        exclude: ^ai/vendor/
+  - repo: local
+    hooks:
+      - id: complexity-lua
+        name: complexity (lua)
+        language: python
+        additional_dependencies: [lizard==1.26.3]
+        entry: lizard -l lua -C 15 -w
+        types: [lua]
+      - id: selene
+        name: selene
+        # Needs selene on PATH. CI installs it.
+        language: system
+        entry: selene --quiet
+        types: [lua]
+      - id: complexity-shell
+        name: complexity (shell)
+        # Needs shellmetrics on PATH. CI installs it. 20 is the score of ai/generate.sh, the current worst.
+        language: system
+        entry: >-
+          bash -o pipefail -c 'shellmetrics --csv "$@" |
+          awk -F, "NR > 1 && \$5 > 20 { print \$1, \$2, \"complexity\", \$5; bad = 1 } END { exit bad }"' --
+        types: [shell]
+      - id: slop
+        name: slop (leftover and hedging comments)
+        language: pygrep
+        entry: (#|--|//).*\b(TODO|FIXME|XXX|(?i:for now|in a real (app|implementation|world)|should work|hopefully|quick hack|rest of (the )?(code|implementation)|existing code))\b
+        types_or: [python, pyi, shell, lua]
+        # Eval cases plant slop on purpose.
+        exclude: ^ai/(vendor|evals/cases)/

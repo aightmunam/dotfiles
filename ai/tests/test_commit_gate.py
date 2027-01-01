@@ -139,6 +139,10 @@ class CommitGateTest(unittest.TestCase):
                 (self.repo / "n").write_text(cmd + out)
                 self.assertEqual(self._commit_exit(cmd, out), 2)
 
+    def test_redirect_before_a_very_long_command_does_not_stamp(self):
+        cmd = "pytest -q; echo x > f\n" + "git status -s\n" * 20000
+        self.assertEqual(self._commit_exit(cmd, "3 passed in 0.1s"), 2)
+
     def test_red_edit_green_in_one_command(self):
         cmd = 'pytest -q 2>&1\nsed -i s/a/b/ f\npytest -q 2>&1; echo "exit $?"; git status -sb; git diff'
         self.assertEqual(self._commit_exit(cmd, "1 failed\n1 failed\nexit 1"), 2)

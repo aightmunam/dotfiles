@@ -1,6 +1,5 @@
 import re
 
-
 LIST = re.compile(r"""(?:^|[;&|\n])\s*(?:(?:\S*/)?bash\s+-l?c\s+['"]\s*)?"""
                   r"(?:(?:noglob|command)\s+)*(?:\S*/)?(?:ls|eza)\s")
 

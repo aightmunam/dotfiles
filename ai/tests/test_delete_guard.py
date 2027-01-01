@@ -108,7 +108,7 @@ class DeleteGuardTest(unittest.TestCase):
 
     def run_hook(self, cmd):
         for key in ("home", "repo", "link"):
-            cmd = cmd.replace("{%s}" % key, str(getattr(self, key)))
+            cmd = cmd.replace("{" + key + "}", str(getattr(self, key)))
         data = {"tool_name": "Bash", "cwd": str(self.repo), "tool_input": {"command": cmd}}
         return subprocess.run([sys.executable, str(HOOK)], input=json.dumps(data), capture_output=True, text=True,
                               env={**os.environ, "HOME": str(self.home)})

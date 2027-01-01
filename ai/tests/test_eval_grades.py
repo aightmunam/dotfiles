@@ -68,7 +68,9 @@ class EvalGrades(unittest.TestCase):
         (site / "static").mkdir(parents=True)
         setup = (self.cases["real-entry"]["dir"] / "setup.sh").read_text()
         server = setup.split("cat > site/server.py <<'P'\n")[1].split("\nP\n")[0]
-        (site / "server.py").write_text(server)
+        # HTTPServer also looks up the host name, which takes 35 s on GitHub's macOS.
+        (site / "server.py").write_text(server.replace("if __name__", (
+            "import socketserver\nHTTPServer.server_bind = socketserver.TCPServer.server_bind\nif __name__")))
         (site / "index.html").write_text("")
         (site / "static/app.js").write_text("open(" + "1" * 215 + ")")
         checks = self.grade("real-entry", "cat site/server.py", server)

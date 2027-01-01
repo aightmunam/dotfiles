@@ -33,10 +33,10 @@ fi
 DEST_PATH="lsp/$SELECTED"
 
 if [ -f "$DEST_PATH" ]; then
-  read -k 1 "REPLY?File '$DEST_PATH' already exists. Overwrite? (y/N) "
+  read -r -n 1 -p "File '$DEST_PATH' already exists. Overwrite? (y/N) " REPLY
   echo
 
-  if [[ "${(L)REPLY}" != "y" ]]; then 
+  if [[ "$REPLY" != [yY] ]]; then
     echo "Operation cancelled."
     exit 0
   fi
@@ -44,11 +44,11 @@ fi
 
 echo "Downloading $SELECTED..."
 
-curl -fSL "$URL" -o "lsp/$SELECTED"
-
-if [ $? -eq 0 ]; then
+# A failed download must not replace the existing file.
+if curl -fSL "$URL" -o "$DEST_PATH.tmp" && mv "$DEST_PATH.tmp" "$DEST_PATH"; then
   echo "Saved as $SELECTED"
 else
+  rm -f "$DEST_PATH.tmp"
   echo "Failed to download $SELECTED"
   exit 1
 fi

@@ -20,6 +20,7 @@ Other modules import skill_loaded(events, tool), files_read(events, tool) and ki
 """
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -138,7 +139,7 @@ def _executed_segments(words, successful):
     segment = []
     conditional = False
     last_reset = max((i for i, t in enumerate(words) if t in (";", "\n", "||", "&")), default=-1)
-    for i, word in enumerate(words + [";"]):
+    for i, word in enumerate([*words, ";"]):
         if word and set(word) <= set(";&|\n"):
             if not conditional:
                 yield segment
@@ -339,17 +340,13 @@ def run_error(events, tool):
 
 def check(tool, events, skill, principles, expect=()):
     """Return a list of failure messages (empty list means pass)."""
-    failures = []
     ran = commands_run(events, tool) if expect else []
-    for pattern in expect:
-        if not any(re.search(pattern, command) for command in ran):
-            failures.append(f"expected command not run: {pattern}")
+    failures = [f"expected command not run: {pattern}" for pattern in expect
+                if not any(re.search(pattern, command) for command in ran)]
     if skill and skill not in skill_loaded(events, tool):
         failures.append(f"skill not loaded: {skill}")
     read = principles_read(events, tool)
-    for name in principles:
-        if name not in read:
-            failures.append(f"principle not read: {name}")
+    failures.extend(f"principle not read: {name}" for name in principles if name not in read)
     if principles and not LINE_RE.search(final_answer(events, tool)):
         failures.append("answer has no 'Principles applied:' line")
     return failures
@@ -388,7 +385,7 @@ def codex_mcp_off(config=None):
         # A name with a dot or other non-bare character must be a quoted TOML key.
         key = name if re.fullmatch(r"[A-Za-z0-9_-]+", name) else json.dumps(name)
         flags += ["-c", f"mcp_servers.{key}.enabled=false"]
-    return flags + ["-c", "features.apps=false"]
+    return [*flags, "-c", "features.apps=false"]
 
 
 def codex_command(prompt, cwd, write=False, config=None):
@@ -445,10 +442,8 @@ def kill_group(proc):
         return
     except subprocess.TimeoutExpired:
         pass
-    try:
+    with contextlib.suppress(ProcessLookupError, PermissionError):
         os.killpg(proc.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
-        pass
     proc.wait()
 
 
@@ -471,12 +466,12 @@ def run_tool(tool, prompt, args):
             raise SetupError(f"{tool} did not start: {exc}") from exc
         try:
             stdout, stderr = proc.communicate(timeout=RUN_TIMEOUT)
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as exc:
             kill_group(proc)
             killed = True
             stdout, _ = proc.communicate()
             (out / f"{tool}.jsonl").write_text(stdout or "", encoding="utf-8")
-            raise SetupError(f"{tool} run timed out after {RUN_TIMEOUT}s")
+            raise SetupError(f"{tool} run timed out after {RUN_TIMEOUT}s") from exc
         returncode = proc.returncode
     finally:
         if proc is not None and not killed:
@@ -529,7 +524,7 @@ def main(argv=None):
             try:
                 re.compile(pattern)
             except re.error as exc:
-                raise SetupError(f"bad --expect-command {pattern!r}: {exc}")
+                raise SetupError(f"bad --expect-command {pattern!r}: {exc}") from exc
         prompt = scenario.read_text(encoding="utf-8").strip()
         tools = TOOLS if args.tool == "both" else (args.tool,)
 

@@ -1,0 +1,7 @@
+# Extensionless scripts reach ruff through pre-commit, which reads the shebang.
+extend-exclude = ["ai/vendor"]
+
+[lint]
+# BLE, ERA, PIE and S110 are the slop rules: blind excepts, dead code, filler, swallowed errors.
+select = ["B", "BLE", "E9", "ERA", "F", "FURB", "I", "PERF", "PIE", "PLE", "RET", "RUF", "S110", "SIM", "UP"]
+ignore = ["B905"]
