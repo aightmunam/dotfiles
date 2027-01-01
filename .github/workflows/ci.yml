@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR stops the run of the old one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -45,7 +50,11 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install the tools that tests skip without
-        run: brew install --quiet just ffmpeg
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          ln -s "$(uvx --with imageio-ffmpeg==0.8.2 python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/bin/ffmpeg"
+          ln -s "$(uvx --with rust-just==1.60.0 python -c 'import shutil; print(shutil.which("just"))')" "$RUNNER_TEMP/bin/just"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # routing-eval makes its scratch folders there.
       - run: mkdir -p ~/Developer
       - run: uvx --python 3.13 --with pytest-xdist,pyyaml pytest -q -n auto -rs ai/tests
