@@ -43,12 +43,16 @@ Run `bash ai/generate.sh` to refresh the Git hooks. The commit hook uses
 Complexipy to block new or worsened scores above 15 in staged Python changes.
 Run `uvx pre-commit run complexipy` to check staged changes by hand.
 
-CI runs ruff, mypy, shellcheck, a slop check, and complexity checks for Python, Lua
-and shell on each pull request. It runs selene only when a `.lua` file changes. These are hooks in `.pre-commit-config.yaml`. Run one
-with `uvx pre-commit run <id> --all-files`. `complexity-shell` needs
+CI runs ruff, mypy, shellcheck, a slop check, file hygiene checks, and complexity
+checks for Python, Lua and shell on each pull request. It runs selene only when a
+`.lua` file or the selene setup changes. These are hooks in `.pre-commit-config.yaml`.
+Run one with `uvx pre-commit run <id> --all-files`. `complexipy` compares with `HEAD`,
+so run it before you commit. `complexity-shell` needs
 [shellmetrics](https://github.com/shellspec/shellmetrics) on your PATH, and `selene` needs
 [selene](https://github.com/Kampfkarren/selene).
-CI also runs `ai/tests` and scans the git history for secrets.
+CI also runs `ai/tests` and scans the git history for secrets. It skips 16 `plan-lint`
+tests, which need a local Grimoire install, so run the suite locally after you change
+`ai/bin/plan-lint`.
 
 ## Keep private things out
 

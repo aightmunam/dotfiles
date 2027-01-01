@@ -8,9 +8,9 @@ on:
 permissions:
   contents: read
 
-# A new push to a PR stops the run of the old one.
+# A new push to a PR stops the run of the old one. Each push to master gets its own run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -35,10 +35,32 @@ jobs:
           echo "1aab5caf551811a506f11e569a1c4cf00ddd960d9212428531efb075f45d0a5d  $RUNNER_TEMP/shellmetrics" | sha256sum -c
           chmod +x "$RUNNER_TEMP/shellmetrics"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ matrix.hook }}-${{ hashFiles('.pre-commit-config.yaml') }}
       # complexipy compares with HEAD, so HEAD must be the base and not the change itself.
       - name: Point HEAD at the base commit
-        run: git reset --soft HEAD^1
-      - run: uvx pre-commit run ${{ matrix.hook }} --all-files --show-diff-on-failure
+        env:
+          # A push can hold several commits, so its base is the tip before the push.
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        run: |
+          [ "$BASE" = 'HEAD^1' ] || git fetch -q --depth=1 origin "$BASE"
+          git reset --soft "$BASE"
+      - run: uvx pre-commit@4.7.0 run ${{ matrix.hook }} --all-files --show-diff-on-failure
+
+  other-hooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # Skips the hooks that have their own job, so a new hook runs here by default.
+      - run: uvx pre-commit@4.7.0 run --all-files --show-diff-on-failure
+        env:
+          SKIP: ruff-check,mypy,shellcheck,complexipy,complexity-lua,complexity-shell,slop,selene
 
   tests:
     # The scripts under test run on macOS.
@@ -54,10 +76,12 @@ jobs:
           mkdir "$RUNNER_TEMP/bin"
           ln -s "$(uvx --with imageio-ffmpeg==0.8.2 python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/bin/ffmpeg"
           ln -s "$(uvx --with rust-just==1.60.0 python -c 'import shutil; print(shutil.which("just"))')" "$RUNNER_TEMP/bin/just"
+          "$RUNNER_TEMP/bin/ffmpeg" -version
+          "$RUNNER_TEMP/bin/just" --version
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # routing-eval makes its scratch folders there.
       - run: mkdir -p ~/Developer
-      - run: uvx --python 3.13 --with pytest-xdist,pyyaml pytest -q -n auto -rs ai/tests
+      - run: uvx --python 3.13 --with pytest-xdist==3.9.0,pyyaml==6.0.5 pytest@9.2.0 -q -n auto -rs ai/tests
 
   secrets:
     runs-on: ubuntu-latest
@@ -72,5 +96,5 @@ jobs:
           curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/gitleaks.tar.gz"
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
-      # Scans every commit, because a secret that a later commit removes is still public.
-      - run: '"$RUNNER_TEMP/gitleaks" git . --redact --verbose --no-banner'
+      # Scans every commit, because a secret that a later commit removes is still public. -m adds merge commits.
+      - run: '"$RUNNER_TEMP/gitleaks" git . --log-opts="-m --full-history --all" --redact --verbose --no-banner'

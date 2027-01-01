@@ -2,13 +2,17 @@ name: Lua
 
 on:
   pull_request:
-    paths: ['**.lua']
+    paths: ['**.lua', selene.toml, selene-globals.yml, .github/workflows/lua.yml]
   push:
     branches: [master]
-    paths: ['**.lua']
+    paths: ['**.lua', selene.toml, selene-globals.yml, .github/workflows/lua.yml]
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   selene:
@@ -26,4 +30,4 @@ jobs:
           unzip -q "$RUNNER_TEMP/selene.zip" -d "$RUNNER_TEMP/selene"
           chmod +x "$RUNNER_TEMP/selene/selene"
           echo "$RUNNER_TEMP/selene" >> "$GITHUB_PATH"
-      - run: uvx pre-commit run selene --all-files
+      - run: uvx pre-commit@4.7.0 run selene --all-files
