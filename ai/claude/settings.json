@@ -127,6 +127,15 @@
             "command": "$HOME/.claude/hooks/commit-gate.sh"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I $HOME/.claude/hooks/context-reminder.py",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -187,6 +196,17 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I $HOME/.claude/hooks/context-reminder.py",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
@@ -200,7 +220,7 @@
     "playwright@claude-plugins-official": true
   },
   "effortLevel": "xhigh",
-  "autoCompactWindow": 200000,
+  "autoCompactWindow": 288000,
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
   "skipWorkflowUsageWarning": true,

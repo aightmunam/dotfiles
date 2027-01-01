@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""Price Claude Code transcripts by source and billing type, per task.
+
+Usage: token-report [--root DIR] [--since DAYS] [--match RE] [--exclude RE] [--json]
+
+A task is one main session with its subagents. Sizes come from the usage that the API
+returned. Only the split of new tokens between sources is an estimate, by text length.
+Prices are list prices, so a subscription does not pay these amounts.
+"""
+import argparse
+import collections
+import contextlib
+import datetime
+import json
+import multiprocessing
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+# USD per million tokens: input, output, cache read. Checked 2026-12-10.
+PRICES = [
+    (r"opus-5-[56]", (4, 20, 0.20)),
+    (r"sonnet-5-[56]", (2, 10, 0.10)),
+    (r"fable-5-2", (8, 40, 0.20)),
+    (r"fable-5", (10, 50, 0.25)),
+    (r"haiku-5-5", (0.10, 0.50, 0.01)),
+    (r"haiku-4-5", (1, 5, 0.10)),
+    (r"opus-(5|4)", (5, 25, 0.50)),
+    (r"sonnet-5", (2, 10, 0.20)),
+    (r"sonnet-4", (3, 15, 0.30)),
+]
+WRITE_5M, WRITE_1H = 1.25, 2.0
+HAIKU_LONG_PROMPT = 100_000
+REWRITE_MIN = 5_000
+TTL_5M, TTL_1H = 300, 3600
+CHARS_PER_TOKEN = 3.6
+IMAGE_TOKENS = 1_500
+LOADED_TOOL_TOKENS = 500
+
+ATTACHMENTS = {
+    "instructions": "AGENTS.md and rules", "nested_memory": "AGENTS.md and rules",
+    "skill_listing": "skill descriptions", "invoked_skills": "skill bodies kept after compaction",
+    "deferred_tools_delta": "connector tool names", "mcp_instructions_delta": "connector instructions",
+    "agent_listing_delta": "agent descriptions", "queued_command": "user messages",
+}
+TOOL_SOURCES = {
+    "Read": "file reads", "Grep": "search results", "Glob": "search results", "LS": "search results",
+    "WebSearch": "web results", "WebFetch": "web results", "Agent": "subagent results",
+    "Task": "subagent results", "Skill": "skill bodies", "ToolSearch": "loaded tool definitions",
+    "Edit": "edit results", "Write": "edit results",
+}
+SHELL_READ = {"cat", "sed", "head", "tail", "nl", "less"}
+SHELL_SEARCH = {"grep", "rg", "find", "ls", "fd", "tree", "wc"}
+
+
+def price(model, prompt_tokens):
+    for pattern, rates in PRICES:
+        if re.search(pattern, model):
+            long_haiku = pattern == r"haiku-5-5" and prompt_tokens > HAIKU_LONG_PROMPT
+            return tuple(r * 5 for r in rates) if long_haiku else rates
+    return None
+
+
+def shell_source(command):
+    for part in re.split(r"&&|\|\||;|\n|\|", command):
+        words = part.split()
+        if not words or words[0] in ("cd", "echo", "export", "set") or "=" in words[0]:
+            continue
+        name = os.path.basename(words[0])
+        if name in SHELL_READ:
+            return "file reads"
+        return "search results" if name in SHELL_SEARCH else "command output"
+    return "command output"
+
+
+def tool_source(name, tool_input):
+    if name == "Bash":
+        return shell_source(str(tool_input.get("command", "")))
+    if name.startswith("mcp__"):
+        return "MCP tool results"
+    return TOOL_SOURCES.get(name, "other tool results")
+
+
+def text_tokens(value):
+    text = value if isinstance(value, str) else json.dumps(value)
+    return len(text) / CHARS_PER_TOKEN
+
+
+def content_tokens(content):
+    if not isinstance(content, list):
+        return text_tokens(content or "")
+    total = 0
+    for block in content:
+        kind = block.get("type") if isinstance(block, dict) else None
+        if kind in ("image", "document"):
+            total += IMAGE_TOKENS
+        elif kind == "tool_reference":
+            total += LOADED_TOOL_TOKENS
+        else:
+            total += text_tokens(block.get("text", block) if kind else block)
+    return total
+
+
+def seconds(stamp):
+    return datetime.datetime.fromisoformat(stamp).timestamp()
+
+
+class Transcript:
+    """Replays one transcript and keeps the ordered context that each request sent."""
+
+    def __init__(self, is_subagent):
+        self.is_subagent = is_subagent
+        self.static, self.context, self.pending = [], [], []
+        self.calls, self.responses = {}, {}
+        self.tools = collections.defaultdict(lambda: [0, 0, collections.Counter()])
+        self.compactions = []
+        self.ttl = TTL_1H
+        self.compacted = False
+        self.last = None
+        self.by_row = {}
+        self.extra, self.summary_rates = [], None
+
+    def add(self, source, tokens):
+        if tokens > 0:
+            self.pending.append([source, tokens])
+
+    def row(self, row):
+        if row.get("isSidechain") and not self.is_subagent:
+            return
+        handler = getattr(self, "on_" + str(row.get("type")).replace("-", "_"), None)
+        if handler:
+            before = len(self.pending)
+            handler(row)
+            if row["type"] == "user":
+                self.by_row[row.get("uuid")] = self.pending[before:]
+
+    def on_api_request_shape(self, row):
+        tools = [t for t in row["shape"].get("tools") or [] if not t.get("defer_loading")]
+        system = row["shape"].get("system") or []
+        system = [{"text": system}] if isinstance(system, str) else system
+        self.static = [["tool definitions", sum(map(text_tokens, tools))],
+                       ["system prompt", sum(text_tokens(b.get("text", "")) for b in system)]]
+
+    def on_attachment(self, row):
+        attachment = row["attachment"]
+        kind = attachment["type"]
+        rendered = row.get("rendered", attachment.get("rendered"))
+        if rendered:
+            source = "hook text" if kind.startswith("hook") else ATTACHMENTS.get(kind, "other reminders")
+            self.add(source, content_tokens(rendered))
+
+    def on_system(self, row):
+        if row.get("subtype") == "compact_boundary":
+            self.compactions.append(row.get("uuid"))
+            self.compacted = True
+            self.context, self.pending = [], []
+            self.compaction_call(row.get("compactMetadata") or {})
+
+    def compaction_call(self, metadata):
+        """Estimate the call that wrote the summary, because transcripts do not record its usage."""
+        kept = (metadata.get("preservedMessages") or {}).get("uuids") or []
+        for uuid in kept:
+            self.pending += [list(s) for s in self.by_row.get(uuid, [])]
+        rates = price(self.last[0], 0) if self.last else None
+        before = metadata.get("preTokens", 0)
+        if rates and before:
+            self.summary_rates = rates
+            self.extra.append((self.last[0], ("compaction calls (estimate)", "cache read"), before * rates[2] / 1e6))
+
+    def on_user(self, row):
+        content = row["message"]["content"]
+        if row.get("isCompactSummary"):
+            tokens = content_tokens(content)
+            if self.summary_rates:
+                self.extra.append((self.last[0], ("compaction calls (estimate)", "output"),
+                                   tokens * self.summary_rates[1] / 1e6))
+            self.summary_rates = None
+            self.add("summaries", tokens)
+            return
+        for block in content if isinstance(content, list) else [content]:
+            if isinstance(block, dict) and block.get("type") == "tool_result":
+                self.tool_result(block)
+            else:
+                self.add("skill bodies" if row.get("isMeta") else "user messages", content_tokens([block]))
+
+    def tool_result(self, block):
+        name, source = self.calls.get(block.get("tool_use_id"), ("unknown", "other tool results"))
+        self.add(source, content_tokens(block.get("content")))
+        if block.get("is_error"):
+            stats = self.tools[name]
+            stats[1] += 1
+            stats[2][str(block.get("content"))[:80]] += 1
+
+    def on_assistant(self, row):
+        message = row["message"]
+        if not message.get("usage") or message["model"] == "<synthetic>":
+            return
+        for block in message["content"]:
+            if block.get("type") == "tool_use" and block["id"] not in self.calls:
+                self.calls[block["id"]] = (block["name"], tool_source(block["name"], block.get("input") or {}))
+                self.tools[block["name"]][0] += 1
+        mid = message["id"]
+        if mid not in self.responses:
+            self.responses[mid] = self.charge(message, seconds(row["timestamp"]))
+        self.output(self.responses[mid], message)
+
+    def settle(self, usage):
+        """Scale the new segments so that the context has the size the API counted."""
+        prompt = usage["input_tokens"] + usage["cache_creation_input_tokens"] + usage["cache_read_input_tokens"]
+        if not self.context:
+            self.context = [list(s) for s in self.static]
+            self.pending, self.context = self.context + self.pending, []
+        known = sum(t for _, t in self.context)
+        new = sum(t for _, t in self.pending)
+        if new and prompt > known:
+            scale = (prompt - known) / new
+            self.context += [[s, t * scale] for s, t in self.pending]
+        else:
+            self.context += self.pending or ([] if known else [["unknown", 1]])
+            scale = prompt / sum(t for _, t in self.context)
+            self.context = [[s, t * scale] for s, t in self.context]
+        self.pending = []
+
+    def charge(self, message, now):
+        """Charge every model call of one response. An advisor call is hidden inside the response."""
+        usage, model = message["usage"], message["model"]
+        calls = [c for c in usage.get("iterations") or [] if "cache_read_input_tokens" in c]
+        own = [c for c in calls if c.get("type") == "message"] or [usage]
+        record = {"model": model, "cost": collections.Counter(), "sub": self.is_subagent, "models": collections.Counter(),
+                  "priced": bool(price(model, 0)), "rewrite": None, "read": 0, "written": 0, "fresh": 0}
+        for extra_model, key, usd in self.extra:
+            record["cost"][key] += usd
+            record["models"][extra_model] += usd
+        self.extra = []
+        for call in own:
+            self.settle(call)
+            self.charge_call(record, model, call, now)
+        for call in calls:
+            if call.get("type") == "advisor_message":
+                self.charge_advisor(record, call)
+        self.compacted = False
+        return record
+
+    def charge_call(self, record, model, usage, now):
+        read, fresh, written = (usage["cache_read_input_tokens"], usage["input_tokens"],
+                                usage["cache_creation_input_tokens"])
+        prompt = read + fresh + written
+        rates = price(model, prompt)
+        rewrite = self.rewrite(model, read, fresh + written, now)
+        for kind, tokens in (("read", read), ("fresh", fresh), ("written", written)):
+            record[kind] += tokens
+        record["prompt"] = prompt
+        self.last = (model, prompt, now)
+        if not rates:
+            return
+        long_lived = (usage.get("cache_creation") or {}).get("ephemeral_1h_input_tokens", 0)
+        if written:
+            self.ttl = TTL_1H if long_lived else TTL_5M
+        write_rate = rates[0] * (WRITE_5M + (WRITE_1H - WRITE_5M) * (long_lived / written if written else 0))
+        self.spread(record["cost"], [("cache read", read, rates[2]), ("cache write", written, write_rate),
+                                     ("uncached input", fresh, rates[0])])
+        if rewrite:
+            record["rewrite"] = (*rewrite, rewrite[1] * (write_rate - rates[2]) / 1e6)
+            self.compacted = False
+
+    def charge_advisor(self, record, usage):
+        model = usage["model"]
+        rates = price(model, usage["input_tokens"])
+        if rates:
+            for kind, usd in (("uncached input", usage["input_tokens"] * rates[0]),
+                              ("cache read", usage["cache_read_input_tokens"] * rates[2]),
+                              ("cache write", usage["cache_creation_input_tokens"] * rates[0] * WRITE_5M),
+                              ("output", usage["output_tokens"] * rates[1])):
+                if usd:
+                    record["cost"]["advisor", kind] += usd / 1e6
+                    record["models"][model] += usd / 1e6
+
+    def spread(self, cost, bands):
+        """Give the oldest tokens the read price, the next the write price, the rest the input price."""
+        segments = iter([list(s) for s in self.context])
+        segment = next(segments, None)
+        for kind, left, rate in bands:
+            while segment and left > 1e-6:
+                used = min(left, segment[1])
+                cost[segment[0], kind] += used * rate / 1e6
+                left -= used
+                segment[1] -= used
+                if segment[1] <= 1e-6:
+                    following = next(segments, None)
+                    segment = following or ([segment[0], left] if left > 1e-6 else None)
+
+    def rewrite(self, model, read, new, now):
+        """Name why a request paid again for context that the previous request had sent."""
+        if self.compacted:
+            return ("compaction", new)
+        if not self.last:
+            return None
+        before_model, before_prompt, before = self.last
+        lost = before_prompt - read
+        if lost < REWRITE_MIN or new < REWRITE_MIN:
+            return None
+        lost = min(lost, new)
+        if model != before_model:
+            return ("model switch", lost)
+        return ("expired" if now - before > self.ttl else "prefix changed", lost)
+
+    def output(self, record, message):
+        """Keep the last usage of a response, because early rows can hold a partial count."""
+        usage = message["usage"]
+        sizes = record.setdefault("blocks", collections.Counter())
+        for block in message["content"]:
+            kind = {"text": "text", "tool_use": "tool input"}.get(block.get("type"))
+            if kind:
+                sizes[kind] += text_tokens(block.get("text") or block.get("input") or "")
+        out = usage["output_tokens"]
+        thinking = (usage.get("output_tokens_details") or {}).get("thinking_tokens")
+        if thinking is None:
+            thinking = max(0, out - sum(sizes.values()))
+        visible = sum(sizes.values()) or 1
+        split = {"thinking": thinking, **{k: (out - thinking) * v / visible for k, v in sizes.items()}}
+        if not sizes:
+            split["thinking"] = out
+        rates = price(message["model"], record["prompt"])
+        for kind, tokens in split.items():
+            if rates:
+                record["cost"]["reply: " + kind, "output"] = tokens * rates[1] / 1e6
+        record["out"] = out
+        self.pending = [p for p in self.pending if p[0] != "earlier replies"]
+        self.add("earlier replies", out)
+
+
+def replay(path):
+    transcript = Transcript("/subagents/" in path)
+    try:
+        with open(path, errors="replace") as lines:
+            for line in lines:
+                if line.startswith('{"type":"api-request-blob"'):
+                    continue
+                with contextlib.suppress(json.JSONDecodeError):
+                    transcript.row(json.loads(line))
+    except FileNotFoundError:
+        return path, {}, {}, []
+    tools = {name: (calls, errors, dict(texts)) for name, (calls, errors, texts) in transcript.tools.items()}
+    return path, transcript.responses, tools, transcript.compactions
+
+
+def task_of(path):
+    return path.split("/subagents/")[0].removesuffix(".jsonl")
+
+
+class Report:
+    def __init__(self):
+        self.seen, self.tasks = set(), collections.Counter()
+        self.sources = collections.defaultdict(collections.Counter)
+        self.models, self.unpriced = collections.Counter(), collections.Counter()
+        self.rewrites = collections.defaultdict(lambda: {"count": 0, "tokens": 0, "usd": 0.0})
+        self.tools = collections.defaultdict(lambda: {"calls": 0, "errors": 0, "tasks": set(),
+                                                      "messages": collections.Counter()})
+        self.tokens = collections.Counter()
+        self.requests, self.compactions = 0, set()
+        self.sub_cost, self.first_prompts = 0.0, []
+
+    def add(self, path, responses, tools, compactions):
+        new = {mid: r for mid, r in responses.items() if mid not in self.seen}
+        if not new:
+            return
+        self.seen.update(new)
+        task = task_of(path)
+        self.compactions.update(compactions)
+        if "/subagents/" not in path:
+            self.first_prompts.append(next(iter(responses.values()))["prompt"])
+        for record in new.values():
+            self.add_response(task, record)
+        for name, (calls, errors, texts) in tools.items():
+            stats = self.tools[name]
+            stats["calls"] += calls
+            stats["errors"] += errors
+            stats["tasks"].add(task)
+            stats["messages"].update(texts)
+
+    def add_response(self, task, record):
+        self.requests += 1
+        cost = sum(record["cost"].values())
+        self.tasks[task] += cost
+        self.models.update(record["models"])
+        self.models[record["model"]] += cost - sum(record["models"].values())
+        self.sub_cost += cost if record["sub"] else 0
+        for (source, kind), usd in record["cost"].items():
+            self.sources[source][kind] += usd
+        for kind in ("read", "written", "fresh", "out"):
+            self.tokens[kind] += record[kind]
+        if not record["priced"]:
+            self.unpriced[record["model"]] += 1
+        if record["rewrite"]:
+            entry = self.rewrites[record["rewrite"][0]]
+            entry["count"] += 1
+            entry["tokens"] += record["rewrite"][1]
+            entry["usd"] += record["rewrite"][2]
+
+    def data(self):
+        total = sum(self.tasks.values())
+        billing = collections.Counter()
+        for kinds in self.sources.values():
+            billing.update(kinds)
+        prompt = self.tokens["read"] + self.tokens["written"] + self.tokens["fresh"]
+        costs, count = sorted(self.tasks.values()), len(self.tasks)
+        firsts = sorted(self.first_prompts)
+        return {
+            "tasks": count, "requests": self.requests, "cost": total,
+            "cost_per_task": {"mean": total / count, "median": costs[count // 2]} if count else {},
+            "requests_per_task": self.requests / count if count else 0,
+            "cache_hit_rate": self.tokens["read"] / prompt if prompt else 0,
+            "first_prompt_median": firsts[len(firsts) // 2] if firsts else 0,
+            "subagent_share": self.sub_cost / total if total else 0,
+            "compactions": len(self.compactions), "tokens": dict(self.tokens), "billing": dict(billing),
+            "sources": {s: dict(k) for s, k in self.sources.items()},
+            "models": dict(self.models), "unpriced": dict(self.unpriced), "rewrites": dict(self.rewrites),
+            "tools": {n: {**t, "tasks": len(t["tasks"]), "messages": t["messages"].most_common(5)}
+                      for n, t in self.tools.items()},
+        }
+
+
+def show(data):
+    total = data["cost"] or 1
+    print(f"{data['tasks']} tasks, {data['requests']} requests, ${data['cost']:.2f} at list price")
+    if data["tasks"]:
+        print(f"per task: ${data['cost_per_task']['mean']:.2f} mean, ${data['cost_per_task']['median']:.2f} median, "
+              f"{data['requests_per_task']:.0f} requests")
+    print(f"cache hit rate {data['cache_hit_rate']:.1%}, first prompt {data['first_prompt_median']} tokens (median), "
+          f"{data['compactions']} compactions, subagents {data['subagent_share']:.1%} of cost")
+    kinds = ["output", "cache write", "cache read", "uncached input"]
+    print("\n" + f"{'source':36}" + "".join(f"{k:>16}" for k in kinds) + f"{'total':>9}")
+    for source, costs in sorted(data["sources"].items(), key=lambda kv: -sum(kv[1].values())):
+        print(f"{source:36}" + "".join(f"{costs.get(k, 0) / total:>16.1%}" for k in kinds)
+              + f"{sum(costs.values()) / total:>9.1%}")
+    print(f"{'all':36}" + "".join(f"{data['billing'].get(k, 0) / total:>16.1%}" for k in kinds))
+    print("\ncontext paid for again (extra cost over a cache read)")
+    for cause, entry in sorted(data["rewrites"].items(), key=lambda kv: -kv[1]["usd"]):
+        print(f"{cause:20}{entry['count']:>7} times{entry['tokens'] / 1e6:>9.1f}M tokens{entry['usd'] / total:>8.1%}")
+    print("\ncost by model: " + ", ".join(f"{m} {c / total:.0%}" for m, c in
+                                         sorted(data["models"].items(), key=lambda kv: -kv[1]) if c))
+    print("\n" + f"{'tool':44}{'calls':>7}{'in tasks':>10}{'errors':>8}")
+    for name, tool in sorted(data["tools"].items(), key=lambda kv: -kv[1]["calls"])[:40]:
+        print(f"{name:44}{tool['calls']:>7}{tool['tasks'] / data['tasks']:>10.0%}{tool['errors'] / max(tool['calls'], 1):>8.1%}")
+    if data["unpriced"]:
+        print("\nno price for: " + ", ".join(f"{m} ({n} requests)" for m, n in data["unpriced"].items()))
+
+
+def find(root, since, match, exclude):
+    oldest = time.time() - since * 86400 if since else 0
+    found = []
+    for path in root.rglob("*.jsonl"):
+        rel = str(path.relative_to(root))
+        if (match and not re.search(match, rel)) or (exclude and re.search(exclude, rel)):
+            continue
+        changed = path.stat().st_mtime if path.exists() else 0
+        if changed and changed >= oldest:
+            found.append((changed, str(path)))
+    return [path for _, path in sorted(found)]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--root", type=Path, default=Path.home() / ".claude" / "projects")
+    parser.add_argument("--since", type=float, help="only transcripts changed in the last DAYS days")
+    parser.add_argument("--match", help="keep transcript paths that match this regular expression")
+    parser.add_argument("--exclude", help="drop transcript paths that match this regular expression")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    report = Report()
+    with multiprocessing.Pool() as pool:
+        for result in pool.imap(replay, find(args.root, args.since, args.match, args.exclude), chunksize=4):
+            report.add(*result)
+    data = report.data()
+    if args.json:
+        json.dump(data, sys.stdout)
+    else:
+        show(data)
+
+
+if __name__ == "__main__":
+    main()

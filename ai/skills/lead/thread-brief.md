@@ -11,11 +11,13 @@ Goal: <this job in one or two sentences>. It ends with <result>.
 Plan: <path>. Feature page: <path>. Leader thread id: <id>. Worktree: <path>.
 Contracts that you provide: <exact, or none>. Contracts that you use: <exact, or none>.
 Run the <skill> skill. <`No PR.` when the job does not end in one>
-Work only in your repo and worktree. The feature page is read-only for you. Start no T3 thread.
+Work only in your repo and worktree. The feature page is read-only for you. Start no T3 thread, with one
+exception: when your context is long, replace yourself as ~/.agents/skills/handoff/renew.md says.
 Do not agree a contract change with another thread. Send it to the leader.
 Where a skill says to ask the user, send the question to the leader. Say what you already checked.
 If the user writes to you directly, do what they say. Send the leader each decision in the user's exact words.
-Message the leader only when you finished, you are stuck, you have a question, or a contract must change.
+Message the leader only when you finished, you are stuck, you have a question, a contract must
+change, or a fresh thread replaces you.
 A finished message holds: result, review verdict path, test command with its result, each proof file
 with its absolute path and claim, commit SHA, PR link when there is one, open concerns.
 When the job is a document or an answer, have a fresh reviewer subagent check each claim against its source.

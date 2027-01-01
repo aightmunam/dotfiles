@@ -35,6 +35,7 @@ Most config files are links, so an edit in this repo applies at once.
 | MCP servers | `ai/mcp/servers.json` | `bash ai/generate.sh` |
 | Instructions for all AI tools | `ai/AGENTS.md` | nothing |
 | Claude Code settings on this machine | `~/.claude/settings.json` (a copy, not a link) | `rig mem install` adds the memory hooks |
+| A smaller first prompt (off by default) | `ai/claude/lean.settings.json` | `claude --settings ai/claude/lean.settings.json` for one session |
 | herdr version | the tag in `home-manager/flake.nix` | `nix flake update herdr` in `home-manager/`, then `make build` |
 | Upstream Claude hooks | `CCH_REF` or `CCS_REF` in `ai/install-hooks.sh` | `bash ai/install-hooks.sh` |
 

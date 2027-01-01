@@ -22,7 +22,7 @@ Run each command from the dotfiles root: the root of your dotfiles worktree, or 
 3. **Sources.** Search `~/Developer/ref/` for skills with the same purpose. Read each match in full. List each rule with its source. Apply the filter in the rules below. Cut each rule that fails it.
 4. **RED.** Write the scenario to a scratch file. Run `ai/bin/pressure-run --red --skill <name> --scenario <file> --out <scratch>/red --tool both`. Read both saved answers. Write one failure line from them.
 5. **Write.** Write `SKILL.md`, the reference files, and `source-map.md` against `house-form.md`. Each rule fixes a RED failure or has a source row.
-6. **Route.** Add the row and the tie-break lines in `## Skill routing`. Add the eval prompts (see `house-form.md`).
+6. **Route.** Add the row in `## Skill routing`. Add a tie-break line for each overlap that the rows do not settle. Add the eval prompts (see `house-form.md`).
 7. **GREEN.** Run `ai/bin/pressure-run --scenario <file> --skill <name> --principle <p> --tool both --out <scratch>/green-<n>`. Give one `--principle` for each pointer. Read both answers. Change the skill and run again until both pass.
 8. **Check.** Run `python3 -m unittest ai.tests.test_skills_lint -v` and `python3 ai/vendor/ste-lint.py --baseline 0 <SKILL.md>`. Record RED and GREEN in `source-map.md` under `## Pressure scenarios`.
 9. **Hand off.** Fill the output template, also when you write no skill. The template is the full answer. Its last line is the `Principles applied:` line.

@@ -57,6 +57,25 @@ With no dispatch tool, start a work thread for this check.
 
 In the final report, show each proof file in the chat with its claim. The files stay local.
 
+## Long threads
+
+`~/.agents/skills/handoff/renew.md` has the steps to replace a long thread. These rules add to it.
+
+- **Work thread.** It replaces itself and sends you the new thread id. Put that id on the page for the same job. Send each later message to the new thread. This is not a failure, and it does not use up the one replacement.
+- **Accepted job.** When you accepted the evidence of a job, settle its thread: `t3_thread_organize({action: "settle", threadId})`. Keep a thread open while it has an open finding, question, or contract change. A later message wakes a settled thread.
+- **You.** Renew after an accepted job or a finished loop step, when your context is past about 150k tokens. Open work threads are no reason to wait. Do not renew while the overview waits for its yes, or while a question to the user is open.
+- **Before you renew.** Save the page. Put each user decision, each accepted job's evidence paths, and each open question on it or in your message to the new leader.
+- **New leader.** Your message to it starts with these lines:
+
+```
+Use the `lead` skill. You replace <old thread id> as the leader of this feature. Feature page: <path>.
+First set `leader:` on the page to your own thread id.
+Then create your own 30-minute check (coordinate.md, Quiet threads), and remove the old check <scheduledTaskId>.
+Then send your thread id to each open thread: <job: thread id>, ...
+```
+
+- **Old leader.** After the start, write nothing on the page. Settle only when the page shows the new leader id and `list_scheduled_tasks` shows the new check. Do not remove the old check yourself.
+
 ## When things go wrong
 
 - **Quiet threads.** While threads are open, a check wakes you every 30 minutes. A message from a thread is the main signal, because `notifyOnCompletion` is best effort. Look for the check with `list_scheduled_tasks` first. Create one only when none exists for this feature: `schedule_task({title, prompt, schedule: {type: "interval", everyMs: 1800000}, bindToCurrentThread: true})`. Without `bindToCurrentThread` the check does not wake you. The `prompt` is: "Use the `lead` skill. Feature page: <path>. Look up the real state of each open thread, act, and save the page." Judge a thread by commits, ledger files, and messages, not by its status text.

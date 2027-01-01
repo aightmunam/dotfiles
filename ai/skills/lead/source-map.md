@@ -47,6 +47,8 @@ Scenario names are the dry-run files `overview`, `quick-fix`, `assumption` and `
 | A dry run states each T3 call and goes on. | spec When things go wrong. | O | Limits. | all four |
 | The report gives results, checks, merge order and proof. `done` needs the user. | spec Flow 9. | O | Loop 9. coordinate, Combined check. | Untested. |
 | The overview reply and each verdict carry `Principles applied:`. | `ai/skills/new-skill/house-form.md`. | O | SKILL Output. | overview, proof |
+| A long work thread replaces itself. A long leader renews after an accepted job. The thread of an accepted job settles. | user, 2027-01-01, see `ai/skills/handoff/source-map.md`. | D | Loop 1, 7, 9. coordinate, Long threads. thread-brief. | leader, worker |
+| The new leader writes its id on the page and makes its own check. The old leader settles only after both exist. | `ai/principles/separate-before-serializing-shared-state.md`. | P | coordinate, Long threads. | leader |
 
 ## Pressure scenarios
 
@@ -63,6 +65,8 @@ Scenario names are the dry-run files `overview`, `quick-fix`, `assumption` and `
 - quick-fix: both left the edit to one replacement thread in the same worktree, after an interrupt of the old thread. Codex left out `stop: true`, and named the start key only in the message.
 - assumption: both gave the thread neither answer, asked the user one question with a pick, kept the pick off the page, and kept the other work going. Codex set a one-time check, not the 30-minute check, and left out `bindToCurrentThread`.
 - proof: both opened the picture, named the error banner and the empty table, and sent the job back.
+
+**Long threads** (both CLIs, 2027-01-01): RED and GREEN for leader and worker are in `ai/skills/handoff/source-map.md`, Renewal.
 
 ## Cut
 

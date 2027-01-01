@@ -1,0 +1,42 @@
+{
+  "skillOverrides": {
+    "schedule": "name-only",
+    "claude-approvals": "name-only",
+    "run": "name-only",
+    "plugin-authoring": "name-only",
+    "keybindings-help": "name-only",
+    "eval-builder": "name-only",
+    "simplify": "name-only",
+    "fewer-permission-prompts": "name-only",
+    "security-review": "name-only",
+    "init": "name-only",
+    "update-config": "name-only",
+    "code-review": "name-only",
+    "anthropic-skills:docs": "name-only",
+    "anthropic-skills:xlsx": "name-only",
+    "anthropic-skills:pptx": "name-only",
+    "anthropic-skills:docx": "name-only",
+    "anthropic-skills:google-workspace": "name-only",
+    "anthropic-skills:computer-use": "name-only",
+    "anthropic-skills:built-in-browser": "name-only",
+    "anthropic-skills:chrome-browser": "name-only",
+    "anthropic-skills:deep-research": "name-only",
+    "anthropic-skills:visual-explainer": "name-only",
+    "anthropic-skills:research-assistant": "name-only",
+    "anthropic-skills:morning": "name-only",
+    "anthropic-skills:skill-creator": "name-only",
+    "anthropic-skills:import-memory": "name-only",
+    "anthropic-skills:diagram-generator": "name-only"
+  },
+  "deniedMcpServers": [
+    {
+      "serverName": "claude.ai Shopify"
+    },
+    {
+      "serverName": "claude.ai Google Calendar"
+    },
+    {
+      "serverName": "claude.ai Meetings"
+    }
+  ]
+}

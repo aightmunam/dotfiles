@@ -57,8 +57,8 @@ The model skill is `ai/skills/debug/`. Finished examples are `ai/skills/research
 ## Routing
 
 - [ ] `## Skill routing` in `ai/AGENTS.md` has one row for the skill. Change the row in the same commit as the triggers.
-- [ ] Each skill that overlaps has one tie-break line that names both sides.
-- [ ] `ai/tests/routing/prompts.tsv` has one prompt for the skill and one for each side of each new tie-break. If the file does not exist yet, list the prompts in the handoff. Task 8.9 creates the file and adds the listed prompts.
+- [ ] Each overlap that the table rows do not settle has one tie-break line that names both sides.
+- [ ] `ai/tests/routing/prompts.tsv` has one prompt for the skill and one for each side of each overlap. If the file does not exist yet, list the prompts in the handoff. Task 8.9 creates the file and adds the listed prompts.
 
 ## Tests
 

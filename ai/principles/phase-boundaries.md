@@ -11,9 +11,10 @@ Key sentence: Decide only at a completed phase boundary, not at a token count.
 
 1. **Continue.** The next phase needs this phase as a primary source, or the next phase fits in the smart zone (about 150k tokens). Research, brainstorm and make-plan for one change are the normal case.
 2. **`/clear`.** The next task does not need this context. An example is a new, unrelated task.
-3. **Handoff file.** The work moves to a new harness, a new repo, a colleague, or a side task. Use `handoff` only for these.
-4. **Subagent.** The task needs no steering, for example a review or a bulk read. Send it to a subagent and keep this session.
-5. **`/compact` with a focus.** The context is relevant, but the next phase does not fit. Give a focus, for example `/compact keep the endpoint design`. The `## Compact instructions` section of `AGENTS.md` lists what to keep.
+3. **Fresh T3 thread.** You run in a T3 Code thread, work remains, and the next phase does not fit. Follow `~/.agents/skills/handoff/renew.md`. Do not ask first, and do not ask the user to type `/clear` or `/compact`.
+4. **Handoff file.** The work moves to a new harness, a new repo, a colleague, or a side task. Use `handoff` only for these and for a fresh T3 thread whose state is in no file.
+5. **Subagent.** The task needs no steering, for example a review or a bulk read. Send it to a subagent and keep this session.
+6. **`/compact` with a focus.** The context is relevant, but the next phase does not fit. Give a focus, for example `/compact keep the endpoint design`. The `## Compact instructions` section of `AGENTS.md` lists what to keep.
 
 ## Other rules
 
