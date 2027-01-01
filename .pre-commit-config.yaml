@@ -26,6 +26,13 @@ repos:
         # Each eval case has its own check.py, and mypy rejects duplicate module names.
         exclude: ^ai/(vendor|evals/cases)/
         additional_dependencies: [types-PyYAML]
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+        # Eval setup scripts have no shebang. run.py runs them with bash.
+        args: [--severity=warning, --shell=bash]
+        exclude: ^ai/vendor/
   - repo: local
     hooks:
       - id: complexity-lua

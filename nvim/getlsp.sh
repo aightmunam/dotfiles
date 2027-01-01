@@ -33,10 +33,10 @@ fi
 DEST_PATH="lsp/$SELECTED"
 
 if [ -f "$DEST_PATH" ]; then
-  read -k 1 "REPLY?File '$DEST_PATH' already exists. Overwrite? (y/N) "
+  read -r -n 1 -p "File '$DEST_PATH' already exists. Overwrite? (y/N) " REPLY
   echo
 
-  if [[ "${(L)REPLY}" != "y" ]]; then 
+  if [[ "$REPLY" != [yY] ]]; then
     echo "Operation cancelled."
     exit 0
   fi

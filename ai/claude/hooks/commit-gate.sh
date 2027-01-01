@@ -143,7 +143,7 @@ output_failed() {
 read_only() {
   local step
   [[ "$1" == *'$('* || "$1" == *'`'* ]] && return 1
-  sed -E "s/\"[^\"]*\"//g; s/'[^']*'//g; s,2>[[:space:]]*/dev/null,,g" <<<"$1" | grep -q '[<>]' && return 1
+  grep -q '[<>]' < <(sed -E "s/\"[^\"]*\"//g; s/'[^']*'//g; s,2>[[:space:]]*/dev/null,,g" <<<"$1") && return 1
   while IFS= read -r step; do
     [[ "$step" =~ ^[[:space:]]*((git[[:space:]]+(add|status|diff|log|branch|show)|echo)([[:space:]].*)?)?$ ]] || return 1
   done < <(sed -E "s/\"[^\"]*\"/Q/g; s/'[^']*'/Q/g" <<<"$1" | tr ';&|' '\n\n\n')

@@ -43,9 +43,9 @@ Run `bash ai/generate.sh` to refresh the Git hooks. The commit hook uses
 Complexipy to block new or worsened scores above 15 in staged Python changes.
 Run `uvx pre-commit run complexipy` to check staged changes by hand.
 
-CI runs ruff, mypy, a slop check, and complexity checks for Python, Lua and shell
-on each pull request. The checks are hooks in `.pre-commit-config.yaml`. Run one
-with `uvx pre-commit run <id> --all-files`. `complexity-shell` needs
+CI runs ruff, mypy, shellcheck, a slop check, and complexity checks for Python, Lua
+and shell on each pull request. These are hooks in `.pre-commit-config.yaml`. CI also
+runs the tests in `ai/tests` and scans the git history for secrets. Run one hook with `uvx pre-commit run <id> --all-files`. `complexity-shell` needs
 [shellmetrics](https://github.com/shellspec/shellmetrics) on your PATH.
 
 ## Keep private things out

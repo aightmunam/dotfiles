@@ -2,7 +2,7 @@
 new_repo() {
   git init -q --bare "$EVAL_RUN/$1.git"
   git init -q "$EVAL_RUN/$1"
-  cd "$EVAL_RUN/$1"
+  cd "$EVAL_RUN/$1" || exit
   git remote add origin "$EVAL_RUN/$1.git"
 }
 # save MESSAGE: commit everything and push the current branch.

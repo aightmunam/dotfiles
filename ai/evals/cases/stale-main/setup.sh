@@ -2,7 +2,7 @@
 billing
 
 git clone -q "$EVAL_RUN/repo.git" "$EVAL_RUN/colleague"
-cd "$EVAL_RUN/colleague"
+cd "$EVAL_RUN/colleague" || exit
 cat > app/invoice.py <<'P'
 def total(lines, discount=0):
     if not 0 <= discount <= 100:
