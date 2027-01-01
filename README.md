@@ -65,4 +65,7 @@ This repo is public. Git ignores these files:
 Git hooks block a commit or a push that matches a regex in
 `ai/local/private-terms.txt`. They also block when that list is empty or missing.
 
+The `t3-code` MCP server works only while T3 Code runs on the same machine. Log in once per tool:
+`claude mcp login t3-code`, `codex mcp login t3-code`, and `/mcp auth t3-code` in Gemini.
+
 Add a work MCP server with `claude mcp add`, not in `ai/mcp/servers.json`.
