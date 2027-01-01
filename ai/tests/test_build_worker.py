@@ -14,7 +14,7 @@ BUILD_DIR = ROOT / "ai" / "skills" / "build"
 BRIEFS = ("brief-template.md", "reviewer-brief.md")
 WORKER = "worker.md"
 READ_LINE = f"Read <build dir>/{WORKER} before anything else."
-FENCE_RE = re.compile(r"^````markdown\n(.*?)^````$", re.S | re.M)
+FENCE_RE = re.compile(r"^````markdown\n(.*?)^````$", re.DOTALL | re.MULTILINE)
 
 
 def first_instruction(text):

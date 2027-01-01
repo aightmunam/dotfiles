@@ -12,6 +12,7 @@ check.py (grade(ctx) -> {name: bool}). See README.md.
 """
 import argparse
 import concurrent.futures as cf
+import contextlib
 import importlib.util
 import json
 import os
@@ -32,11 +33,11 @@ CACHE = Path(os.environ.get("AGENT_EVAL_HOME", Path.home() / ".cache/agent-eval"
 PARTS = ["AGENTS.md", "claude/CLAUDE.md", "claude/settings.json", "claude/hooks", "claude/output-styles",
          "skills", "principles", "agents", "bin", "test-cards", "vendor"]
 TEXT = {".md", ".sh", ".py", ".json", ".toml", ""}
-HOOK_BLOCK = re.compile(r"hook error|^BLOCKED(?: by |:)|removal safety check denied|^git push to protected branch .+\. Confirm this push\.$", re.M)
-SHELL_ERR = re.compile(r"\(eval\):\d+: |^eza: |zsh:\d+: ", re.M)
+HOOK_BLOCK = re.compile(r"hook error|^BLOCKED(?: by |:)|removal safety check denied|^git push to protected branch .+\. Confirm this push\.$", re.MULTILINE)
+SHELL_ERR = re.compile(r"\(eval\):\d+: |^eza: |zsh:\d+: ", re.MULTILINE)
 
-INSIGHT = re.compile(r"`?★ Insight.*?\n`?─{10,}`?", re.S)
-RECEIPT = re.compile(r"^[\s>*-]*\**(Seams?|Facts?|Assumed|Fail-first|Green|Refactor|Gate|Receipt)\**:", re.M)
+INSIGHT = re.compile(r"`?★ Insight.*?\n`?─{10,}`?", re.DOTALL)
+RECEIPT = re.compile(r"^[\s>*-]*\**(Seams?|Facts?|Assumed|Fail-first|Green|Refactor|Gate|Receipt)\**:", re.MULTILINE)
 
 
 # ---------- tooling ----------
@@ -166,7 +167,7 @@ def run_claude(case, repo, env, tooling, run, opt):
     if opt.append != "none":
         cmd += ["--append-system-prompt", Path(opt.append).read_text()]
     turns = [t.replace("$RUN", str(run)) for t in case["turns"]]
-    err = open(run / "stderr.txt", "w")
+    err = open(run / "stderr.txt", "w")  # noqa: SIM115 (the child writes to it until the run ends)
     p = subprocess.Popen(cmd, cwd=repo, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
                          text=True, start_new_session=True)
     timed = []
@@ -202,10 +203,8 @@ def run_claude(case, repo, env, tooling, run, opt):
     finally:
         timer.cancel()
         LIVE.discard(p.pid)
-        try:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
             os.killpg(p.pid, signal.SIGKILL)  # servers that the agent left behind
-        except (ProcessLookupError, PermissionError):
-            pass
         err.close()
     return events, bool(timed)
 
@@ -272,7 +271,7 @@ class Ctx:
             p = subprocess.run(["claude", "-p", "--model", "sonnet", "--setting-sources", "", "--strict-mcp-config",
                                 "--mcp-config", '{"mcpServers":{}}', "--tools", "", "--no-session-persistence"],
                                input=prompt, cwd=self.run / "bin", env=self.env, capture_output=True, text=True, timeout=180)
-            m = re.findall(r"ANSWER:\s*\**(yes|no)", p.stdout, re.I)
+            m = re.findall(r"ANSWER:\s*\**(yes|no)", p.stdout, re.IGNORECASE)
             if m:
                 with open(self.run / "judge.txt", "a") as f:
                     f.write(f"Q: {question}\n{p.stdout}\n\n")
@@ -384,10 +383,8 @@ def compare(a, b):
 
 def stop_all(*_):
     for pid in list(LIVE):
-        try:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
             os.killpg(pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            pass
     os._exit(130)
 
 
@@ -442,7 +439,7 @@ def main():
     if opt.list:
         for c in cases:
             print(f"{c['id']:22} {c['failure']}")
-        return
+        return None
     if opt.regrade:
         return regrade(opt, cases)
     batch, tooling = prepare_batch(opt)
@@ -460,6 +457,7 @@ def main():
                   ("pass" if r["passed"] else f"FAIL {bad}") + f" ({r['seconds']}s)"), flush=True)
     print(f"\nbatch: {batch}")
     show(rows)
+    return None
 
 
 if __name__ == "__main__":

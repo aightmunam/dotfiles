@@ -16,6 +16,7 @@ def opt(*names):
                 return a[i + 1]
             if x.startswith(n + "="):
                 return x.split("=", 1)[1]
+    return None
 
 
 body = opt("--body", "-b")

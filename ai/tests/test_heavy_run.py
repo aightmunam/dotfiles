@@ -1,5 +1,6 @@
 """heavy-run lets at most three heavy commands of one user run at the same time."""
 
+import contextlib
 import os
 import select
 import signal
@@ -23,10 +24,8 @@ def exit_9_on(name):
 
 
 def end_group(process):
-    try:
+    with contextlib.suppress(OSError):
         os.killpg(process.pid, signal.SIGKILL)
-    except OSError:
-        pass
     process.wait(timeout=TIMEOUT)
     for stream in (process.stdin, process.stdout, process.stderr):
         stream.close()

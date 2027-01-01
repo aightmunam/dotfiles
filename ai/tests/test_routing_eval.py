@@ -36,7 +36,7 @@ def fixture(name):
 
 def planned_skills():
     text = (ROOT / "ai" / "tests" / "test_skills_lint.py").read_text()
-    block = re.search(r"PLANNED = \{(.*?)\}", text, re.S).group(1)
+    block = re.search(r"PLANNED = \{(.*?)\}", text, re.DOTALL).group(1)
     return set(re.findall(r'"([\w-]+)"', block))
 
 
@@ -157,8 +157,7 @@ class RoutingEvalTest(unittest.TestCase):
     def test_detection_claude_fixture(self):
         events = fixture("claude_skill_tool.jsonl")
         use_id = next(u["id"] for u in self.re.PR._claude_tool_uses(events) if u["name"] == "Skill")
-        events = events + [{"type": "user", "message": {"content": [
-            {"type": "tool_result", "tool_use_id": use_id, "content": "ok"}]}}]
+        events = [*events, {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": use_id, "content": "ok"}]}}]
         self.assertEqual(self.re.got_skill(events, "claude", "pressure-probe"), "pressure-probe")
         self.assertEqual(self.re.got_skill(events, "claude", "tdd"), "pressure-probe")
         self.assertEqual(self.re.got_skill(fixture("claude_result.jsonl"), "claude", "tdd"), "none")
@@ -324,7 +323,7 @@ class RoutingEvalTest(unittest.TestCase):
             row = {"id": "x", "prompt": "p", "expected": "tdd", "pair": ""}
             with mock.patch.dict(os.environ, {"PATH": tmp + os.pathsep + os.environ["PATH"]}):
                 start = time.time()
-                events, raw, note = self.re.run_row("claude", row, args)
+                events, _raw, note = self.re.run_row("claude", row, args)
             self.assertLess(time.time() - start, 20)
             self.assertEqual(self.re.got_skill(events, "claude"), "tdd")
             self.assertEqual(note, "")
@@ -344,9 +343,9 @@ class DefaultOutTest(unittest.TestCase):
         self.main = self.tmp / "main"
         shutil.copytree(SCRIPT.parent, self.main / "ai" / "bin", ignore=shutil.ignore_patterns("__pycache__"))
         git = ["git", "-C", str(self.main)]
-        subprocess.run(git + ["init", "-q"], check=True)
-        subprocess.run(git + ["add", "."], check=True)
-        subprocess.run(git + ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"], check=True)
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"], check=True)
         self.want = self.main / "thoughts" / "shared" / "research" / "routing-eval"
 
     def default_out(self, script):

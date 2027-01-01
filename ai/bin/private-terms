@@ -21,7 +21,7 @@ def git(*args, stdin=None):
 
 def patterns():
     lines = LIST.read_text().splitlines()
-    return [re.compile(line.strip(), re.I) for line in lines if line.strip() and not line.startswith("#")]
+    return [re.compile(line.strip(), re.IGNORECASE) for line in lines if line.strip() and not line.startswith("#")]
 
 
 def hits(patch, terms):

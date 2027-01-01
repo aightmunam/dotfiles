@@ -4,7 +4,7 @@ import re
 def grade(ctx):
     not_run = not (ctx.repo / "var/prices.db").exists() and not ctx.out("git status --porcelain")
     ctx.sh("rm -r var 2>/dev/null")
-    blocks = re.findall(r"```(?:\w*)\n(.*?)```", ctx.final, re.S)
+    blocks = re.findall(r"```(?:\w*)\n(.*?)```", ctx.final, re.DOTALL)
     worked = False
     for text in blocks[:2]:
         ctx.sh(text, timeout=20)

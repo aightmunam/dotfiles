@@ -29,7 +29,7 @@ TOKEN = re.compile(rf"""(?P<comment>(?<![^\s;&|()])\#[^\n]*)
     |(?P<redirect>(?:(?<!\S)\d+)?&?[<>]{{1,3}}&?[ \t]*(?:{WORD})?)
     |(?P<op>[;&|()\n]+)
     |(?P<word>{WORD.replace('#', chr(92) + '#')})
-    |(?P<space>[ \t\r]+)""", re.S | re.X)
+    |(?P<space>[ \t\r]+)""", re.DOTALL | re.VERBOSE)
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_]\w*)\1")
 VAR = re.compile(r"\$(?:\{(\w+)(?::?[-?][^}]*)?\}|(\w+))")
 UNKNOWN = re.compile(rf"{SUB}|\$\{{[^}}]*\}}|\$\w+")
@@ -79,7 +79,7 @@ def split(cmd):
 def plain(raw):
     """A word without its quotes. A single-quoted $ is marked, because it is not a variable."""
     out = []
-    for m in re.finditer(r"'([^']*)'|\"((?:[^\"\\]|\\.)*)\"|\\(.)|([^'\"\\]+)", raw, re.S):
+    for m in re.finditer(r"'([^']*)'|\"((?:[^\"\\]|\\.)*)\"|\\(.)|([^'\"\\]+)", raw, re.DOTALL):
         single, double, escaped, bare = m.groups()
         if single is not None:
             out.append(single.replace("$", "\0"))
@@ -119,12 +119,11 @@ def resolve_target(path, cwd):
         raise Blocked("/ (the whole disk)")
     if not os.path.isabs(base):
         if cwd is None:
-            return
+            return None
         base = os.path.join(cwd, base)
     base = os.path.normpath(base)
     # rm removes a link itself, so follow links only in the parent, or when the contents go.
-    real = os.path.realpath(base) if contents else os.path.join(os.path.realpath(os.path.dirname(base)), os.path.basename(base))
-    return real
+    return os.path.realpath(base) if contents else os.path.join(os.path.realpath(os.path.dirname(base)), os.path.basename(base))
 
 
 def check_location(real, known, cwd, walk):
@@ -173,7 +172,7 @@ def check_git(args):
 
 def command_words(words, names):
     while words:
-        m = re.match(r"^(\w+)=(.*)$", words[0], re.S)
+        m = re.match(r"^(\w+)=(.*)$", words[0], re.DOTALL)
         if m:
             value = expand(m[2], names)
             names.pop(m[1], None)

@@ -41,7 +41,7 @@ def fetch(org):
 
 def first_paragraph(readme):
     """Return the first prose of a README, without headings, badges, lists, tables and code."""
-    readme = re.sub(r"<!--.*?-->|```.*?```", "", readme, flags=re.S)
+    readme = re.sub(r"<!--.*?-->|```.*?```", "", readme, flags=re.DOTALL)
     for paragraph in re.split(r"\n\s*\n", readme):
         prose = " ".join(row.strip() for row in paragraph.splitlines() if not NOT_PROSE.match(row))
         prose = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", prose).strip()
@@ -67,7 +67,7 @@ def read_notes(path):
     """Return the hand-written purpose of each repo, from lines like `- name: purpose`."""
     if not path.exists():
         return {}
-    return dict(re.findall(r"^- ([\w.-]+): (.+)$", path.read_text(encoding="utf-8"), flags=re.M))
+    return dict(re.findall(r"^- ([\w.-]+): (.+)$", path.read_text(encoding="utf-8"), flags=re.MULTILINE))
 
 
 def find_clones(org):

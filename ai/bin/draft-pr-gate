@@ -40,12 +40,12 @@ from pathlib import Path
 
 REPO_LIST = "~/.agents/local/pr-repos.txt"
 MEDIA = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", ".webm"}
-FIELD = re.compile(r"^(\w+):[ \t]*(.*?)[ \t]*$", re.M)
-PHASE = re.compile(r"^## Phase (\d[\w.]*|[A-Z])\b", re.M)
+FIELD = re.compile(r"^(\w+):[ \t]*(.*?)[ \t]*$", re.MULTILINE)
+PHASE = re.compile(r"^## Phase (\d[\w.]*|[A-Z])\b", re.MULTILINE)
 PASS = "spec: PASS, quality: PASS"
-HEAD_LINE = re.compile(r"^head: ([0-9a-f]{7,40})$", re.M)
-FENCE = re.compile(r"^(`{3,}|~{3,})[^\n]*\n.*?^\1[^\n]*$", re.S | re.M)
-PROOF_ITEM = re.compile(r"^- `([^`]+)`", re.M)
+HEAD_LINE = re.compile(r"^head: ([0-9a-f]{7,40})$", re.MULTILINE)
+FENCE = re.compile(r"^(`{3,}|~{3,})[^\n]*\n.*?^\1[^\n]*$", re.DOTALL | re.MULTILINE)
+PROOF_ITEM = re.compile(r"^- `([^`]+)`", re.MULTILINE)
 
 
 class Blocked(Exception):
@@ -96,7 +96,7 @@ def find_plan(value):
 
 
 def frontmatter(text):
-    head = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    head = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
     return {k: v.strip("\"'") for k, v in FIELD.findall(head.group(1))} if head else {}
 
 
@@ -147,7 +147,7 @@ def newest_doc(root, branch):
 
 
 def section(text, title):
-    match = re.search(rf"^# {title}\n(.*?)(?=^# |\Z)", FENCE.sub("", text), re.S | re.M)
+    match = re.search(rf"^# {title}\n(.*?)(?=^# |\Z)", FENCE.sub("", text), re.DOTALL | re.MULTILINE)
     return match.group(1) if match else ""
 
 

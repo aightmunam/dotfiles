@@ -165,11 +165,8 @@ def turn_ended(event, tool):
 
 def threshold(results):
     """Return (ok, reasons) for one tool. results: dicts with pair, pass."""
-    reasons = []
     misses = [r for r in results if not r["pass"]]
-    for r in misses:
-        if r.get("pair"):
-            reasons.append(f"pair row missed: {r['id']} (expected {r['expected']}, got {r['got']})")
+    reasons = [f"pair row missed: {r['id']} (expected {r['expected']}, got {r['got']})" for r in misses if r.get("pair")]
     if len(misses) > MAX_MISSES:
         reasons.append(f"{len(misses)} misses, at most {MAX_MISSES} allowed")
     return (not reasons, reasons)
@@ -236,7 +233,7 @@ def run_row(tool, row, args):
     cmd = build_command(tool, row["prompt"], scratch, args.budget, args.live)
     lines, events = [], []
     timed_out = []
-    errfile = tempfile.TemporaryFile(mode="w+", encoding="utf-8")
+    errfile = tempfile.TemporaryFile(mode="w+", encoding="utf-8")  # noqa: SIM115 (the child writes to it until the run ends)
     try:
         env = {**os.environ, "RIG_MEM_OFF": "1"}
         proc = subprocess.Popen(cmd, cwd=scratch, env=env, stdin=subprocess.DEVNULL,
@@ -359,7 +356,7 @@ def main(argv=None):
                 (out / "raw" / f"{row['id']}-{tool}.jsonl").write_text(raw, encoding="utf-8")
             except SetupError:
                 raise
-            except Exception as exc:  # noqa: BLE001 (any failure stops the run and names its row)
+            except Exception as exc:
                 raise SetupError(f"{row['id']} {tool}: {exc!r}") from exc
             got = "error" if note else got_skill(events, tool, row["expected"])
             return {"id": row["id"], "expected": row["expected"], "pair": row["pair"],

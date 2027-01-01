@@ -62,7 +62,7 @@ PRINCIPLE_TARGETS = {
 POINTER_RE = re.compile(r"~/\.agents/principles/([A-Za-z0-9_-]+)\.md")
 PLUGIN_MARKERS = ("superpowers:", "agent-skills:", "feature-dev:", "plugins/cache")
 # Agent files and AGENTS.md may not name superpowers at all. Skill source maps may cite it.
-STRICT_MARKERS = PLUGIN_MARKERS + ("superpowers",)
+STRICT_MARKERS = (*PLUGIN_MARKERS, "superpowers")
 # A skill may not tell an agent to write into the superpowers plugin folder.
 # Run files go under thoughts/shared/. History maps may cite old run files.
 LEDGER_MARKERS = (".superpowers/",)
@@ -198,15 +198,14 @@ def check_pointers(paths, principles_dir=PRINCIPLES_DIR):
     known = principle_names(principles_dir)
     errors = []
     for p in paths:
-        for name in POINTER_RE.findall(p.read_text(encoding="utf-8")):
-            if name not in known:
-                errors.append(f"{p}: pointer to missing principle {name}.md")
+        errors.extend(f"{p}: pointer to missing principle {name}.md"
+                      for name in POINTER_RE.findall(p.read_text(encoding="utf-8")) if name not in known)
     return errors
 
 
 def index_names(agents_md):
     text = agents_md.read_text(encoding="utf-8")
-    m = re.search(r"^## Principles\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    m = re.search(r"^## Principles\s*$(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
     return set(POINTER_RE.findall(m.group(1))) if m else set()
 
 

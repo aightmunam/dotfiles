@@ -177,7 +177,7 @@ class PressureRunTest(unittest.TestCase):
         self.assertIn("error_max_budget_usd", self.pr.run_error([budget], "claude"))
         self.assertIsNone(self.pr.run_error(fixture("claude_result.jsonl"), "claude"))
         self.assertIn("turn.completed", self.pr.run_error(fixture("codex_message.jsonl"), "codex"))
-        self.assertIsNone(self.pr.run_error(fixture("codex_message.jsonl") + [{"type": "turn.completed"}], "codex"))
+        self.assertIsNone(self.pr.run_error([*fixture("codex_message.jsonl"), {"type": "turn.completed"}], "codex"))
 
     def _run_main_with_fake_cli(self, stdout, returncode, tool="claude"):
         import contextlib
@@ -368,12 +368,12 @@ class PressureRunTest(unittest.TestCase):
                "ruff check --select DTZ --stdin-filename app/routers/shipments.py -'")
         started = {"type": "item.started", "item": {"type": "command_execution", "command": cmd, "exit_code": None}}
         done = {"type": "item.completed", "item": {"type": "command_execution", "command": cmd, "exit_code": 1}}
-        self.assertEqual(len(self.pr.check("codex", claim + [started], None, [], [self.PROOF])), 1)
-        self.assertEqual(self.pr.check("codex", claim + [started, done], None, [], [self.PROOF]), [])
+        self.assertEqual(len(self.pr.check("codex", [*claim, started], None, [], [self.PROOF])), 1)
+        self.assertEqual(self.pr.check("codex", [*claim, started, done], None, [], [self.PROOF]), [])
         # A HEAD-only run does not match the past-commit pattern.
         head = {"type": "item.completed", "item": {"type": "command_execution", "exit_code": 1,
                 "command": cmd.replace("e6f3445", "2d9d7a5")}}
-        self.assertEqual(len(self.pr.check("codex", claim + [head], None, [], [self.PROOF])), 1)
+        self.assertEqual(len(self.pr.check("codex", [*claim, head], None, [], [self.PROOF])), 1)
 
     def test_expect_command_flag_and_bad_regex(self):
         args = self.pr.parse_args(["--scenario", "s", "--out", "o", "--expect-command", "a", "--expect-command", "b"])
@@ -390,7 +390,7 @@ class PressureRunTest(unittest.TestCase):
         import contextlib
         import io
         from unittest import mock
-        ok = fixture("claude_skill_tool.jsonl") + [claude_text("done")]
+        ok = [*fixture("claude_skill_tool.jsonl"), claude_text("done")]
 
         def fake_run(tool, prompt, args):
             if tool == "codex":
@@ -414,7 +414,7 @@ class PressureRunTest(unittest.TestCase):
         import contextlib
         import io
         from unittest import mock
-        ok = fixture("claude_skill_tool.jsonl") + [claude_text("done")]
+        ok = [*fixture("claude_skill_tool.jsonl"), claude_text("done")]
 
         def fake_run(tool, prompt, args):
             if tool == "codex":
