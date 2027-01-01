@@ -58,24 +58,27 @@ if [ -n "$cwd" ]; then
 fi
 
 # ── Active PR ─────────────────────────────────────────────────────────────────
-pr_part=""
-if [ -n "$branch" ] && command -v gh >/dev/null 2>&1; then
-  # run gh from $cwd: the script's own cwd is the launch dir, which in a worktree
-  # session is the main checkout — its branch's PR, not this worktree's
-  pr_info=$(cd "$cwd" 2>/dev/null && gh pr view --json number,title,state 2>/dev/null)
-  if [ -n "$pr_info" ]; then
-    pr_num=$(echo "$pr_info" | jq -r '.number')
-    pr_state=$(echo "$pr_info" | jq -r '.state')
-    pr_title=$(echo "$pr_info" | jq -r '.title' | cut -c1-40)
-    case "$pr_state" in
-      OPEN)   pr_colour="\033[32m" ;;
-      MERGED) pr_colour="\033[35m" ;;
-      CLOSED) pr_colour="\033[31m" ;;
-      *)      pr_colour="\033[0m"  ;;
-    esac
-    pr_part=$(printf " ${pr_colour}PR#%s %s\033[0m" "$pr_num" "$pr_title")
+pr_segment() {
+  local pr_info pr_num pr_state pr_title pr_colour
+  if [ -n "$branch" ] && command -v gh >/dev/null 2>&1; then
+    # run gh from $cwd: the script's own cwd is the launch dir, which in a worktree
+    # session is the main checkout — its branch's PR, not this worktree's
+    pr_info=$(cd "$cwd" 2>/dev/null && gh pr view --json number,title,state 2>/dev/null)
+    if [ -n "$pr_info" ]; then
+      pr_num=$(echo "$pr_info" | jq -r '.number')
+      pr_state=$(echo "$pr_info" | jq -r '.state')
+      pr_title=$(echo "$pr_info" | jq -r '.title' | cut -c1-40)
+      case "$pr_state" in
+        OPEN)   pr_colour="\033[32m" ;;
+        MERGED) pr_colour="\033[35m" ;;
+        CLOSED) pr_colour="\033[31m" ;;
+        *)      pr_colour="\033[0m"  ;;
+      esac
+      printf " ${pr_colour}PR#%s %s\033[0m" "$pr_num" "$pr_title"
+    fi
   fi
-fi
+}
+pr_part=$(pr_segment)
 
 # ── Assemble ──────────────────────────────────────────────────────────────────
 parts=()

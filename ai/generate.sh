@@ -146,6 +146,24 @@ fi
 
 # --- MCP fan-out via each tool's native `mcp add` (idempotent) ---
 echo "-> MCP servers (fan-out to claude, gemini, codex)"
+add_mcp_server() { # $1=tool. Reads n, cmd, url, args and envs from the loop below.
+  local e eflags=()
+  case "$1" in
+    claude)
+      for e in "${envs[@]}"; do eflags+=( -e "$e" ); done
+      if [ -n "$url" ]; then claude mcp add -s user -t http "${eflags[@]}" "$n" "$url" >/dev/null 2>&1
+      else claude mcp add -s user "${eflags[@]}" "$n" -- "$cmd" "${args[@]}" >/dev/null 2>&1; fi ;;
+    gemini)
+      # Gemini rejects the `--` separator; it takes <name> <command> [args...] directly.
+      for e in "${envs[@]}"; do eflags+=( -e "$e" ); done
+      if [ -n "$url" ]; then gemini mcp add -s user -t http "${eflags[@]}" "$n" "$url" >/dev/null 2>&1
+      else gemini mcp add -s user "${eflags[@]}" "$n" "$cmd" "${args[@]}" >/dev/null 2>&1; fi ;;
+    codex)
+      for e in "${envs[@]}"; do eflags+=( --env "$e" ); done
+      if [ -n "$url" ]; then codex mcp add "$n" --url "$url" "${eflags[@]}" >/dev/null 2>&1
+      else codex mcp add "$n" "${eflags[@]}" -- "$cmd" "${args[@]}" >/dev/null 2>&1; fi ;;
+  esac
+}
 servers="$AI/mcp/servers.json"
 if [ -f "$servers" ] && command -v jq >/dev/null 2>&1; then
   log "source: $(jq -r '.servers | keys | join(", ")' "$servers")"
@@ -158,23 +176,7 @@ if [ -f "$servers" ] && command -v jq >/dev/null 2>&1; then
     for tool in claude gemini codex; do
       command -v "$tool" >/dev/null 2>&1 || { log "• $n -> $tool (not installed, skipped)"; continue; }
       "$tool" mcp remove "$n" >/dev/null 2>&1 || true
-      case "$tool" in
-        claude)
-          eflags=(); for e in "${envs[@]}"; do eflags+=( -e "$e" ); done
-          if [ -n "$url" ]; then claude mcp add -s user -t http "${eflags[@]}" "$n" "$url" >/dev/null 2>&1
-          else claude mcp add -s user "${eflags[@]}" "$n" -- "$cmd" "${args[@]}" >/dev/null 2>&1; fi ;;
-        gemini)
-          # Gemini rejects the `--` separator; it takes <name> <command> [args...] directly.
-          eflags=(); for e in "${envs[@]}"; do eflags+=( -e "$e" ); done
-          if [ -n "$url" ]; then gemini mcp add -s user -t http "${eflags[@]}" "$n" "$url" >/dev/null 2>&1
-          else gemini mcp add -s user "${eflags[@]}" "$n" "$cmd" "${args[@]}" >/dev/null 2>&1; fi ;;
-        codex)
-          eflags=(); for e in "${envs[@]}"; do eflags+=( --env "$e" ); done
-          if [ -n "$url" ]; then codex mcp add "$n" --url "$url" "${eflags[@]}" >/dev/null 2>&1
-          else codex mcp add "$n" "${eflags[@]}" -- "$cmd" "${args[@]}" >/dev/null 2>&1; fi ;;
-      esac
-      # shellcheck disable=SC2181  # status of the case branch that ran
-      if [ $? -eq 0 ]; then log "✓ $n -> $tool"; else log "⚠️  $n -> $tool (add failed)"; fi
+      if add_mcp_server "$tool"; then log "✓ $n -> $tool"; else log "⚠️  $n -> $tool (add failed)"; fi
     done
   done < <(jq -r '.servers | keys[]' "$servers")
 else
