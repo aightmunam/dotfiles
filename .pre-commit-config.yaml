@@ -49,11 +49,11 @@ repos:
         types: [lua]
       - id: complexity-shell
         name: complexity (shell)
-        # Needs shellmetrics on PATH. CI installs it. 20 is the score of ai/generate.sh, the current worst.
+        # Needs shellmetrics on PATH. CI installs it.
         language: system
         entry: >-
           bash -o pipefail -c 'shellmetrics --csv "$@" |
-          awk -F, "NR > 1 && \$5 > 20 { print \$1, \$2, \"complexity\", \$5; bad = 1 } END { exit bad }"' --
+          awk -F, "NR > 1 && \$5 > 15 { print \$1, \$2, \"complexity\", \$5; bad = 1 } END { exit bad }"' --
         types: [shell]
       - id: slop
         name: slop (leftover and hedging comments)

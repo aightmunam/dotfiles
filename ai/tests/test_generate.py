@@ -1,4 +1,5 @@
 """Tests ai/generate.sh link cleanup (stdlib unittest only)."""
+import json
 import os
 import shutil
 import subprocess
@@ -20,12 +21,39 @@ class GenerateCleanupTest(unittest.TestCase):
         self.home.mkdir()
         (self.home / ".codex" / "skills").mkdir(parents=True)  # a real dir: per-skill links
 
-    def generate(self):
-        # PATH has no claude, gemini or codex, so the MCP step skips each tool.
-        env = {"HOME": str(self.home), "PATH": "/usr/bin:/bin"}
+    def generate(self, path="/usr/bin:/bin"):
+        # The default PATH has no claude, gemini or codex, so the MCP step skips each tool.
+        env = {"HOME": str(self.home), "PATH": path}
         out = subprocess.run(["bash", str(self.ai / "generate.sh")], env=env,
                              capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
+        return out.stdout
+
+    def test_adds_each_mcp_server_with_the_arguments_of_each_tool(self):
+        servers = {
+            "local": {"command": "npx", "args": ["-y", "a b"], "env": {"KEY": "v 1"}},
+            "remote": {"url": "https://example.test/mcp"},
+        }
+        (self.ai / "mcp" / "servers.json").write_text(json.dumps({"servers": servers}))
+        bin_dir = self.home / "bin"
+        bin_dir.mkdir()
+        calls = self.home / "calls"
+        for tool in ("claude", "gemini", "codex"):
+            fake = bin_dir / tool
+            fake.write_text(f'#!/bin/sh\nprintf "{tool}" >> "{calls}"\nprintf " <%s>" "$@" >> "{calls}"\n'
+                            f'echo >> "{calls}"\n[ "$*" != "mcp add remote --url https://example.test/mcp" ]\n')
+            fake.chmod(0o755)
+        log = self.generate(f"{bin_dir}:/usr/bin:/bin")
+        self.assertEqual([c for c in calls.read_text().splitlines() if "<add>" in c], [
+            "claude <mcp> <add> <-s> <user> <-e> <KEY=v 1> <local> <--> <npx> <-y> <a b>",
+            "gemini <mcp> <add> <-s> <user> <-e> <KEY=v 1> <local> <npx> <-y> <a b>",
+            "codex <mcp> <add> <local> <--env> <KEY=v 1> <--> <npx> <-y> <a b>",
+            "claude <mcp> <add> <-s> <user> <-t> <http> <remote> <https://example.test/mcp>",
+            "gemini <mcp> <add> <-s> <user> <-t> <http> <remote> <https://example.test/mcp>",
+            "codex <mcp> <add> <remote> <--url> <https://example.test/mcp>",
+        ])
+        self.assertIn("✓ local -> codex", log)
+        self.assertIn("remote -> codex (add failed)", log)
 
     def test_a_renamed_skill_leaves_no_old_link_or_command(self):
         self.generate()
