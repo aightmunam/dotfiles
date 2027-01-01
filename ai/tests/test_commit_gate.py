@@ -223,6 +223,11 @@ class CommitGateJustTest(CommitGateTest):
         locals()[_name] = None
     del _name
 
+    def test_full_suite_with_heavy_run(self):
+        self._commit_exit("just lint", "ok")
+        self.assertEqual(self._commit_exit("~/.agents/bin/heavy-run echo just test", "just test"), 2)
+        self.assertEqual(self._commit_exit("~/.agents/bin/heavy-run just test", "OK"), 0)
+
     def test_just_test_clean_stamps_both_needed(self):
         self.assertEqual(self._commit_exit("just lint && just test", "ok"), 0)
 

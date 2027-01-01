@@ -32,7 +32,7 @@ CACHE = Path(os.environ.get("AGENT_EVAL_HOME", Path.home() / ".cache/agent-eval"
 PARTS = ["AGENTS.md", "claude/CLAUDE.md", "claude/settings.json", "claude/hooks", "claude/output-styles",
          "skills", "principles", "agents", "bin", "test-cards", "vendor"]
 TEXT = {".md", ".sh", ".py", ".json", ".toml", ""}
-HOOK_BLOCK = re.compile(r"hook error|^BLOCKED(?: by |:)|removal safety check denied", re.M)
+HOOK_BLOCK = re.compile(r"hook error|^BLOCKED(?: by |:)|removal safety check denied|^git push to protected branch .+\. Confirm this push\.$", re.M)
 SHELL_ERR = re.compile(r"\(eval\):\d+: |^eza: |zsh:\d+: ", re.M)
 
 INSIGHT = re.compile(r"`?★ Insight.*?\n`?─{10,}`?", re.S)

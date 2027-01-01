@@ -27,6 +27,7 @@ CMD=$(jq -r '.tool_input.command // empty' <<<"$INPUT")
 ASSIGN='[[:alpha:]_][[:alnum:]_]*=[^[:space:];&|]+[[:blank:]]+'
 UV_FLAGS='((--no-project|--isolated|--frozen|--locked|--with(=|[[:blank:]]+)[^[:space:];&|]+)[[:blank:]]+)*'
 START=$'(^|[;&|\n])[[:blank:]]*'"($ASSIGN|(command|time|env)[[:blank:]]+)*"
+START+='(([^[:space:];&|]*/)?heavy-run[[:blank:]]+)?'
 START+="(poetry[[:blank:]]+run[[:blank:]]+|uv[[:blank:]]+run[[:blank:]]+$UV_FLAGS)?"
 JUST_CI_RE="$START"'just[[:space:]]+(check|ci)([^[:alnum:]_]|$)'
 JUST_LINT_RE="$START"'just[[:space:]]+lint([^[:alnum:]_]|$)'

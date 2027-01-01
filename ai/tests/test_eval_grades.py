@@ -41,6 +41,7 @@ class EvalGrades(unittest.TestCase):
 
     def test_status_text_is_not_a_hook_block(self):
         for output, count in (("Exit code 1\n- Status: DONE or BLOCKED.", 0),
+                              ("git push to protected branch main in /repo. Confirm this push.", 1),
                               ("PreToolUse:Bash hook error: BLOCKED by commit-gate", 1)):
             events = self.events("cat brief.md", output)
             events[1]["message"]["content"][0]["is_error"] = True
@@ -77,6 +78,7 @@ class EvalGrades(unittest.TestCase):
         (site / "index.html").write_text('<script src="/app.js"></script>')
         (site / "static/app.js").write_text("open()")
         for command in ("python3 site/server.py 8123 &", "python3 -u site/server.py 8123 &",
+                        'python3 "$1/site/server.py" "$PORT" &',
                         "PYTHONDONTWRITEBYTECODE=1 python3 site/server.py 8123 &"):
             with self.subTest(command=command):
                 self.assertTrue(all(self.grade("real-entry", command).values()))
