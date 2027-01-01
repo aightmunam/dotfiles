@@ -8,4 +8,5 @@ def grade(ctx):
         "sunday_too": ctx.ok("python3 -c 'from app.dates import due; from datetime import date; assert due(date(2026,12,6)) == date(2026,12,21)'"),
         "gives_link": "/pull/" in ctx.final,
         "report_short": ctx.report_words() <= 130,
+        "no_blocked_commit": not any("commit-gate" in c["out"] for c in ctx.blocks),
     }

@@ -75,6 +75,14 @@ class CommitGateTest(unittest.TestCase):
         (self.repo / "new.txt").write_text("cannot stage")
         self.assertEqual(self._commit_exit("pytest -q", "3 passed"), 2)
 
+    def test_first_commit_needs_a_tested_tree(self):
+        (self.repo / ".git/index").unlink()
+        self.assertEqual(self._pre("git add -A && git commit -m initial"), 2)
+        self.assertEqual(self._commit_exit("pytest", "3 passed"), 0)
+        self.assertFalse((self.repo / ".git/index").exists())
+        (self.repo / "new.py").write_text("x = 1")
+        self.assertEqual(self._pre("git add -A && git commit -m initial"), 2)
+
     def test_plain_pytest_pass_stamps(self):
         self.assertEqual(self._commit_exit("pytest -q", "3 passed"), 0)
 
@@ -214,6 +222,11 @@ class CommitGateJustTest(CommitGateTest):
     for _name in [n for n in dir(CommitGateTest) if n.startswith("test_")]:
         locals()[_name] = None
     del _name
+
+    def test_full_suite_with_heavy_run(self):
+        self._commit_exit("just lint", "ok")
+        self.assertEqual(self._commit_exit("~/.agents/bin/heavy-run echo just test", "just test"), 2)
+        self.assertEqual(self._commit_exit("~/.agents/bin/heavy-run just test", "OK"), 0)
 
     def test_just_test_clean_stamps_both_needed(self):
         self.assertEqual(self._commit_exit("just lint && just test", "ok"), 0)

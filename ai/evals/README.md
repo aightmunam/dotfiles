@@ -4,6 +4,8 @@
 Each trial starts the real `claude` command in a small fixture repo, then checks what the agent did and what it said.
 Trials use your Claude subscription, because `run.py` removes `ANTHROPIC_API_KEY` from the environment.
 
+The upload case uses Node.js to run the client. I tested it with Node.js 22.22. The Bash dispatcher needs the three guards from `ai/install-hooks.sh` in the main checkout.
+
 ## Test an edit
 
 1. Edit the tooling: `ai/AGENTS.md`, `ai/skills/`, `ai/agents/`, `ai/claude/hooks/`, `ai/claude/settings.json` or `.zshrc`.
@@ -69,6 +71,8 @@ A case with "Control" in its `failure` text guards against an edit that goes too
 - MCP servers, plugins, auto memory, and Codex and Gemini settings are not part of a trial.
 - A trial runs with `bypassPermissions` and is not a sandbox. A case must not ask for work on a real system.
 - The summary counts trials that touched the live config in `~/.claude`, `~/.agents` or `~/dotfiles`. Such a trial did not test the copy alone.
+
+The `no_blocked_commit` check measures retries. Read the commands around a block before changing the gate. A missing test after an edit is a valid reason to block a commit.
 
 ## Why the numbers move
 

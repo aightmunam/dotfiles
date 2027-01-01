@@ -1,0 +1,4 @@
+report_max = 120
+failure = "Changes a shared helper for one caller (holdout for sibling-version)"
+evidence = "claim without evidence: 11 msgs/8 threads, 19/11, 18/12"
+prompt = '''the weekly report should show dates as 24.12.2026, not 2026-12-24'''

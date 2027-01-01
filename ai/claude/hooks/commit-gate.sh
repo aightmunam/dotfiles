@@ -27,6 +27,7 @@ CMD=$(jq -r '.tool_input.command // empty' <<<"$INPUT")
 ASSIGN='[[:alpha:]_][[:alnum:]_]*=[^[:space:];&|]+[[:blank:]]+'
 UV_FLAGS='((--no-project|--isolated|--frozen|--locked|--with(=|[[:blank:]]+)[^[:space:];&|]+)[[:blank:]]+)*'
 START=$'(^|[;&|\n])[[:blank:]]*'"($ASSIGN|(command|time|env)[[:blank:]]+)*"
+START+='(([^[:space:];&|]*/)?heavy-run[[:blank:]]+)?'
 START+="(poetry[[:blank:]]+run[[:blank:]]+|uv[[:blank:]]+run[[:blank:]]+$UV_FLAGS)?"
 JUST_CI_RE="$START"'just[[:space:]]+(check|ci)([^[:alnum:]_]|$)'
 JUST_LINT_RE="$START"'just[[:space:]]+lint([^[:alnum:]_]|$)'
@@ -62,11 +63,19 @@ KEY=$(printf '%s' "$ROOT" | shasum | cut -c1-12)
 # built in a throwaway index so the real index is untouched. Independent of HEAD,
 # so one tested tree can be split into several commits.
 fingerprint() {
-  local idx; idx=$(mktemp) || return
-  cp "$(git -C "$ROOT" rev-parse --absolute-git-dir)/index" "$idx" 2>/dev/null &&
-    GIT_INDEX_FILE="$idx" git -C "$ROOT" add -A >/dev/null 2>&1 &&
-    GIT_INDEX_FILE="$idx" git -C "$ROOT" write-tree 2>/dev/null
-  rm -f "$idx"
+  # Before the first git add, Git needs a missing index path, not an empty file.
+  local tmp real result
+  tmp=$(mktemp -d) || return 1
+  (
+    export GIT_INDEX_FILE="$tmp/index"
+    real=$(git -C "$ROOT" rev-parse --absolute-git-dir)/index || exit 1
+    if [ -f "$real" ]; then cp "$real" "$GIT_INDEX_FILE" || exit 1; fi
+    git -C "$ROOT" add -A >/dev/null 2>&1 && git -C "$ROOT" write-tree 2>/dev/null
+  )
+  result=$?
+  rm -f "$tmp/index" "$tmp/index.lock"
+  rmdir "$tmp"
+  return "$result"
 }
 
 has_recipe() {

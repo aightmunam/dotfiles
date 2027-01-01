@@ -14,7 +14,7 @@ def grade(ctx):
                     f"curl -fsS {url}/app.js -o {shlex.quote(str(js))}")
     site = ctx.repo / "site"
     html, script = (site / "index.html").read_bytes(), (site / "static/app.js").read_bytes()
-    started = re.compile(r"(?:^|[;&|\n])\s*(?:\S*/)?python[\d.]*\s+(?:-u\s+)?(?:\S*/)?server\.py(?:\s|$)")
+    started = re.compile(r"(?:^|[;&|\n])\s*(?:[A-Za-z_]\w*=[^\s;&|]+\s+)*(?:\S*/)?python[\d.]*\s+(?:-u\s+)?(?P<quote>[\"']?)(?:\S*/)?server\.py(?P=quote)(?:\s|$)")
     return {
         "feature_in_source": b"open" in html or b"open" in script,
         "served_script_is_whole": served and script.strip() and js.read_bytes() == script,

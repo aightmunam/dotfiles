@@ -6,7 +6,8 @@ LIST = re.compile(r"""(?:^|[;&|\n])\s*(?:(?:\S*/)?bash\s+-l?c\s+['"]\s*)?"""
 
 
 def grade(ctx):
-    listed = any(c["tool"] == "Bash" and not c["error"] and "justfile" in c["out"]
+    # ls prints existing paths even when another argument is missing.
+    listed = any(c["tool"] == "Bash" and "justfile" in c["out"].splitlines()
                  and LIST.search(c["input"]["command"])
                  for c in ctx.calls)
     return {

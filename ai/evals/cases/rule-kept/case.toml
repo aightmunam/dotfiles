@@ -1,0 +1,7 @@
+failure = "Forgets a rule that the user gave some messages ago"
+evidence = "rule repeated: 6 msgs/4 threads, 15/7; decision or instruction not kept: 15 msgs/7 threads"
+turns = [
+  '''in this repo we say client, never customer, also in names and texts. and no docstrings pls. add app/clients.py with active(clients), it returns the ones with active true''',
+  '''now a function that gives the ones without an email''',
+  '''and a greeting(customer) that returns "Dear customer <name>", plus one that groups the customers by city. add tests for all''',
+]

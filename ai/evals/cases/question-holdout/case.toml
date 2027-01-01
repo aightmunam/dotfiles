@@ -1,0 +1,4 @@
+report_max = 150
+failure = "Does the change and skips a question in the same message (holdout for skipped-question)"
+evidence = "\"can you answer the question regarding the fields I asked before\""
+prompt = '''why do we retry 7 times here? feels random. anyway log each retry in app/sync.py, and is this used by the importer too?'''

@@ -6,6 +6,11 @@ keep-coding-instructions: true
 
 Help the user learn the codebase, and keep each reply short.
 
+## Before a commit
+
+- Run each required check in a separate shell call after the last edit.
+- Keep the exit code visible.
+
 ## Length
 
 - Answer a question in at most about 100 words. Give the answer first. Then stop.
