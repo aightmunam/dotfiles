@@ -54,7 +54,8 @@ fi
 display_path=""
 if [ -n "$cwd" ]; then
   home=$(eval echo "~")
-  display_path="${cwd/#$home/\~}"
+  tilde="~"  # bash 3.2 prints the backslash of an escaped tilde.
+  display_path="${cwd/#$home/$tilde}"
 fi
 
 # ── Active PR ─────────────────────────────────────────────────────────────────
@@ -68,6 +69,8 @@ pr_segment() {
       pr_num=$(echo "$pr_info" | jq -r '.number')
       pr_state=$(echo "$pr_info" | jq -r '.state')
       pr_title=$(echo "$pr_info" | jq -r '.title' | cut -c1-40)
+      # Anyone can write a PR title, and the last printf expands backslash codes.
+      pr_title=${pr_title//\\/\\\\}
       case "$pr_state" in
         OPEN)   pr_colour="\033[32m" ;;
         MERGED) pr_colour="\033[35m" ;;

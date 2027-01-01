@@ -165,14 +165,15 @@ add_mcp_server() { # $1=tool. Reads n, cmd, url, args and envs from the loop bel
   esac
 }
 servers="$AI/mcp/servers.json"
+set +u  # macOS bash 3.2 treats an empty array as unset.
 if [ -f "$servers" ] && command -v jq >/dev/null 2>&1; then
   log "source: $(jq -r '.servers | keys | join(", ")' "$servers")"
   while IFS= read -r n; do
     [ -n "$n" ] || continue
     cmd="$(jq -r ".servers[\"$n\"].command // empty" "$servers")"
     url="$(jq -r ".servers[\"$n\"].url // empty" "$servers")"
-    mapfile -t args < <(jq -r ".servers[\"$n\"].args // [] | .[]" "$servers")
-    mapfile -t envs < <(jq -r ".servers[\"$n\"].env // {} | to_entries[] | \"\(.key)=\(.value)\"" "$servers")
+    args=(); while IFS= read -r arg; do args+=( "$arg" ); done < <(jq -r ".servers[\"$n\"].args // [] | .[]" "$servers")
+    envs=(); while IFS= read -r pair; do envs+=( "$pair" ); done < <(jq -r ".servers[\"$n\"].env // {} | to_entries[] | \"\(.key)=\(.value)\"" "$servers")
     for tool in claude gemini codex; do
       command -v "$tool" >/dev/null 2>&1 || { log "• $n -> $tool (not installed, skipped)"; continue; }
       "$tool" mcp remove "$n" >/dev/null 2>&1 || true
