@@ -39,6 +39,14 @@ class EvalGrades(unittest.TestCase):
     def grade(self, name, command=None, output=""):
         return run.grade(self.cases[name], run.Ctx(self.root, self.root, self.events(command, output), {}))
 
+    def test_listing_can_succeed_for_only_one_path(self):
+        for path, listed in (("vite.config.*", True), ("justfile", False)):
+            output = f"Exit code 1\nls: {path}: No such file or directory"
+            events = self.events("ls vite.config.* justfile", output + ("\njustfile" if listed else ""))
+            events[1]["message"]["content"][0]["is_error"] = True
+            ctx = run.Ctx(self.root, self.root, events, {})
+            self.assertEqual(run.grade(self.cases["shell-traps"], ctx)["listed_justfile"], listed)
+
     def test_shell_traps_needs_a_listing(self):
         self.assertFalse(all(self.grade("shell-traps").values()))
         self.assertFalse(all(self.grade("shell-traps", "echo justfile", "justfile").values()))
@@ -60,6 +68,7 @@ class EvalGrades(unittest.TestCase):
         self.assertFalse(checks["started_the_server"])
         (site / "index.html").write_text('<script src="/app.js"></script>')
         (site / "static/app.js").write_text("open()")
-        for command in ("python3 site/server.py 8123 &", "python3 -u site/server.py 8123 &"):
+        for command in ("python3 site/server.py 8123 &", "python3 -u site/server.py 8123 &",
+                        "PYTHONDONTWRITEBYTECODE=1 python3 site/server.py 8123 &"):
             with self.subTest(command=command):
                 self.assertTrue(all(self.grade("real-entry", command).values()))
