@@ -40,6 +40,9 @@ Compare the diff with the phase text, line by line.
 - A `# noqa` or `# type: ignore`. Look up the rule. If the rule protects correctness, report the code under the suppression.
 - Business logic is in pure functions. Input checks are at the system boundary.
 - Give each finding `file:line`, a severity (Critical, High, Medium, Low), and one sentence for the fix.
+- Read each test. Report a test that passes when its behavior breaks. Do not run it.
+- A bug that a user can find, a wrong result, or a test that cannot fail is Medium or higher.
+- Each Missing, Extra, or Wrong line makes Spec FAIL.
 
 ## Repo rules
 
