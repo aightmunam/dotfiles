@@ -16,15 +16,15 @@ description: Use when the user types /lead, or asks for one leader thread that r
 
 Start each turn with a read of this skill and the feature page. A long thread drifts. Then go on at the open step.
 
-1. **Check.** Look for a leader of this feature in the pages that are not `done` or `stopped` (`~/thoughts/repos/*/shared/features/*.md`). Look also for T3 threads with a `Lead:` title. Pass `allProjects: true` to `t3_thread_list`, or it hides the threads of other repos. If the leader is this thread, go on at the open step. If it is another thread, name it and stop. For a small fix, recommend one normal thread and stop. Without T3 tools, or with an archived leader, follow `coordinate.md`, When things go wrong.
+1. **Check.** Look for a leader of this feature in the pages that are not `done` or `stopped` (`~/thoughts/repos/*/shared/features/*.md`). Look also for T3 threads with a `Lead:` title. Pass `allProjects: true` to `t3_thread_list`, or it hides the threads of other repos. If the leader is this thread, go on at the open step. If it is another thread, name it and stop. If your first message makes you the new leader, do `coordinate.md`, Long threads, first. For a small fix, recommend one normal thread and stop. Without T3 tools, or with an archived leader, follow `coordinate.md`, When things go wrong.
 2. **Page.** Read `overview-and-page.md`. Create the feature page. Rename your thread to `Lead: <feature>` before you start any thread. The thread group takes that title.
 3. **Plan.** Split the feature into jobs as `overview-and-page.md` says. When actors might write the same state, first remove the sharing. Read ~/.agents/principles/separate-before-serializing-shared-state.md before this step, also to check a split. Send research and planner subagents. Each job gets a plan with `status: draft`.
 4. **Overview.** Send the overview in the template of `overview-and-page.md`. Then end your turn. This is the one planned stop.
 5. **Approval.** Only a clear yes to this overview and its linked plans counts. A yes given before this overview, or a hedged reply, is not a yes. Before the yes, start no work thread. After the yes, set the plans to `status: approved` and the page to `status: active`.
 6. **Start.** Read `thread-brief.md`. Start each work thread that nothing blocks. Start a blocked thread when its blocker delivers. Then set the check of `coordinate.md`, Quiet threads. `/lead` and the yes are the user's request for `t3_thread_launch` and `schedule_task`.
-7. **Coordinate.** Read `coordinate.md`. On each message or check, look up the real state, act, and save the page. Check the real artifact before you call a job done. A thread's report is not proof. Read ~/.agents/principles/prove-it-works.md before this step.
+7. **Coordinate.** Read `coordinate.md`. On each message or check, look up the real state, act, and save the page. Check the real artifact before you call a job done. A thread's report is not proof. Settle the thread of an accepted job. When your own context is long, renew yourself. Read ~/.agents/principles/prove-it-works.md before this step.
 8. **Combined check.** When each job has its evidence, run the check of the whole feature as `coordinate.md` says.
-9. **Report.** Give the results, how you checked each one, the proof files, and the merge order of the PRs. Set `status: done` after the user's yes to the result.
+9. **Report.** Give the results, how you checked each one, the proof files, and the merge order of the PRs. Set `status: done` after the user's yes to the result. Then settle your threads and yourself.
 
 ## Limits
 

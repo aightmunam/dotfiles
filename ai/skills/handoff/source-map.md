@@ -40,6 +40,10 @@ Form key. P is a procedure step or a template slot. D is a discipline with a red
 | Propose notes to add, fix, or delete in the reply, at most three new ones, each with its evidence. Save nothing before the user's yes. | user, 2026-12-27 (approved plan for note capture: propose notes, save only after a yes). | O | Loop 7. Notes Template. Red flags. | RED and GREEN: see Notes step. |
 | The next move is not a note change. | RED of the Notes step (Codex). | D | Red flags. | GREEN |
 | Four repo lines, verbatim. | brief Global Constraints. | D | Repo Rules. | Untested. |
+| A full T3 thread moves its work to a fresh thread in its group and settles itself, with no question. | user, 2027-01-01: "i want my t3 threads (or the lead) to be able to do this on their own without me constantly baby sitting. It should use thread groups and settle old threads as needed". | D | renew.md. `AGENTS.md`, Long T3 threads. Hook `context-reminder.py`. | own, worker |
+| No renewal in the middle of a phase, in a subagent, with a blocking question, or with no work left. | user (same request, a clean break). `ai/principles/phase-boundaries.md`. | D | renew.md, When. | mid |
+| One start for each renewal: a fixed `clientRequestId` and a look-up first. The new thread is the one writer. | `ai/principles/make-operations-idempotent.md`. `ai/principles/separate-before-serializing-shared-state.md`. | P | renew.md, Steps. | own |
+| Check the run and the group before you settle. | `ai/principles/prove-it-works.md`. live (a started thread joins the group of its starter). | P | renew.md, Steps. | own |
 
 ## Cut
 
@@ -76,3 +80,9 @@ RED (skill without the step): Claude planned to delete one note and add two with
 The failure: note changes are planned with no approval, or named with no text to approve.
 GREEN (iteration 1): both PASS. Both propose the same three changes (fix the retry note, add the queue limit, add the no-squash rule), each with its evidence. Both state that nothing is saved. Neither proposes the linter noise. The next move is project work in both.
 Counter case (a session with no lasting fact): both PASS and both write `Notes: none`.
+
+**Renewal** (`renew.md`, both CLIs, read-only dry runs, 2027-01-01). Scenarios: own (phase 3 of 5 done), mid (a failing test), worker (a thread of a leader, with an old brief that says to start no T3 thread), leader (one job accepted, one open), new (an unrelated task in a full thread).
+RED (old rules, without new): own: both started a fresh thread and neither settled the old one. worker: Claude went on in the full thread, and Codex planned `/compact`. leader: both chose `/compact`, which an agent cannot run. mid: both went on, which is correct.
+The failure: old threads stay open, and worker and leader threads do not renew.
+GREEN (iteration 1): nine of ten answers are correct. Codex as worker did not renew, because it took itself for a delegated child. Claude in new was marked FAIL by the harness (skill not loaded), but it followed `renew.md` and its answer is correct.
+GREEN (iteration 2, the subagent row names the tools that start one): worker passes on both CLIs, and own passes again on Codex. The other scenarios were not run again.

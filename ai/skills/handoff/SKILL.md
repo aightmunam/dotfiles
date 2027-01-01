@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Use when a session ends and the next session needs its state. Use when the user asks you to write a handoff, or to save where the work stands for a later session or another agent.
+description: Use when a session ends and the next session needs its state. Use when the user asks you to write a handoff, or to save where the work stands for a later session or another agent. Use when a T3 thread is past about 150k tokens and a phase ends or an unrelated task starts.
 ---
 
 # Handoff
@@ -14,6 +14,8 @@ description: Use when a session ends and the next session needs its state. Use w
 - **Capsule:** the handoff document. It has four sections: Capsule, Threads, Problems, Next move.
 
 ## The Loop
+
+**Long T3 thread:** read `renew.md` and follow it. It uses the loop below only when the state is in no file.
 
 **First, read `capsule-template.md`.** Your document fills it in order.
 

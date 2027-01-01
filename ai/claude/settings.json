@@ -127,6 +127,15 @@
             "command": "$HOME/.claude/hooks/commit-gate.sh"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I $HOME/.claude/hooks/context-reminder.py",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -184,6 +193,17 @@
             "type": "command",
             "command": "$HOME/.claude/hooks/worktree-remove.sh",
             "timeout": 60
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I $HOME/.claude/hooks/context-reminder.py",
+            "timeout": 5
           }
         ]
       }

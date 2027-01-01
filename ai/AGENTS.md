@@ -120,6 +120,14 @@ Not these. Use the kept skill and not a rework skill:
 | Make a git commit with no Claude attribution | `commit` |
 | UI work in personal apps | `design-system` |
 
+## Long T3 threads
+
+In T3 Code, this section is the user's standing request for new threads. Do not ask first.
+
+- A phase is done, work remains, and your context is past about 150k tokens: move the work to a fresh thread and settle yours.
+- The user gives a long thread a new, unrelated task: start that task in a fresh thread.
+- Follow `~/.agents/skills/handoff/renew.md` for both. In the middle of a phase, go on.
+
 ## Compact instructions
 
 When you compact this conversation, keep these items:
